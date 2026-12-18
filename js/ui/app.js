@@ -39,6 +39,7 @@
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + MI('chevron_left') + 'Back to preview</button>';
     }
+    document.documentElement.classList.toggle('has-visual-timeline',!!visual);
     bar.className = 'bar' + (visual?' has-guide':'') + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
     bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+MI('chevron_left')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
   }

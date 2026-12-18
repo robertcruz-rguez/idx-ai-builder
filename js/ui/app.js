@@ -39,7 +39,7 @@
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
     }
     bar.className = 'bar' + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
-    bar.innerHTML = '<div class="bar__brand"><img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website Builder</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
+    bar.innerHTML = '<div class="bar__brand"><img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
   }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;

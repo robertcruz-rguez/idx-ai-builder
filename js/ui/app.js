@@ -394,7 +394,7 @@
   }
   function renderPreview() {
     var host = $('#siteHost'); if (!host) return;
-    if (setupPending()) { host.innerHTML = NS.renderSite(store.site, S.rv.page, {prop:S.rv.prop}); var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy || F().step==='name'); return; }
+    if (setupPending()) { host.innerHTML = NS.renderSite(store.site, S.rv.page, {prop:S.rv.prop}); var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy); return; }
     host.innerHTML = NS.renderSite(store.site, S.rv.page, { selected: S.rv.selected, refining: S.rv.refining, prop: S.rv.prop });
     var hdr = host.querySelector('.s-hdr'); if (hdr && S.rv.selected === '__header') hdr.classList.add('is-selected');
     if (S.changed) {
@@ -1148,8 +1148,21 @@
     return 'Draft';
   }
   function taskMarkup(t){
-    return '<div class="task-head"><strong>'+esc(t.title)+'</strong><span>'+t.n+' / '+t.items.length+'</span></div><div class="task-track"><i style="width:'+Math.round(t.n/t.items.length*100)+'%"></i></div>'+t.items.map(function(x,j){return '<div class="task-row '+(j<t.n?'task-done':j===t.n&&!t.failed?'task-active':'')+'"><span class="task-check">'+(j<t.n?'✓':j===t.n&&!t.failed?'◌':'○')+'</span><span>'+esc(x)+'</span></div>';}).join('')+(t.failed?'<p>Operation failed. Please retry.</p>':t.n===t.items.length?'<p class="task-success">Complete'+(t.demo?' · Simulation':'')+'</p>':'');
+    return '<div class="task-head"><strong>'+esc(t.n===t.items.length&&!t.failed?(t.demo?'Website published (demo)':'Your website is ready!'):t.title)+'</strong><span>'+t.n+' / '+t.items.length+'</span></div><div class="task-track"><i style="width:'+Math.round(t.n/t.items.length*100)+'%"></i></div>'+t.items.map(function(x,j){return '<div class="task-row '+(j<t.n?'task-done':j===t.n&&!t.failed?'task-active':'')+'"><span class="task-check">'+(j<t.n?'✓':j===t.n&&!t.failed?'◌':'○')+'</span><span>'+esc(x)+'</span></div>';}).join('')+(t.failed?'<p>Operation failed. Please retry.</p>':t.n===t.items.length?'<p class="task-success">'+(t.demo?'Simulation complete':'Ready for review · Not published')+'</p><button type="button" class="btn publish-primary task-view" data-task-view="'+(t.demo?'published':'draft')+'">'+(t.demo?'View published website':'View website')+'</button>':'');
   }
+  document.addEventListener('click',function(e){
+    var b=e.target.closest('[data-task-view]');if(!b)return;
+    if(b.dataset.taskView==='published'){
+      var snapshot=S.publishedSnapshot;
+      if(!snapshot){say('No published snapshot is available in this session.');return;}
+      var d=extensionDialog('Published website · Simulation','<div class="published-preview">'+NS.renderSite(JSON.parse(snapshot),'home',{})+'</div><button class="btn" data-ext-close>Back to editor</button>');return;
+    }
+    if(setupPending())return;
+    S.rv.page='home';S.rv.selected=null;S.rv.pop=null;renderTabs();renderPreview();renderCtx();
+    var pv=$('#pvScroll');if(pv)pv.scrollTop=0;
+    if(mobile()){S.rv.chatOpen=false;$('#rv').classList.remove('is-chat-open');}
+    if($('#siteHost')){$('#siteHost').setAttribute('tabindex','-1');$('#siteHost').focus({preventScroll:true});}
+  });
   function updateTask(t){
     document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);});persistChat();
   }
@@ -1240,12 +1253,12 @@
     go('review');
     $('#rv').classList.add('workspace-welcome');
     say('Hi, I’m the ' + b.name + ' website assistant. I’ll set up your agent website with the brokerage’s branding, templates and listings, and you’ll review it before anything goes live. If your details are already in the brokerage directory, this takes about five minutes.', { note: 'In this prototype the brokerage directory and MLS return demo data.' });
-    setupAsk('name', 'What’s your full name, as it appears in the brokerage directory?', [], 'Your first and last name…');
+    setupAsk('name', 'Let’s start by finding your professional profile. What’s your full name?', [], 'Your first and last name…');
     $('#rvInput').focus({ preventScroll: true });
   }
 
   function advance() {
-    var f = F();
+    var f = F(); refreshDraftPreview();
     if (!f.done.agent) return nextMissing();
     if (!f.done.photo) return askPhoto();
     if (!f.done.listings) return askListings();
@@ -1301,7 +1314,7 @@
 
   function askPhoto() {
     var a = F().agent;
-    if (a.existingPhoto) setupAsk('photo', { t: 'Your directory record has this headshot. Do you want to use it on your website, or upload a new one?', img: a.existingPhoto }, [['Use this photo', 'Use this photo'], ['Upload a new photo', 'Upload a new photo']]);
+    if (a.existingPhoto) setupAsk('photo', { t: 'Let’s make the site yours. I found this headshot in your profile. Would you like to keep it or use a new photo?', img: a.existingPhoto }, [['Use this photo', 'Use this photo'], ['Upload a new photo', 'Upload a new photo']]);
     else setupAsk('photo', 'There’s no headshot on file. You can upload one now, or skip it and add it later.', [['Upload a photo', 'Upload a photo'], ['Skip for now', 'Skip for now']]);
   }
   function photoDone() { var f = F(); f.done.photo = true; if (f.editing) { f.editing = false; return askSummary(); } advance(); }
@@ -1392,6 +1405,13 @@
     setupAsk('summary', { t: 'Your website is ready to be assembled. Let’s review your choices before building:', steps: summarySteps() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
   }
 
+  function refreshDraftPreview(){
+    var f=F();if(!f||!f.agent||!f.agent.name||f.generated)return;
+    var a=f.agent,b=NS.BROKERAGE,parts=a.name.trim().split(/\s+/);
+    var ctx={brokerage:b,profile:{name:a.name,firstName:parts[0],lastName:parts.slice(1).join(' '),email:a.email||'',phone:a.phone||'',city:a.city||b.markets[0],office:b.office,photoUrl:a.photoUrl||null}};
+    if(f.listing&&f.listing.homes)ctx.listingSource={type:f.listing.type,label:f.listing.label,detail:f.listing.detail,homes:f.listing.homes.slice()};
+    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});store.load(NS.compose(ans,ctx));renderPreview();}catch(e){console.warn('Draft preview update',e);}
+  }
   function siteContext() {
     var f = F(), a = f.agent, b = NS.BROKERAGE, parts = a.name.trim().split(/\s+/);
     return {
@@ -1418,7 +1438,7 @@
         S.rv.page = 'home'; S.rv.selected = null; S.rv.pop = null;
         addMsg({ r: 'a', t: 'Your website draft is ready. Review it, then use Publish in the header to launch.' });
         say('You can ask me to change text, sections or how listings are displayed. Colors, fonts and the logo come from ' + b.name + ' and stay locked. Nothing is published.');
-        go('review');
+        renderBar(); renderTabs(); renderPreview(); renderCtx(); syncSend(); updateTask(task);
         return;
       }
       setStatus(ops[i][0] + '…');
@@ -1440,6 +1460,12 @@
     $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
     addMsg({ r: 'u', t: text });
     var low = text.toLowerCase();
+    if (/\b(domain|website address)\b.*\b(later|after|change)\b/.test(low) && f.step!=='domain') {say('Yes. You can choose a platform address now and connect your own domain before publication. Let’s continue where we left off.');renderCtx();return;}
+    if(f.agent && /^(?:please )?(?:change|update) my (email|phone) (?:to )?(.+)$/i.test(text)){
+      var edit=text.match(/^(?:please )?(?:change|update) my (email|phone) (?:to )?(.+)$/i), key=edit[1].toLowerCase(), val=edit[2].trim();
+      if(!NS.validField(key,val)){say('Please check that '+key+' and try again.');renderCtx();return;}
+      f.agent[key]=val;say('I’ve updated your '+key+'. Let’s continue with '+(f.step==='photo'?'your photo':'your website setup')+'.');refreshDraftPreview();renderCtx();return;
+    }
     if (/^continue with my details$/.test(low)) return manual();
     if (/^choose another source$/.test(low)) { f.listing = null; return askListings(); }
     if (/^change market$/.test(low)) return askMarket();
@@ -1521,7 +1547,7 @@
     var old=$('#inlineChoices'); if(old) old.remove();
     
     var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices); log.scrollTop=log.scrollHeight;}
-    var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy || f.step==='name');
+    var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy);
     var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';
   }
   function pendingPreview() {

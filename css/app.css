@@ -799,3 +799,5 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
     padding:12px;
   }
 }
+
+.rv .page-picker__item-icon:before{content:'';width:11px;height:13px;border:1.4px solid currentColor;border-radius:2px;display:block;box-sizing:border-box;opacity:.85}

@@ -1228,6 +1228,7 @@
       f.completed.personality=true; thinking(false); finishSetup(); return;
     }
     if(step==='complete'){
+      thinking(false);
       var low=text.toLowerCase();
       if(/listing/.test(low)){setPage('exclusive');addMsg({r:'a',t:'Here is the listings page in your website preview. The properties shown are sample content until a real MLS feed is connected.'});return;}
       if(/home/.test(low)){setPage('home');addMsg({r:'a',t:'Here is your home page preview.'});return;}

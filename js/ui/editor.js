@@ -19,18 +19,19 @@
     mortgage: [['title', 'Title', 80]], listings: [['title', 'Title', 80]]
   };
   TEXT_FIELDS['hero-agent'] = TEXT_FIELDS.hero;
+  TEXT_FIELDS.campaign = [['eyebrow', 'Eyebrow', 60], ['title', 'Title', 90], ['when', 'Date and time', 60], ['subtitle', 'Text', 220], ['ctaLabel', 'Button label', 32]];
+  TEXT_FIELDS.developments = [['eyebrow', 'Eyebrow', 60], ['title', 'Development name', 80], ['body', 'Text', 400], ['ctaLabel', 'Button label', 32]];
   NS.TEXT_FIELDS = TEXT_FIELDS;
 
   NS.toolbarFor = function (sec) {
     var r = sec.role, b = [];
     function btn(k, icon, label) { b.push('<button type="button" data-tool="' + k + '" aria-label="' + label + '" title="' + label + '" aria-haspopup="dialog" aria-expanded="false">' + I(icon) + '<span>' + label + '</span></button>'); }
-    if (r === 'navigation') { btn('nav', 'menu', 'Edit navigation'); b.push('<button type="button" data-chat-focus aria-label="Ask AI" title="Ask AI">'+I('idxai')+'<span>Ask AI</span></button>'); return b.join(''); }
+    if (r === 'navigation') { btn('nav', 'menu', 'Edit navigation'); return b.join(''); }
     if (r === 'listings') btn('listings', 'sliders', 'Listings');
     if (r === 'about-teaser' || r === 'about' || r === 'contact-info') btn('profile', 'user', 'Agent profile');
     if (r === 'mortgage') btn('mortgage', 'sliders', 'Calculator');
     if (TEXT_FIELDS[r]) btn('content', 'pencil', 'Edit');
     if (r === 'hero' || r === 'hero-agent') btn('image', 'image', 'Image');
-    b.push('<button type="button" data-chat-focus aria-label="Ask AI" title="Ask AI">'+I('idxai')+'<span>Ask AI</span></button>');
     if (r !== 'map-search' && r !== 'property-detail') btn('design', 'palette', 'Design');
     if (sec.page && r !== 'hero' && r !== 'hero-agent' && !sec.system) {
       b.push('<span class="sep" aria-hidden="true"></span>');
@@ -68,7 +69,7 @@
     } else if (kind === 'refine') {
       h = head('Refine with AI');
       h += '<div class="sugs">' + [['shorter', 'Shorter'], ['luxury', 'More luxurious'], ['warm', 'Warmer'], ['bold', 'Bolder'], ['professional', 'More professional']].map(function (x) { return '<button type="button" class="sug" data-refine="' + x[0] + '">' + x[1] + '</button>'; }).join('') + '</div>';
-      h += '<button type="button" class="btn ai-context-open" data-chat-focus>' + I('idxai') + 'Describe a change in Ask AI</button>';
+      h += '<label class="fld" for="f-ins"><span>Or describe the change</span><textarea id="f-ins" data-ins maxlength="500" placeholder="e.g. Mention waterfront condos"></textarea></label><button type="button" class="btn btn--primary" data-refine-go>Refine</button>';
     } else if (kind === 'design') {
       h = head('Design');
       var p = NS.PRESET_DATA[site.meta.stylePreset].palette;

@@ -35,6 +35,27 @@
   var SCHEMES = ['lightest', 'light', 'accent', 'dark', 'darkest'];
   NS.SCHEMES = SCHEMES;
 
+  /* Estilo y tono fusionados en el onboarding: cada Style Preset aporta su tono (schemas.ts TONES). */
+  NS.STYLE_TONE = { bahia: 'professional', nocturno: 'luxury', palma: 'warm', skyline: 'bold' };
+  /* Filtros de muestra para la vista previa. Listings no tiene filtros en cms-elements: propuesta de producto. */
+  NS.FOCUS_FILTER = { luxury: { minPrice: 1000000 }, condos: { type: 'Condominium' }, residential: { type: 'house' }, developments: { type: 'Condominium' } };
+  NS.WATERFRONT_HOMES = [0, 1, 3, 4, 5, 7];
+  NS.homesFor = function (filter) {
+    var idx = NS.HOMES.map(function (h, i) { return i; });
+    if (!filter) return idx;
+    var out = idx.filter(function (i) {
+      var h = NS.HOMES[i];
+      if (filter.minPrice && h.price < filter.minPrice) return false;
+      if (filter.type === 'Condominium' && h.type !== 'Condominium') return false;
+      if (filter.type === 'house' && h.type === 'Condominium') return false;
+      if (filter.waterfront && NS.WATERFRONT_HOMES.indexOf(i) < 0) return false;
+      return true;
+    });
+    if (filter.minPrice) out.sort(function (a, b) { return NS.HOMES[b].price - NS.HOMES[a].price; });
+    return out.length ? out : idx;
+  };
+  NS.KNOWN_NEIGHBORHOODS = function (market) { return NEIGHBORHOODS[market] || null; };
+
   var NEIGHBORHOODS = {
     'Miami Beach': ['South Beach', 'Mid-Beach', 'North Beach', 'Bay Harbor Islands'],
     Miami: ['Brickell', 'Coconut Grove', 'Edgewater', 'Coral Way']
@@ -47,8 +68,14 @@
     switch (role) {
       case 'hero': case 'hero-agent':
         s.section = role === 'hero-agent' ? 'hero-agent-intro' : 'hero-full-image';
-        s.content = copy(role); s.content.image = { kind: 'sample', index: goal === 'win-listings' ? 2 : 4 };
-        s.styles.scheme = 'darkest'; s.styles.align = role === 'hero' ? 'center' : 'left';
+        s.content = copy(role); s.content.image = { kind: 'sample', index: NS.SCENE_FOR[answers.focusKey] != null ? NS.SCENE_FOR[answers.focusKey] : (goal === 'win-listings' ? 2 : 4) };
+        if (answers.focusKey === 'team') s.content.eyebrow = answers.fullName + ' & Team \u00b7 ' + answers.mainMarket;
+        if (answers.clients.indexOf('international') >= 0) {
+          s.content.subheadline = 'Buying from abroad? Explore ' + answers.mainMarket + ' homes, tour them virtually and close with a local guide on your side.';
+          if (!s.content.search) s.content.ctaLabel = 'Schedule a virtual tour';
+        }
+        var lay = (NS.PRESET_META[answers.style] || {}).layout;
+        s.styles.scheme = 'darkest'; s.styles.align = role === 'hero' && (lay === 'gallery' || lay === 'classic') ? 'center' : 'left';
         if (goal === 'buyer-leads') s.content.search = true;
         break;
       case 'listings':
@@ -57,6 +84,10 @@
         s.role = 'listings'; s.section = 'listings-grid';
         s.content = { title: sold ? 'Recent sales' : 'Featured properties', source: sold ? 'sold' : 'exclusive', layout: 'grid', pageSize: sold ? 4 : 8, sort: 'newest', showCount: false, viewAll: { label: sold ? 'View all sold' : 'View all listings', style: 'secondary' } };
         s.styles = { scheme: 'lightest', columns: { desktop: 4, tablet: 2, mobile: 1 }, gap: 14 };
+        if (!sold && NS.FOCUS_FILTER[answers.focusKey]) {
+          s.content.filter = clone(NS.FOCUS_FILTER[answers.focusKey]);
+          s.content.title = ({ luxury: 'Luxury properties', condos: 'Featured condos', residential: 'Homes for sale', developments: 'New condos' })[answers.focusKey];
+        }
         break;
       case 'property-search':
         s.section = 'property-search-band'; s.content = copy(role);
@@ -64,7 +95,9 @@
         s.styles.scheme = 'light'; break;
       case 'neighborhoods':
         s.section = 'neighborhoods-cards'; s.content = copy(role);
-        s.content.items = (NEIGHBORHOODS[answers.mainMarket] || NEIGHBORHOODS.Miami).map(function (n, i) { return { name: n, image: { kind: 'sample', index: i * 2 + 1 } }; });
+        var names = answers.neighborhoods || NEIGHBORHOODS[answers.mainMarket];
+        if (!names || !names.length) return null;
+        s.content.items = names.slice(0, 4).map(function (n, i) { return { name: n, image: { kind: 'sample', index: [1, 3, 5, 7][i % 4] } }; });
         break;
       case 'about-teaser':
         s.section = 'about-card'; s.content = copy(role); s.styles.scheme = 'light'; break;
@@ -102,6 +135,25 @@
           { q: 'Do you work with buyers and sellers?', a: 'Yes. Each plan is built around your situation.' }
         ];
         break;
+      case 'developments':
+        s.section = 'development-showcase'; s.styles.scheme = 'light';
+        s.content = { eyebrow: 'New development', title: 'Pre-construction in ' + answers.mainMarket, body: 'Early access to floor plans, pricing and reservations, with guidance from contract to closing.', features: ['Floor plans and pricing on request', 'Reservation and deposit guidance', 'Updates through construction'], ctaLabel: 'Register your interest', image: { kind: 'sample', index: 9 } };
+        break;
+      case 'faqs-international':
+        s.role = 'faqs'; s.section = 'faqs';
+        s.content = { title: 'Buying from abroad', items: [
+          { q: 'Can I buy without being in ' + answers.mainMarket + '?', a: 'Yes. Tours can be virtual, and documents can be reviewed and signed remotely with your attorney and title company.' },
+          { q: 'Where do I start?', a: 'Tell me your budget, the areas you like and your timeline. I will send a short list and set up virtual tours.' },
+          { q: 'Who else will I work with?', a: 'I coordinate with your lender or bank, attorney, title company and inspector so you have one point of contact.' }] };
+        break;
+      case 'featured':
+        s.section = 'featured-property'; s.styles.scheme = 'darkest';
+        s.content = { eyebrow: 'Featured listing', index: 4, ctaLabel: 'Schedule a showing' };
+        break;
+      case 'campaign':
+        s.section = 'campaign-hero'; s.styles.scheme = 'darkest';
+        s.content = { eyebrow: 'Open house', title: 'Open house this weekend', when: '', subtitle: 'Tour the home, meet ' + answers.fullName.split(' ')[0] + ' and get your questions answered.', ctaLabel: 'RSVP', index: 4 };
+        break;
       case 'mortgage':
         s.section = 'mortgage-calculator'; s.content = { title: 'Mortgage Calculator', price: 500000, ratePct: 7, downPct: 20, termYears: 30, taxesMonthly: 0, hoaMonthly: 0 }; s.styles.scheme = 'light'; break;
       case 'map-search':
@@ -131,7 +183,15 @@
     };
     ['home', 'about', 'contact'].forEach(function (p) {
       var page = { kind: p, title: p.charAt(0).toUpperCase() + p.slice(1), system: false, sections: [] };
-      recipe.pages[p].forEach(function (role) {
+      var roles = recipe.pages[p].filter(function (r) { return r !== 'testimonials' && r !== 'press' && r !== 'video'; });
+      if (p === 'home') {
+        var at = function (role) { var i = roles.indexOf('cta'); roles.splice(i < 0 ? roles.length : i, 0, role); };
+        if (answers.focusKey === 'developments') roles.splice(1, 0, 'developments');
+        if ((answers.clients.indexOf('sellers') >= 0) && roles.indexOf('home-valuation') < 0) at('home-valuation');
+        if (answers.clients.indexOf('international') >= 0) at('faqs-international');
+      }
+      recipe.pages[p].forEach(function (r) { if (r === 'testimonials' && p === 'home') omitted.push('client reviews'); });
+      roles.forEach(function (role) {
         var s = makeSection(role, p, answers, answers.goal);
         if (s) page.sections.push(s); else omitted.push(role);
       });
@@ -140,10 +200,11 @@
     var sys = [['search', 'Search', 'map-search'], ['exclusive', 'Exclusive Listings', 'listings'], ['sold', 'Sold Properties', 'listings:sold']];
     sys.forEach(function (x) {
       var s = makeSection(x[2], x[0], answers);
+      if (s.content.filter) { delete s.content.filter; s.content.title = x[1]; }
       if (x[0] !== 'search') { s.content.pageSize = 12; s.content.showCount = true; s.content.viewAll = null; s.content.title = x[1]; }
       site.pages.push({ kind: x[0], title: x[1], system: true, sections: [s] });
     });
-    site.meta.omitted = omitted;
+    site.meta.omitted = omitted.filter(function (v, i, a) { return a.indexOf(v) === i; });
     return site;
   };
 
@@ -181,6 +242,10 @@
       if (v.columns != null) { var col = Math.round(v.columns); if (col < 1 || col > 4) throw new Error('Columns go from 1 to 4'); f.section.styles.columns.desktop = col; }
       if (v.showCount != null) c.showCount = !!v.showCount;
       if (v.title != null) c.title = String(v.title).slice(0, 80);
+      if (v.filter !== undefined) {
+        if (v.filter !== null && (typeof v.filter !== 'object' || Object.keys(v.filter).some(function (k) { return ['minPrice', 'type', 'waterfront'].indexOf(k) < 0; }))) throw new Error('Unsupported listings filter');
+        c.filter = v.filter;
+      }
     },
     setHidden: function (site, op) { var f = findSection(site, op.section); if (!f) throw new Error('section not found'); f.section.hidden = !!op.hidden; },
     moveSection: function (site, op) {
@@ -196,7 +261,8 @@
       var exists = page.sections.some(function (s) { return s.role === role && (role !== 'listings' || s.content.source === src); });
       if (exists) throw new Error('That section is already on this page');
       var s = makeSection(op.role, op.page, site.answers); if (!s) throw new Error('Section not available in the catalog');
-      var at = Math.max(1, page.sections.length - 1);
+      Object.keys(op.content || {}).forEach(function (k) { s.content[k] = op.content[k]; });
+      var at = op.at != null ? Math.min(Math.max(1, op.at), page.sections.length) : Math.max(1, page.sections.length - 1);
       page.sections.splice(at, 0, s); op.created = s.id;
     },
     setPreset: function (site, op) { if (!NS.PRESET_DATA[op.preset]) throw new Error('preset'); site.meta.stylePreset = op.preset; },
@@ -204,6 +270,36 @@
       if (!Array.isArray(op.items) || !op.items.length) throw new Error('navigation');
       op.items.forEach(function (it) { if (!it.label || it.label.length > 32) throw new Error('Labels need 1 to 32 characters'); });
       site.navigation = op.items;
+    },
+    addPage: function (site, op) {
+      var d = op.page;
+      if (!d || !/^[a-z0-9-]{2,40}$/.test(d.kind)) throw new Error('Invalid page');
+      if (site.pages.some(function (p) { return p.kind === d.kind; })) throw new Error('That page already exists');
+      if (!d.title || d.title.length > 48) throw new Error('Page titles need 1 to 48 characters');
+      var page = { kind: d.kind, title: d.title, system: false, purpose: d.purpose || null, sections: [] };
+      d.sections.forEach(function (spec) {
+        var sec = makeSection(spec.role, d.kind, site.answers);
+        if (!sec) throw new Error('Section not available: ' + spec.role);
+        Object.keys(spec.content || {}).forEach(function (k) { sec.content[k] = spec.content[k]; });
+        Object.keys(spec.styles || {}).forEach(function (k) { sec.styles[k] = spec.styles[k]; });
+        page.sections.push(sec);
+      });
+      var firstSystem = site.pages.findIndex(function (p) { return p.system; });
+      site.pages.splice(firstSystem < 0 ? site.pages.length : firstSystem, 0, page);
+      if (d.nav) {
+        var after = site.navigation.findIndex(function (n) { return n.page === 'about'; });
+        site.navigation.splice(after < 0 ? site.navigation.length : after, 0, { id: 'nav-' + d.kind, label: d.nav, page: d.kind, visible: true });
+      }
+      op.createdPage = d.kind; op.createdSections = page.sections.map(function (x) { return x.id; });
+    },
+    featureProperty: function (site, op) {
+      var f = findSection(site, op.section); if (!f) throw new Error('section not found');
+      if (!(op.index >= 0 && op.index < NS.HOMES.length)) throw new Error('Property not found');
+      f.section.content.featured = op.index;
+    },
+    setAnswers: function (site, op) {
+      if (op.values.mainMarket != null && (op.values.mainMarket.length < 2 || op.values.mainMarket.length > 60)) throw new Error('Market name needs 2 to 60 characters');
+      Object.keys(op.values).forEach(function (k) { site.answers[k] = op.values[k]; });
     },
     setProfile: function (site, op) { Object.keys(op.values).forEach(function (k) { site.profile[k] = op.values[k]; }); },
     setSettings: function (site, op) { Object.keys(op.values).forEach(function (k) { site.settings[k] = op.values[k]; }); },
@@ -239,7 +335,7 @@
     this.emit({ type: 'redo', label: e.label }); return e.label;
   };
   Store.prototype.save = function () {
-    try { localStorage.setItem(KEY, JSON.stringify({ site: this.site, past: this.past.slice(-20), future: this.future })); } catch (e) { /* almacenamiento no disponible */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ site: this.site, past: this.past.slice(-20), future: this.future, session: this.session || null })); } catch (e) { /* almacenamiento no disponible */ }
   };
   Store.restore = function () {
     try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
@@ -277,6 +373,52 @@
   }
   NS.roleFrom = roleFrom;
   function pageFrom(txt) { var m = txt.match(/\b(home ?page|homepage|home|about|contact)\b/); return m ? (m[1].indexOf('home') === 0 ? 'home' : m[1]) : null; }
+
+  /* Objetivos comerciales: frases libres -> escenario + parámetros. Sin comandos exactos. */
+  function titleCase(x) { return x.replace(/\s+/g, ' ').trim().replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }); }
+  NS.slug = function (x) { return x.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40); };
+  NS.findHome = function (text) {
+    var t = text.toLowerCase();
+    for (var i = 0; i < NS.HOMES.length; i++) {
+      var st = NS.HOMES[i].street.toLowerCase(), num = st.split(' ')[0], name = st.replace(/^\d+\s+/, '').replace(/\s+#.*$/, '').split(' ').slice(0, 2).join(' ');
+      if (t.indexOf(name) >= 0 || (t.indexOf(num + ' ') >= 0 && t.indexOf(name.split(' ')[0]) >= 0)) return i;
+    }
+    return -1;
+  };
+  function place(text) {
+    var m = text.match(/\b(?:on|to|in|toward|towards|for|around|at)\s+((?:[A-Z][\w'.-]*)(?:\s+(?:[A-Z][\w'.-]*|de|del|la|las|los))*)/);
+    return m ? m[1].replace(/[.,!?]+$/, '') : null;
+  }
+  NS.parseGoal = function (text) {
+    var t = text.toLowerCase();
+    if (/\b(undo|redo)\b/.test(t)) return null;
+    if (/\b(rewrite|write|update)\b.*\b(bio|biography|about me)\b/.test(t)) return null;
+    if (/\b(add|include|post)\b.*\b(review|testimonial)s?\b/.test(t)) {
+      var q = text.match(/[:"“]\s*([^"”]+?)["”]?\s*(?:[—–-]\s*([^—–-]+))?$/);
+      return { goal: 'review', quote: q ? q[1].trim() : '', author: q && q[2] ? q[2].trim() : '' };
+    }
+    if (/international|abroad|overseas|foreign|out[- ]of[- ](state|country)|from other countries/.test(t)) return { goal: 'international' };
+    if (/water ?front|ocean ?front|beach ?front|bay ?front|on the water|waterfront|by the water/.test(t)) return { goal: 'waterfront' };
+    if (/pre-?construction|new development|a development|the development|new project|new tower|launching a building/.test(t)) {
+      var n = text.match(/(?:called|named)\s+["“]?([^"”,.]+)["”]?/i) || text.match(/["“]([^"”]+)["”]/);
+      return { goal: 'development', name: n ? titleCase(n[1]) : '' };
+    }
+    if (/open house|campaign|event\b/.test(t) || (/landing page/.test(t) && !/for\s+\w/.test(t))) {
+      return { goal: 'campaign', type: /open house/.test(t) ? 'open-house' : '', when: (text.match(/\b(this|next)\s+(saturday|sunday|weekend|friday)[^.,]*/i) || [''])[0] };
+    }
+    if (/\b(sellers?|homeowners?|owners)\b|win (more )?listings|listing leads|sell their|home valuation leads/.test(t)) return { goal: 'sellers' };
+    if (/(feature|highlight|spotlight|promote|showcase)\b.*\b(listing|property|home|house|condo)\b|new listing|just listed/.test(t) && !/listings to|my listings|exclusive/.test(t)) {
+      return { goal: 'feature', index: NS.findHome(text) };
+    }
+    if (/\b(focus|reorient|re-orient|switch|target|retarget|refocus|move)\b.*\b(market|area|city|site|website|everything)\b/.test(t) || /\bnew market\b/.test(t)) {
+      return { goal: 'market', place: place(text) };
+    }
+    if (/\b(create|make|build|add)\b.*\bpage\b/.test(t) && !/home ?page|homepage/.test(t)) {
+      var topic = (text.match(/\bpage\s+(?:for|about|on)\s+(.+)$/i) || [])[1];
+      return { goal: 'landing', topic: topic ? topic.replace(/[.!?]+$/, '') : '' };
+    }
+    return null;
+  };
 
   NS.parseIntent = function (text, ctx) {
     var t = text.toLowerCase().trim(), sel = ctx.selected;

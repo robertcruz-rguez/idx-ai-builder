@@ -6,6 +6,7 @@
   var store = new NS.Store(), provider = new NS.MockProvider();
   NS.reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var mobile = function () { return window.matchMedia('(max-width:760px)').matches; };
+  var tablet = function () { return window.matchMedia('(min-width:761px) and (max-width:1024px)').matches; };
 
   var S = {
     screen: 'start',
@@ -30,9 +31,9 @@
     if (S.screen === 'review') {
       acts = '<button type="button" class="btn btn--ghost btn--icon" data-bar="undo" aria-label="Undo"' + (store.past.length ? '' : ' disabled') + '>' + I('undo') + '</button>' +
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
-        '<button type="button" class="btn only-desk" data-bar="setup">' + I('settings') + 'Website setup</button>' +
+        '<button type="button" class="btn bar-setup" data-bar="setup" aria-label="Website setup">' + I('settings') + '<span>Website setup</span></button>' +
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="theme" aria-label="Edit theme" title="Edit theme">' + I('palette') + '</button>' +
-        '<button type="button" class="btn cms-preview" data-bar="preview">Preview</button>' +
+        '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
         '<button type="button" class="btn btn--primary" data-bar="create">Save draft</button>';
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
@@ -63,9 +64,9 @@
     var d = S.draft && S.draft.site;
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
       '<div><p class="muted" style="margin:0">Welcome, ' + esc(NS.AGENT.firstName) + '</p><h1>Let\u2019s create your website</h1><p class="muted" style="margin:8px 0 0">Your name, photo, contact and IDX filters come from your cPanel profile. You can change everything later.</p></div>' +
-      (d ? '<div class="pick" style="width:100%;flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--idx-blue);background:var(--accent)"><div><strong>Continue where you left off</strong><small style="display:block">With AI \u00b7 ' + esc(NS.GOALS.filter(function (g) { return g[0] === d.meta.recipe; })[0][1]) + ' \u00b7 ' + esc(NS.PRESET_META[d.meta.stylePreset].name) + '</small></div><div style="display:flex;gap:8px"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>' : '') +
+      (d ? '<div class="pick" style="width:100%;flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--idx-blue);background:var(--accent)"><div><strong>Continue where you left off</strong><small style="display:block">With AI \u00b7 ' + esc(goalTitle(d.meta.recipe)) + ' \u00b7 ' + esc(NS.PRESET_META[d.meta.stylePreset].name) + '</small></div><div style="display:flex;gap:8px"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>' : '') +
       '<div class="start__cards">' +
-      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Build it with AI</strong><span class="muted">Answer a few quick questions. AI builds your site, then you refine it by chatting.</span><small>6 quick answers + about a minute to generate.</small></button>' +
+      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Build it with AI</strong><span class="muted">Answer a few quick questions. AI builds your site, then you refine it by chatting.</span><small>5 quick answers + about a minute to generate.</small></button>' +
       '<button type="button" class="pick" data-start="template"><span class="pick__ico"><span class="pick__glyph" aria-hidden="true">\u25a6</span></span><strong>Start with a template</strong><span class="muted">Browse the templates your broker offers. Sample texts and photos included.</span><small>3 steps \u00b7 4 templates \u00b7 change styles any time.</small></button>' +
       '</div><p class="muted" style="font-size:13px;margin:0">Your site stays a draft until you publish it.</p></div></main>';
   }
@@ -74,12 +75,14 @@
     var k = b.getAttribute('data-start');
     if (k === 'ai') { S.q = 0; go('personalize'); }
     else if (k === 'template') toast('The template path keeps the current production flow. It is not part of this prototype.');
-    else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = [{ r: 'a', t: 'Welcome back. Your draft is as you left it.' }]; go('review'); }
+    else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; go('review'); }
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
   });
 
   /* ── Personalize: guiado, sin chat; cada clic avanza ─────────────── */
   function labelOf(list, k) { var x = list.filter(function (i) { return i[0] === k; })[0]; return x ? x[1] : k; }
+  var GOAL_TITLE = { 'buyer-leads': 'Attract more buyers', 'win-listings': 'Win more listings', 'build-brand': 'Build your personal brand' };
+  function goalTitle(k) { return GOAL_TITLE[k] || labelOf(NS.GOALS, k); }
   /* Opciones de negocio traducidas a los valores reales de schemas.ts (FOCUS, CLIENTS). */
   var FOCUS_OPTS = [
     { k: 'luxury', icon: 'gem', t: 'Luxury real estate', d: 'High-end and waterfront homes', v: ['luxury', 'waterfront'] },
@@ -98,9 +101,8 @@
     { id: 'market', type: 'market', title: function () { return 'Where do you mainly work?'; }, hint: 'Your name, contact and IDX filters already come from cPanel.', chip: function (a) { return a.mainMarket; } },
     { id: 'focus', type: 'choice', opts: FOCUS_OPTS, key: 'focus', title: function () { return 'What\u2019s your primary focus?'; }, hint: 'Pick the one that best describes your business.', chip: function () { return pickTitle(FOCUS_OPTS, S.pick.focus); } },
     { id: 'clients', type: 'choice', opts: CLIENT_OPTS, key: 'clients', title: function () { return 'Who do you mostly work with?'; }, chip: function () { return pickTitle(CLIENT_OPTS, S.pick.clients); } },
-    { id: 'goal', type: 'goal', title: function () { return 'What should your website do first?'; }, hint: 'This decides which sections lead your home page.', chip: function (a) { return labelOf(NS.GOALS, a.goal); } },
-    { id: 'tone', type: 'tone', title: function () { return 'How should your texts sound?'; }, chip: function (a) { return labelOf(NS.TONES, a.tone) + ' tone'; } },
-    { id: 'style', type: 'style', title: function () { return 'How should your brand feel?'; }, hint: 'Choose a visual direction for your business. We’ll bring your personalized real estate website to life.', chip: function (a) { return NS.PRESET_META[a.style].name + ' style'; } }
+    { id: 'goal', type: 'goal', title: function () { return 'What should your website do first?'; }, hint: 'This decides which sections lead your home page.', chip: function (a) { return goalTitle(a.goal); } },
+    { id: 'style', type: 'style', title: function () { return 'How should your brand feel?'; }, hint: 'Each direction sets the look, the layout and the voice of your texts.', chip: function (a) { return NS.PRESET_META[a.style].name + ' style'; } }
   ];
   S.pick = {};
   function pickTitle(opts, k) { var o = opts.filter(function (x) { return x.k === k; })[0]; return o ? o.t : ''; }
@@ -157,20 +159,20 @@
     } else if (q.type === 'goal') {
       var rg = NS.defaultGoal(a.clients);
       html += '<div class="cards" role="radiogroup" aria-labelledby="qTitle">' + NS.GOALS.map(function (g) {
-        var visual = {'buyer-leads':['Attract more buyers','Help buyers find their next home.','Search · Featured listings',0], 'win-listings':['Win more listings','Show owners why they should sell with you.','Valuation · Recent sales',3], 'build-brand':['Build your personal brand','Make your expertise the reason clients choose you.','Agent profile · Reviews',5]}[g[0]];
+        var visual = {'buyer-leads':['Attract more buyers','Help buyers find their next home.','Search · Featured listings',0], 'win-listings':['Win more listings','Show owners why they should sell with you.','Valuation · Recent sales',6], 'build-brand':['Build your personal brand','Make your expertise the reason clients choose you.','Agent profile · Your story',4]}[g[0]];
         return radio('data-val="' + g[0] + '"', a.goal === g[0], '<span class="gcard__photo"><img alt="" src="' + NS.samplePhoto(visual[3]) + '"></span>' + (rg === g[0] ? '<span class="opt__tag">Suggested</span>' : '') + '<strong>' + visual[0] + '</strong><span>' + visual[1] + '</span><span class="gcard__benefit">' + visual[2] + '</span>', 'gcard');
       }).join('') + '</div>';
     } else if (q.type === 'style') {
-      var order = NS.recommendLooks(a.tone || 'professional', a.focus);
+      var order = NS.recommendLooks(NS.defaultTone(a.focus), a.focus), scene = NS.SCENE_FOR[S.pick.focus] != null ? NS.SCENE_FOR[S.pick.focus] : 0;
       html += '<p class="brand-context">' + esc('Selected for your ' + (pickTitle(FOCUS_OPTS, S.pick.focus) || 'real estate').toLowerCase() + ' business in ' + a.mainMarket + '.') + '</p>';
       html += '<div class="styles" role="radiogroup" aria-labelledby="qTitle">' + order.map(function (k, idx) {
         var p = NS.PRESET_DATA[k], m = NS.PRESET_META[k], pl = p.palette, dark = p.page.colorScheme === 'darkest';
         var bg = dark ? pl.darkest : pl.lightest, fg = dark ? pl.lightest : pl.darkest;
-        return radio('data-val="' + k + '" aria-label="' + esc(m.name) + ' style"', a.style === k, (idx === 0 ? '<span class="opt__tag">Recommended for you</span>' : '') +
+        return radio('data-val="' + k + '" aria-label="' + esc(m.name) + ' style' + (idx === 0 ? ', recommended' : '') + '"', a.style === k,
           '<span class="scard__pv" style="background:' + bg + ';color:' + fg + '"><span class="scard__aa" style="font-family:\'' + p.heading.font + '\';font-weight:' + p.heading.weight + '">Find your next home.</span><span class="scard__line" style="font-family:\'' + p.label.font + '\'">' + esc(m.name) + ' homes</span>' +
           '<span class="scard__btn" style="font-family:\'' + p.label.font + '\';border-radius:' + p.button.radius + 'px;' + (p.button.fill === 'outline' ? 'border:1px solid ' + pl.accent + ';color:' + pl.accent : 'background:' + pl.accent + ';color:' + pl.lightest) + '">Contact</span></span>' +
-          '<span class="scard__photo"><img alt="" src="' + NS.samplePhoto(0) + '"></span>' + '<span class="scard__sw" aria-hidden="true">' + ['darkest', 'dark', 'accent', 'light', 'lightest'].map(function (c) { return '<i style="background:' + pl[c] + '"></i>'; }).join('') + '</span>' +
-          '<span class="scard__meta"><strong>' + esc(m.name) + '</strong><span>' + ({bahia:'Refined &amp; welcoming',nocturno:'Distinctive &amp; exclusive',palma:'Natural &amp; sophisticated',skyline:'Modern &amp; confident'})[k] + '</span></span>', 'scard');
+          '<span class="scard__photo" data-preset="' + k + '"><img alt="" src="' + NS.samplePhoto(scene) + '"></span>' + '<span class="scard__sw" aria-hidden="true">' + ['darkest', 'dark', 'accent', 'light', 'lightest'].map(function (c) { return '<i style="background:' + pl[c] + '"></i>'; }).join('') + '</span>' +
+          '<span class="scard__meta"><strong>' + esc(m.name) + (idx === 0 ? '<span class="opt__tag">Recommended</span>' : '') + '</strong><span>' + ({bahia:'Editorial \u00b7 professional voice',nocturno:'Gallery \u00b7 luxury voice',palma:'Classic \u00b7 warm voice',skyline:'Studio \u00b7 bold, modern voice'})[k] + '</span></span>', 'scard');
       }).join('') + '</div><p class="brand-context brand-context--foot">Your website can evolve with you. Change its look anytime with Ask AI.</p>';
     }
     var box = $('#q'); box.innerHTML = html;
@@ -207,11 +209,13 @@
     if ((t = e.target.closest('[data-pick]'))) { var k = t.getAttribute('data-pick'); S.pick[q.id] = k; return commit(q, q.opts.filter(function (o) { return o.k === k; })[0].v); }
     if ((t = e.target.closest('[data-val]'))) return commit(q, t.getAttribute('data-val'));
   }
-  var KEY = { market: 'mainMarket', focus: 'focus', clients: 'clients', goal: 'goal', tone: 'tone', style: 'style' };
+  var KEY = { market: 'mainMarket', focus: 'focus', clients: 'clients', goal: 'goal', style: 'style' };
   function commit(q, val) {
     S.answers[KEY[q.id]] = Array.isArray(val) ? val.slice() : val;
     S.answered[q.id] = true;
-    if (q.id === 'style') { S.answers.why = ''; go('preparing'); return; }
+    if (q.id === 'focus') S.answers.focusKey = S.pick.focus;
+    if (q.id === 'clients') S.answers.clientsKey = S.pick.clients;
+    if (q.id === 'style') { S.answers.tone = NS.STYLE_TONE[val] || NS.defaultTone(S.answers.focus); S.answers.why = ''; go('preparing'); return; }
     renderChips(q.id);
     var next = -1;
     for (var i = 0; i < QS.length; i++) if (!S.answered[QS[i].id]) { next = i; break; }
@@ -232,12 +236,12 @@
   function renderPreparing() {
     var site = NS.compose(S.answers);
     store.load(site);
-    S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: false, refining: null, prop: 0 };
+    S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: false, refining: null, prop: 0 }; S.pending = null; S.returning = false;
     var pagesTxt = 'Home, About and Contact \u00b7 header and footer';
     app.innerHTML = '<main class="screen prep"><div class="prep__in" role="status" aria-live="polite">' +
-      '<h1 id="prepTitle">Bringing your real estate business online</h1><p class="muted" style="margin:0">' + esc(NS.AGENT.firstName) + ', we’re preparing your first version. ' + esc(labelOf(NS.GOALS, S.answers.goal)) + ' \u00b7 ' + esc(NS.PRESET_META[S.answers.style].name) + ' style.</p>' +
+      '<h1 id="prepTitle">Bringing your real estate business online</h1><p class="muted" style="margin:0">' + esc(NS.AGENT.firstName) + ', we’re preparing your first version. ' + esc(goalTitle(S.answers.goal)) + ' \u00b7 ' + esc(NS.PRESET_META[S.answers.style].name) + ' style.</p>' +
       '<ol class="phases">' + PHASES.map(function (p, i) { return '<li class="phase" id="ph' + i + '">' + ck() + '<div><strong>' + p[0] + '</strong>' + (i === 0 ? '<small>' + pagesTxt + '</small>' : p[1] ? '<small>' + p[1] + '</small>' : '') + '</div></li>'; }).join('') + '</ol>' +
-      '<span class="simtag">Simulated timing \u00b7 phases mirror the generation pipeline (composing \u2192 writing \u2192 done)</span></div></main>';
+      '</div></main>';
     var total = PHASES.reduce(function (s, p) { return s + p[2]; }, 0), acc = 0, i = 0;
     var writing = '';
     function stepPhase() {
@@ -259,9 +263,9 @@
   /* ── Review ───────────────────────────────────────────────────────── */
   function seedChat() {
     var site = store.site, om = site.meta.omitted.filter(function (v, k, a) { return a.indexOf(v) === k; });
-    S.msgs = [{ r: 'a', t: 'Here\u2019s your first version: Home, About and Contact, plus your Search, Exclusive Listings and Sold Properties pages, with the \u201c' + labelOf(NS.GOALS, site.meta.recipe) + '\u201d layout and the ' + NS.PRESET_META[site.meta.stylePreset].name + ' style.' }];
-    if (om.length) S.msgs.push({ r: 'a', t: 'I left out ' + om.join(' and ') + ' because there is nothing to show yet.' });
-    S.msgs.push({ r: 'a', t: 'What would you like to build next? Showcase your listings, add a mortgage calculator or refine your introduction.' });
+    S.msgs = [{ r: 'a', t: 'Here\u2019s your first version, built to ' + goalTitle(site.meta.recipe).toLowerCase() + ' in ' + site.answers.mainMarket + ' with the ' + NS.PRESET_META[site.meta.stylePreset].name + ' style.' }];
+    if (om.length) S.msgs.push({ r: 'a', t: 'I left out ' + om.join(' and ') + (om.length > 1 ? ' because I don\u2019t have yours yet' : ' because I don\u2019t have yours yet') + '. Send them to me anytime and I\u2019ll add them.' });
+    S.msgs.push({ r: 'a', t: 'Tell me what you want to achieve, like reaching international buyers or promoting a new listing, and I\u2019ll build it into your site.' });
   }
   function MI(k) { return window.CMSIcons[k] || ""; }
   function pageList() {
@@ -271,7 +275,8 @@
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
       '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('idxai') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
       '<div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
-      '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div></aside>' +
+      '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
+      '<div class="edit-dock" id="editDock" hidden></div></aside>' +
       '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
       '<div class="seg dev-seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-dev="' + d + '" aria-pressed="' + (S.rv.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pv__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + S.rv.device + '"><div id="siteHost"></div><div id="ov"></div></div></div></section></main>';
@@ -279,21 +284,25 @@
     inp.addEventListener('input', function () { autoGrow(inp); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(inp.value); } });
     $('#rvSend').addEventListener('click', function () { sendChat(inp.value); });
-    if (mobile() && !S.rv.collapsed) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); }
-    $('#asToggle').addEventListener('click', function () { if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
+    if (tablet() && !S.rv.touched) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
+    if (mobile() && S.rv.chatOpen) $('#rv').classList.add('is-chat-open');
+    inp.addEventListener('focus', function () { if (mobile() && !S.rv.chatOpen) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); syncAIButton(); } });
+    $('#asToggle').addEventListener('click', function () {
+      S.rv.touched = true;
+      if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); return; }
+      if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
     syncAIButton();
     $('#pageToggle').addEventListener('click', function () { togglePicker($('#pagePicker').hidden); });
     $('#pagePicker').addEventListener('click', function (e) {
       var t = e.target.closest('[data-page]'), section = e.target.closest('[data-nav-section]');
       var action=e.target.closest('[data-nav-action]');
-      if(action){ var id=action.dataset.navId, a=action.dataset.navAction; if(a==='hide'){ if(!window.confirm('Hide this section? You can undo this change.'))return; if(S.rv.selected===id)select(null); apply({type:'setHidden',section:id,hidden:true},'Hide section'); } else apply({type:'moveSection',section:id,delta:a==='up'?-1:1},'Move section'); renderPicker(); return; }
+      if(action){ var id=action.dataset.navId, a=action.dataset.navAction; if(a==='hide'){ var hs=NS.findSection(store.site,id), hl=hs?NS.roleLabel(hs.section.role):'Section'; if(S.rv.selected===id){S.rv.selected=null;S.rv.pop=null;} if(apply({type:'setHidden',section:id,hidden:true},'Hide '+hl)) toast(hl+' hidden.', true); } else apply({type:'moveSection',section:id,delta:a==='up'?-1:1},'Move section'); renderPicker(); return; }
       if (t) { setPage(t.dataset.page); pickerLevel = 'sections'; renderPicker(); }
       else if (e.target.closest('[data-picker-back]')) { pickerLevel = 'pages'; renderPicker(); }
       else if (section) {
         var sid = section.dataset.navSection, edit = section.dataset.navEdit;
         togglePicker(false); select(sid, null, true);
-        if (edit === 'ai') focusAI();
-        else if (edit) { var tool = $('#ov [data-tool="'+edit+'"]'); if (tool) tool.click(); }
+        if (edit) { var tool = $('#ov [data-tool="'+edit+'"]'); if (tool) tool.click(); }
         else $('#pageToggle').focus({preventScroll:true});
       } else if (e.target.closest('[data-picker-close]')) togglePicker(false, true);
     });
@@ -306,9 +315,11 @@
       setTimeout(placeOverlay, 380);
     });
     $('#siteHost').addEventListener('click', onSiteClick);
-    $('#ov').addEventListener('click', onOverlayClick);
-    $('#ov').addEventListener('change', onOverlayChange);
-    $('#ov').addEventListener('keydown', function (e) { if (e.key === 'Escape') { closePop(true); } });
+    ['#ov', '#editDock'].forEach(function (sel) {
+      $(sel).addEventListener('click', onOverlayClick);
+      $(sel).addEventListener('change', onOverlayChange);
+      $(sel).addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
+    });
     renderMsgs(); renderTabs(); renderPreview(); renderCtx();
   }
   function setPage(p) {
@@ -335,7 +346,7 @@
         var tools=NS.toolbarFor(sec), match=tools.match(/data-tool="([^"]+)"/), edit=match?match[1]:'';
         var visual=bg&&bg.getAttribute('src')&&!selected, movable=i>1&&page&&!page.system, hideable=movable&&['page-header','contact-form'].indexOf(sec.role)<0;
         var id=esc(sec.id), pos=page?page.sections.indexOf(sec):-1, canUp=pos>0&&!(page.kind==='home'&&(pos===1||/^(hero|hero-agent)$/.test(page.sections[pos-1].role))), canDown=pos>=0&&pos<page.sections.length-1;
-        return '<div class="native-section'+(selected?' selected':'')+(visual?' visual':'')+'" data-card-id="'+id+'">'+(visual?'<div class="ln-sec-background"><img alt="" src="'+esc(bg.getAttribute('src'))+'"><div class="ln-sec-background-overlay"></div></div>':'')+'<div class="imgContainer"><div class="actions">'+'<button type="button" class="native-section-main label" data-nav-section="'+id+'" aria-pressed="'+selected+'">'+esc(label)+'</button><div class="buttons">'+(edit?'<button type="button" class="native-section-edit" data-nav-section="'+id+'" data-nav-edit="'+edit+'" aria-label="Edit '+esc(label)+'">'+MI('edit')+'</button>':'')+(sec.id!=='__prop'?'<button type="button" class="native-section-ai" data-nav-section="'+id+'" data-nav-edit="ai" aria-label="Ask AI about '+esc(label)+'" title="Ask AI">'+I('idxai')+'</button>':'')+'<button type="button" data-nav-action="hide" data-nav-id="'+id+'" aria-label="Hide '+esc(label)+'" '+(hideable?'':'disabled')+'>'+MI('delete')+'</button></div></div></div>'+(movable?'<div class="moveSection"><button type="button" data-nav-action="up" data-nav-id="'+id+'" aria-label="Move up" '+(!canUp?'disabled':'')+'>'+MI('expand_less')+'</button><button type="button" data-nav-action="down" data-nav-id="'+id+'" aria-label="Move down" '+(!canDown?'disabled':'')+'>'+MI('expand_more')+'</button></div>':'')+'</div>';
+        return '<div class="native-section'+(selected?' selected':'')+(visual?' visual':'')+'" data-card-id="'+id+'">'+(visual?'<div class="ln-sec-background"><img alt="" src="'+esc(bg.getAttribute('src'))+'"><div class="ln-sec-background-overlay"></div></div>':'')+'<div class="imgContainer"><div class="actions">'+'<button type="button" class="native-section-main label" data-nav-section="'+id+'" aria-pressed="'+selected+'">'+esc(label)+'</button><div class="buttons">'+(edit?'<button type="button" class="native-section-edit" data-nav-section="'+id+'" data-nav-edit="'+edit+'" aria-label="Edit '+esc(label)+'">'+MI('edit')+'</button>':'')+'<button type="button" data-nav-action="hide" data-nav-id="'+id+'" aria-label="Hide '+esc(label)+'" title="Hide" '+(hideable?'':'disabled')+'>'+I('hide')+'</button></div></div></div>'+(movable?'<div class="moveSection"><button type="button" data-nav-action="up" data-nav-id="'+id+'" aria-label="Move up" '+(!canUp?'disabled':'')+'>'+MI('expand_less')+'</button><button type="button" data-nav-action="down" data-nav-id="'+id+'" aria-label="Move down" '+(!canDown?'disabled':'')+'>'+MI('expand_more')+'</button></div>':'')+'</div>';
       }).join('')+'</div>';
     }
     picker.innerHTML=html;
@@ -359,15 +370,17 @@
     if (!S.rv.selected) return null;
     if (S.rv.selected === '__header') return { id: '__header', role: 'navigation', content: {}, styles: {} };
     var f = NS.findSection(store.site, S.rv.selected); if (!f) return null;
-    var s = f.section; s.system = f.page.system; return s;
+    var s = Object.assign({}, f.section); s.system = f.page.system; return s;
   }
   function renderPreview() {
     var host = $('#siteHost'); if (!host) return;
     host.innerHTML = NS.renderSite(store.site, S.rv.page, { selected: S.rv.selected, refining: S.rv.refining, prop: S.rv.prop });
     var hdr = host.querySelector('.s-hdr'); if (hdr && S.rv.selected === '__header') hdr.classList.add('is-selected');
     if (S.changed) {
-      var sec = host.querySelector('[data-sid="' + S.changed.sid + '"]');
-      if (sec) { sec.classList.add('is-updated'); (S.changed.fields || []).forEach(function (f) { sec.querySelectorAll('[data-field="' + f + '"]').forEach(function (n) { n.classList.add('chg'); }); }); }
+      (S.changed.sids || [S.changed.sid]).forEach(function (sid) {
+        var sec = host.querySelector('[data-sid="' + sid + '"]');
+        if (sec) { sec.classList.add('is-updated'); (S.changed.fields || []).forEach(function (f) { sec.querySelectorAll('[data-field="' + f + '"]').forEach(function (n) { n.classList.add('chg'); }); }); }
+      });
       S.changed = null;
     }
     placeOverlay();
@@ -378,22 +391,34 @@
     if (!sec) { ov.innerHTML = ''; return; }
     var el = $('#siteHost [data-sid="' + sec.id + '"]');
     if (!el) { ov.innerHTML = ''; return; }
-    var keepPop = ov.querySelector('.pop'), focusSel = null;
-    if (keepPop && keepPop.contains(document.activeElement)) focusSel = selectorOf(document.activeElement);
+    var dock = $('#editDock'), focusSel = null;
+    if (dock && dock.contains(document.activeElement)) focusSel = selectorOf(document.activeElement);
     var top = el.offsetTop, fw = $('#frame').clientWidth;
     ov.innerHTML = '<span class="seclabel" style="top:' + top + 'px;left:0">' + esc(NS.roleLabel(sec.role)) + '</span>' +
-      '<div class="tbar" role="toolbar" aria-label="' + esc(NS.roleLabel(sec.role)) + ' tools" style="top:' + (top + 10) + 'px">' + NS.toolbarFor(sec) + '</div>' +
-      (S.rv.pop ? '<div class="pop" role="dialog" aria-label="' + esc(S.rv.pop) + ' panel">' + NS.popoverFor(S.rv.pop, sec, store.site) + '</div>' : '');
+      '<div class="tbar" role="toolbar" aria-label="' + esc(NS.roleLabel(sec.role)) + ' tools" style="top:' + (top + 10) + 'px">' + NS.toolbarFor(sec) + '</div>';
+    renderDock(sec, focusSel);
     var tb = ov.querySelector('.tbar');
     var left = Math.max(8, fw - tb.offsetWidth - 10);
     tb.style.left = left + 'px';
-    if (S.rv.pop) {
-      var pb = tb.querySelector('[data-tool="' + S.rv.pop + '"]'); if (pb) pb.setAttribute('aria-expanded', 'true');
-      var pop = ov.querySelector('.pop');
-      pop.style.top = (top + 54) + 'px';
-      pop.style.left = Math.max(8, fw - pop.offsetWidth - 10) + 'px';
-      if (focusSel) { var f = pop.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
-    }
+    if (S.rv.pop) { var pb = tb.querySelector('[data-tool="' + S.rv.pop + '"]'); if (pb) pb.setAttribute('aria-expanded', 'true'); }
+  }
+  function renderDock(sec, focusSel) {
+    var dock = $('#editDock'); if (!dock) return;
+    if (!sec || !S.rv.pop) { if (!dock.hidden) { dock.hidden = true; dock.innerHTML = ''; $('#rv').classList.remove('is-editing'); var sc = $('#pvScroll'); if (sc) sc.style.paddingBottom = ''; } return; }
+    dock.innerHTML = '<div class="pop pop--dock" role="dialog" aria-label="' + esc(NS.roleLabel(sec.role)) + ' ' + esc(S.rv.pop) + ' panel">' + NS.popoverFor(S.rv.pop, sec, store.site) + '</div>';
+    var opening = dock.hidden;
+    dock.hidden = false; $('#rv').classList.add('is-editing');
+    if (focusSel) { var f = dock.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
+    if (opening && innerWidth <= 760) keepAboveDock(sec.id);
+  }
+  function keepAboveDock(sid) {
+    var sc = $('#pvScroll'), el = $('#siteHost [data-sid="' + sid + '"]'), dock = $('#editDock'); if (!sc || !el || !dock) return;
+    sc.style.paddingBottom = dock.offsetHeight + 'px';
+    var own = getComputedStyle(sc).overflowY !== 'visible' && sc.scrollHeight > sc.clientHeight + 1;
+    var bar = $('.pv__bar'), top = own ? sc.getBoundingClientRect().top : (bar ? bar.getBoundingClientRect().bottom : 0);
+    var t = el.querySelector('h1,h2,h3,.s-logo') || el, free = dock.getBoundingClientRect().top - top, r = t.getBoundingClientRect();
+    var delta = r.top - top - Math.max(12, (free - Math.min(r.height, free)) / 2);
+    if (own) sc.scrollTop += delta; else window.scrollBy(0, delta);
   }
   function selectorOf(el) {
     var attrs = ['data-f', 'data-seg', 'data-num', 'data-chk', 'data-img', 'data-scheme', 'data-refine', 'data-ins', 'data-nlabel', 'data-nvis'];
@@ -430,15 +455,14 @@
   function apply(ops, label, opts) {
     try { store.apply(ops, label); return true; } catch (err) { toast(err.message); announce(err.message); return false; }
   }
-  function syncAIButton() { var b = $('#asToggle'); if (!b) return; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
+  function syncAIButton() { var b = $('#asToggle'); if (!b) return; if (mobile()) { b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
   function focusAI() { S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;
-    if ((t = e.target.closest('[data-chat-focus]'))) { focusAI(); return; }
     if ((t = e.target.closest('[data-close]'))) return closePop(true);
     if ((t = e.target.closest('[data-tool]'))) {
       var k = t.getAttribute('data-tool'); S.rv.pop = S.rv.pop === k ? null : k; placeOverlay();
-      var p = $('#ov .pop'); if (p) { var f = p.querySelector('input,textarea,button:not([data-close])'); if (f) f.focus({ preventScroll: true }); p.scrollIntoView({ block: 'nearest' }); }
+      var p = $('#editDock .pop'); if (p) { var f = p.querySelector('input,textarea,button:not([data-close])'); if (f) f.focus({ preventScroll: true }); }
       return;
     }
     if ((t = e.target.closest('[data-act]'))) {
@@ -463,13 +487,13 @@
     }
     if ((t = e.target.closest('[data-gen]'))) { return simulateImages(sec, t); }
     if ((t = e.target.closest('[data-refine]'))) { var r = t.getAttribute('data-refine'); S.rv.pop = null; placeOverlay(); runRefine(sec.id, r === 'shorter' ? { instruction: 'shorter' } : { tone: r, instruction: r }, refineLabel(r, sec)); return; }
-    if ((t = e.target.closest('[data-refine-go]'))) { var ins = $('#ov [data-ins]').value.trim(); if (!ins) { $('#ov [data-ins]').focus(); return; } S.rv.pop = null; sendChat(ins); return; }
+    if ((t = e.target.closest('[data-refine-go]'))) { var ins = $('#editDock [data-ins]').value.trim(); if (!ins) { $('#editDock [data-ins]').focus(); return; } S.rv.pop = null; sendChat(ins); return; }
     var row = e.target.closest('.navrow');
     if (row && (e.target.closest('[data-nup]') || e.target.closest('[data-ndown]'))) {
       var i = +row.getAttribute('data-i'), d = e.target.closest('[data-nup]') ? -1 : 1, items = JSON.parse(JSON.stringify(store.site.navigation));
       var it = items.splice(i, 1)[0]; items.splice(i + d, 0, it);
       apply({ type: 'setNavigation', items: items }, 'Reorder navigation');
-      var nb2 = $('#ov .navrow[data-i="' + (i + d) + '"] ' + (d < 0 ? '[data-nup]' : '[data-ndown]')); if (nb2 && !nb2.disabled) nb2.focus();
+      var nb2 = $('#editDock .navrow[data-i="' + (i + d) + '"] ' + (d < 0 ? '[data-nup]' : '[data-ndown]')); if (nb2 && !nb2.disabled) nb2.focus();
     }
   }
   function refineLabel(r, sec) {
@@ -508,9 +532,9 @@
     btn.disabled = true; S.rv.refining = sec.id; renderPreview(); $('#aiDot').classList.add('is-busy');
     setTimeout(function () {
       S.rv.refining = null; $('#aiDot').classList.remove('is-busy'); renderPreview();
-      var out = $('#ov [data-genout]'); if (!out) return;
+      var out = $('#editDock [data-genout]'); if (!out) return;
       out.innerHTML = [0, 2, 4, 6].map(function (i) { return '<button type="button" data-img="simulated:' + i + '" aria-label="Generated variation ' + (i / 2 + 1) + ' (simulated)"><img alt="" src="' + NS.simulatedPhoto(i) + '"></button>'; }).join('');
-      var g = $('#ov [data-gen]'); if (g) { g.disabled = false; g.lastChild.textContent = 'Generate again'; }
+      var g = $('#editDock [data-gen]'); if (g) { g.disabled = false; g.lastChild.textContent = 'Generate again'; }
       announce('Four simulated variations ready.');
     }, NS.reducedMotion ? 200 : 1200);
   }
@@ -521,26 +545,23 @@
     var existing = box.querySelectorAll('.msg');
     if (existing.length > S.msgs.length) { box.replaceChildren(); existing = []; }
     var oldUndo = box.querySelector('[data-undo]'); if (oldUndo && existing.length < S.msgs.length) oldUndo.parentNode.remove();
+    box.querySelectorAll('.msg__acts[data-plan]').forEach(function (a) { if (!S.pending || S.pending.id !== a.getAttribute('data-plan')) a.remove(); });
     S.msgs.slice(existing.length).forEach(function(m,i){
-      var node = document.createElement('div'); node.className = 'msg msg--'+m.r+(m.fresh?' is-new':''); node.textContent=m.t;
+      var node = document.createElement('div'); node.className = 'msg msg--'+m.r+(m.fresh?' is-new':'')+(m.sep?' msg--sep':''); node.textContent=m.t;
+      if (m.steps) { var ol = document.createElement('ol'); ol.className = 'msg__plan'; m.steps.forEach(function (st) { var li = document.createElement('li'); li.textContent = st; ol.appendChild(li); }); node.appendChild(ol); }
+      if (m.note) { var nt = document.createElement('p'); nt.className = 'msg__note'; nt.textContent = m.note; node.appendChild(nt); }
+      if (m.plan && S.pending && S.pending.id === m.plan) { var pa = document.createElement('div'); pa.className = 'msg__acts'; pa.setAttribute('data-plan', m.plan); pa.innerHTML = '<button type="button" class="linkbtn" data-plan-apply>Apply</button><button type="button" class="linkbtn" data-plan-change>Change something</button>'; pa.querySelector('[data-plan-apply]').addEventListener('click', function () { applyPending(); }); pa.querySelector('[data-plan-change]').addEventListener('click', function () { cancelPending(true); }); node.appendChild(pa); }
       if(m.undo && existing.length+i===S.msgs.length-1){var acts=document.createElement('div');acts.className='msg__acts';acts.innerHTML='<button type="button" class="linkbtn" data-undo>Undo</button>';acts.firstChild.addEventListener('click',doUndo);node.appendChild(acts);}
       box.appendChild(node); m.fresh=false;
     });
     box.scrollTop = box.scrollHeight;
   }
-  function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); }
+  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null }; }) }; store.save(); }
+  function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); persistChat(); }
   function suggestions(sec) {
     var r = sec && sec.role, site = store.site;
-    if (!sec) {
-      var home = site.pages[0].sections.filter(function (x) { return !x.hidden; }).map(function (x) { return x.role === 'listings' ? 'listings:' + x.content.source : x.role; });
-      var out = ['Rewrite my bio'];
-      if (home.indexOf('property-search') > 0 && home.indexOf('about-teaser') > 0 && home.indexOf('property-search') > home.indexOf('about-teaser')) out.push('Move the property search above the agent introduction');
-      else if (home.indexOf('property-search') > 1) out.push('Move the property search above the listings');
-      if (home.indexOf('listings:exclusive') < 0) out.push('Add my exclusive listings to the homepage');
-      if (home.indexOf('mortgage') < 0) out.push('Add a mortgage calculator');
-      out.push('Make the hero more elegant');
-      return out.slice(0, 4);
-    }
+    if (S.ask) return S.ask.options;
+    if (!sec) return businessSuggestions();
     if (r === 'hero' || r === 'hero-agent') return ['Make it shorter', 'Make it warmer', 'Change the image', 'Center the text'];
     if (r === 'listings') return ['Show as a carousel', 'Show 12 properties', '3 columns', 'Use a grid'];
     if (r === 'navigation') return ['Rename About to Meet ' + site.profile.firstName];
@@ -551,12 +572,12 @@
     var c = $('#ctx'); if (!c) return;
     var sec = curSection();
     c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
-      '<div class="sugs" aria-label="Suggestions">' + (S.busy || (!sec && S.msgs.some(function(m){return m.r === 'u';})) ? [] : suggestions(sec).slice(0,3)).map(function (s) { var labels = {'Rewrite my bio':'Improve my professional profile','Add my exclusive listings to the homepage':'Showcase my exclusive properties','Add a mortgage calculator':'Help buyers estimate payments','Make the hero more elegant':'Elevate my website design'}; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(s) + '">' + esc(labels[s] || s) + '</button>'; }).join('') + '</div>';
+      '<div class="sugs" aria-label="Suggestions">' + (S.busy || S.pending ? [] : suggestions(sec).slice(0,3)).map(function (s) { var label = typeof s === 'string' ? s : s[0], prompt = typeof s === 'string' ? s : s[1]; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(prompt) + '">' + esc(label) + '</button>'; }).join('') + '</div>';
     c.onclick = function (e) {
       if (e.target.closest('[data-desel]')) { S.rv.selected = null; S.rv.pop = null; renderPreview(); renderCtx(); return; }
       var b = e.target.closest('.sug'); if (b) sendChat(b.dataset.prompt || b.textContent);
     };
-    $('#rvInput').placeholder = sec ? 'Tell me what to change in ' + NS.roleLabel(sec.role) : 'What would you like to build or change?';
+    $('#rvInput').placeholder = S.ask ? S.ask.placeholder : sec ? 'Tell me what to change in ' + NS.roleLabel(sec.role) : 'What do you want your site to do?';
   }
   function thinking(on) {
     var c = $('#rvComposer'); if (c) c.classList.toggle('is-thinking', on);
@@ -601,9 +622,18 @@
     if (mobile()) { S.rv.chatOpen=true; $('#rv').classList.add('is-chat-open'); $('#asToggle').setAttribute('aria-expanded','true'); }
     $('#rvInput').value = ''; autoGrow($('#rvInput'));
     addMsg({ r: 'u', t: text });
-    var it = NS.parseIntent(text, { selected: S.rv.selected });
+    var low = text.toLowerCase();
+    if (S.pending && /^(yes|yep|sure|ok|okay|apply|apply it|go ahead|do it|looks good|sounds good)\b/.test(low)) { applyPending(); return; }
+    if (S.pending && /^(no|cancel|stop|never ?mind|not now)\b/.test(low)) { cancelPending(false); return; }
+    if (S.pending) cancelPending(false, true);
+    var ask = S.ask; S.ask = null;
     thinking(true);
-    setTimeout(function () { handleIntent(it, text); }, NS.reducedMotion ? 150 : 650);
+    setTimeout(function () {
+      if (ask) return ask.resolve(text);
+      var g = NS.parseGoal(text);
+      if (g) return handleGoal(g, text);
+      handleIntent(NS.parseIntent(text, { selected: S.rv.selected }), text);
+    }, NS.reducedMotion ? 150 : 650);
   }
   function done(msg, undo) { thinking(false); addMsg({ r: 'a', t: msg, undo: !!undo }); renderBar(); }
   function handleIntent(it, text) {
@@ -678,7 +708,7 @@
           done('Updated your bio on ' + (tea && abt ? 'the home introduction and the About page' : pageName(target.page)) + '.' + (removed ? ' I left out contact details and links; those come from your profile.' : ''), true);
         }, NS.reducedMotion ? 100 : 700);
       case 'page':
-        return done('Creating new pages isn\u2019t available in this version yet. On your current pages I can add Recent Sales, a Mortgage Calculator, Neighborhoods or a Quick Search, and reorder sections. A dedicated page for a community or audience is the next capability planned.');
+        return handleGoal({ goal: 'landing', topic: '' }, text);
       case 'hide':
         var hl = locate(it.role, S.rv.page) || locate(it.role, 'home'); sec = hl && hl.section;
         if (!sec) return done('I can\u2019t find a visible ' + it.role.replace('-', ' ') + ' section on this page.');
@@ -715,9 +745,236 @@
         select(sec.id, 'image');
         return done('Pick another sample photo or generate variations. Your own photos can be uploaded once the site is created.');
       default:
-        return done('I can change the style, rewrite a section, adjust listings, add a mortgage calculator, hide sections or rename menu links. Try one of the suggestions below.');
+        return done('I\u2019m not sure how to do that yet. I can build pages for an audience or a campaign, feature a listing, focus the site on a market, add or reorder sections, change the style or rewrite any text. The suggestions below are a good place to start.');
     }
   }
+  /* ── Objetivos comerciales (simulación funcional sobre operaciones reales del Store) ─────────── */
+  function home() { return store.site.pages[0]; }
+  function pageOf(kind) { return store.site.pages.filter(function (p) { return p.kind === kind; })[0] || null; }
+  function hasPurpose(p) { return store.site.pages.some(function (x) { return x.purpose === p; }); }
+  function homeHero() { return home().sections.filter(function (x) { return x.role === 'hero' || x.role === 'hero-agent'; })[0]; }
+  function homeIndex(pred) { var a = home().sections; for (var i = 0; i < a.length; i++) if (pred(a[i])) return i; return -1; }
+  function uniqueKind(base) { var k = base, n = 2; while (pageOf(k)) k = base + '-' + (n++); return k; }
+  function market() { return store.site.answers.mainMarket; }
+  function shortStreet(h) { return h.street.replace(/\s+#.*$/, ''); }
+  var planSeq = 0;
+  function propose(plan) {
+    plan.id = 'plan-' + (++planSeq);
+    S.pending = plan;
+    thinking(false);
+    addMsg({ r: 'a', t: plan.intro, steps: plan.steps, note: plan.note, plan: plan.id });
+    renderCtx();
+  }
+  function applyPending() {
+    var plan = S.pending; if (!plan || S.busy) return;
+    S.pending = null; renderMsgs();
+    thinking(true);
+    setTimeout(function () {
+      var ops = plan.ops();
+      if (!apply(ops, plan.label)) { thinking(false); renderCtx(); return; }
+      var sids = [];
+      ops.forEach(function (op) { if (op.createdSections) sids = sids.concat(op.createdSections); if (op.created) sids.push(op.created); if (op.section) sids.push(op.section); });
+      var target = plan.page || 'home';
+      if (S.rv.page !== target) setPage(target);
+      S.changed = { sids: sids, fields: [] }; renderPreview();
+      var first = sids.map(function (sid) { return $('#siteHost [data-sid="' + sid + '"]'); }).filter(Boolean)[0];
+      if (first) first.scrollIntoView({ block: 'start', behavior: NS.reducedMotion ? 'auto' : 'smooth' });
+      done(plan.doneMsg, true);
+    }, NS.reducedMotion ? 120 : 600);
+  }
+  function cancelPending(askChange, silent) {
+    if (!S.pending) return;
+    S.pending = null; renderMsgs(); renderCtx();
+    if (silent) return;
+    addMsg({ r: 'a', t: askChange ? 'Sure. Tell me what you\u2019d like different and I\u2019ll adjust the plan.' : 'Okay, I left your site as it was.' });
+    if (askChange) $('#rvInput').focus({ preventScroll: true });
+  }
+  function askQ(text, options, placeholder, resolve) {
+    S.ask = { options: options || [], placeholder: placeholder || 'Type your answer', resolve: resolve };
+    thinking(false);
+    addMsg({ r: 'a', t: text });
+    renderCtx();
+  }
+  function direct(ops, label, msg, page) {
+    if (!apply(ops, label)) return thinking(false);
+    var sids = []; ops.forEach(function (op) { if (op.created) sids.push(op.created); if (op.section) sids.push(op.section); });
+    if (page && S.rv.page !== page) setPage(page);
+    S.changed = { sids: sids, fields: [] }; renderPreview();
+    var el = sids.length && $('#siteHost [data-sid="' + sids[0] + '"]'); if (el) el.scrollIntoView({ block: 'start', behavior: NS.reducedMotion ? 'auto' : 'smooth' });
+    done(msg, true);
+  }
+
+  function handleGoal(g, text) {
+    var M = market(), first = store.site.profile.firstName;
+    switch (g.goal) {
+      case 'international': {
+        var existing = store.site.pages.filter(function (p) { return p.purpose === 'international'; })[0];
+        if (existing) { setPage(existing.kind); return done('You already have an ' + existing.title + ' page, so I opened it. Tell me what to change on it.'); }
+        var hero = homeHero(), speaks = hero && /abroad/.test(hero.content.subheadline || '');
+        return propose({
+          intro: 'Here\u2019s how I\u2019d help you reach buyers from abroad:',
+          steps: ['Create an \u201cInternational Buyers\u201d page with listings, a buying-from-abroad FAQ and a virtual tour request form', 'Link it in your main menu, before About'].concat(speaks ? [] : ['Speak to buyers abroad in your home page introduction']),
+          label: 'International buyers page', page: 'international-buyers',
+          doneMsg: 'Your International Buyers page is in the draft and linked in the menu. Change anything on it by selecting a section or telling me.',
+          ops: function () {
+            var ops = [{ type: 'addPage', page: { kind: 'international-buyers', title: 'International Buyers', purpose: 'international', nav: 'International Buyers', sections: [
+              { role: 'page-header', content: { title: 'Buying in ' + M + ' from abroad', subtitle: 'Virtual tours, remote closing and one local point of contact.' } },
+              { role: 'listings', content: { title: 'Homes international buyers ask about', pageSize: 6, viewAll: null } },
+              { role: 'faqs-international' },
+              { role: 'contact-form', content: { title: 'Schedule a virtual tour', ctaLabel: 'Request a tour' } }] } }];
+            if (hero && !speaks) ops.push({ type: 'setContent', section: hero.id, values: { subheadline: 'Buying from abroad? Explore ' + M + ' homes, tour them virtually and close with a local guide on your side.' } });
+            return ops;
+          } });
+      }
+      case 'waterfront': {
+        var h2 = homeHero(), li = homeIndex(function (x) { return x.role === 'listings' && x.content.source !== 'sold' && !x.hidden; });
+        return propose({
+          intro: 'To put waterfront homes front and center:',
+          steps: ['Switch your hero to a waterfront image and headline', li >= 0 ? 'Show only waterfront homes in your home page listings, titled \u201cWaterfront homes\u201d' : 'Add a \u201cWaterfront homes\u201d listings section to your home page'],
+          note: 'Filtering listings by waterfront is a proposed capability; the preview uses sample waterfront homes.',
+          label: 'Waterfront focus', page: 'home',
+          doneMsg: 'Your home page now leads with waterfront living. Undo brings back the previous hero and listings.',
+          ops: function () {
+            var ops = [{ type: 'setContent', section: h2.id, values: { image: { kind: 'sample', index: 8 }, headline: 'Waterfront living in ' + M } }];
+            if (li >= 0) ops.push({ type: 'setListings', section: home().sections[li].id, values: { filter: { waterfront: true }, title: 'Waterfront homes' } });
+            else ops.push({ type: 'addSection', page: 'home', role: 'listings', at: 1, content: { filter: { waterfront: true }, title: 'Waterfront homes' } });
+            return ops;
+          } });
+      }
+      case 'sellers': {
+        var h3 = homeHero(), vi = homeIndex(function (x) { return x.role === 'home-valuation'; }), si = homeIndex(function (x) { return x.role === 'listings' && x.content.source === 'sold'; });
+        var steps = [vi < 0 ? 'Add a home valuation form right below your hero' : 'Move your home valuation form right below your hero', si < 0 ? 'Show your recent sales next to it as proof of results' : 'Keep your recent sales next to it', 'Change your hero to speak to homeowners: \u201cWhat\u2019s my home worth?\u201d'];
+        return propose({
+          intro: 'Here\u2019s how I\u2019d turn your home page toward homeowners thinking of selling:', steps: steps,
+          label: 'Seller focus', page: 'home',
+          doneMsg: 'Your home page now invites owners to get a valuation first. Undo restores the previous layout.',
+          ops: function () {
+            var ops = [], v = vi >= 0 ? home().sections[vi] : null;
+            if (v) { if (v.hidden) ops.push({ type: 'setHidden', section: v.id, hidden: false }); if (vi !== 1) ops.push({ type: 'moveSection', section: v.id, delta: 1 - vi }); }
+            else ops.push({ type: 'addSection', page: 'home', role: 'home-valuation', at: 1 });
+            if (si < 0) ops.push({ type: 'addSection', page: 'home', role: 'listings:sold', at: 2 });
+            ops.push({ type: 'setContent', section: h3.id, values: { search: false, subheadline: 'Thinking of selling? Find out what your home is worth today and how I\u2019ll market it across ' + M + '.', ctaLabel: 'What\u2019s my home worth?' } });
+            return ops;
+          } });
+      }
+      case 'development': {
+        if (!g.name) return askQ('What\u2019s the development called? I\u2019ll build its page and add a teaser to your home page.', [['Use a sample name', 'Bayview Residences']], 'Development name', function (t) { var pg = NS.parseGoal(t); handleGoal({ goal: 'development', name: (pg && pg.name) || t.replace(/^(it'?s |it is |called |named )/i, '').replace(/[.!?]+$/, '').slice(0, 40).replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }) }, t); });
+        var name = g.name, kind = uniqueKind(NS.slug(name) || 'new-development'), teaser = homeIndex(function (x) { return x.role === 'developments'; });
+        return propose({
+          intro: 'Here\u2019s the launch plan for ' + name + ':',
+          steps: ['Create a ' + name + ' page with the project overview, nearby condos and a \u201cRegister your interest\u201d form', 'Add ' + name + ' to your main menu', teaser >= 0 ? 'Point the development teaser on your home page to ' + name : 'Add a ' + name + ' teaser right below your home page hero'],
+          note: 'The development showcase is a proposed section; it isn\u2019t in the CMS catalog yet.',
+          label: 'Launch ' + name, page: kind,
+          doneMsg: name + ' has its own page, a menu link and a home page teaser. Add details anytime, like the number of residences or the delivery date.',
+          ops: function () {
+            var ops = [{ type: 'addPage', page: { kind: kind, title: name, purpose: 'development', nav: name.length > 22 ? 'New Development' : name, sections: [
+              { role: 'developments', content: { eyebrow: 'Pre-construction \u00b7 ' + M, title: name, ctaLabel: 'Register your interest' } },
+              { role: 'listings', content: { title: 'Condos nearby', filter: { type: 'Condominium' }, pageSize: 4 } },
+              { role: 'contact-form', content: { title: 'Register your interest in ' + name, ctaLabel: 'Register' } }] } }];
+            if (teaser >= 0) ops.push({ type: 'setContent', section: home().sections[teaser].id, values: { title: name, ctaLabel: 'Explore ' + name } });
+            else ops.push({ type: 'addSection', page: 'home', role: 'developments', at: 1, content: { title: name, eyebrow: 'New development', ctaLabel: 'Explore ' + name } });
+            return ops;
+          } });
+      }
+      case 'campaign': {
+        if (!g.type) return askQ('What\u2019s the campaign for?', [['Open house', 'Create an open house page'], ['New listing launch', 'Create a launch page for a new listing'], ['Home sellers', 'Create a campaign page for home sellers']], 'Describe the campaign', function (t) {
+          var low = t.toLowerCase(), type = /open house/.test(low) ? 'open-house' : /launch|new listing|just listed/.test(low) ? 'launch' : /seller|owner|valuation/.test(low) ? 'sellers' : '';
+          if (!type) return done('I can build an open house page, a launch page for a new listing or a page for home sellers. Which one fits your campaign?');
+          handleGoal({ goal: 'campaign', type: type, when: (NS.parseGoal(t) || {}).when || '' }, t);
+        });
+        var feat = homeHero() && homeHero().content.featured != null ? homeHero().content.featured : 4, fh = NS.HOMES[feat];
+        if (g.type === 'open-house' && !g.when) return askQ('When is the open house?', [['This Saturday, 1\u20134 PM', 'This Saturday, 1\u20134 PM'], ['This Sunday, 12\u20133 PM', 'This Sunday, 12\u20133 PM']], 'Day and time', function (t) { handleGoal({ goal: 'campaign', type: 'open-house', when: t.replace(/[.!]+$/, '').slice(0, 60) }, t); });
+        if (g.type === 'sellers') {
+          var sk = uniqueKind('sell-with-' + NS.slug(first));
+          return propose({ intro: 'Here\u2019s a campaign page for homeowners:', steps: ['Create a \u201cSell with ' + first + '\u201d page with a home valuation form, your recent sales and a contact form', 'Add it to your main menu'], label: 'Seller campaign', page: sk,
+            doneMsg: 'Your seller campaign page is ready to share. Use its link in emails, ads or postcards.',
+            ops: function () { return [{ type: 'addPage', page: { kind: sk, title: 'Sell with ' + first, purpose: 'campaign', nav: 'Sell with ' + first, sections: [{ role: 'page-header', content: { title: 'Thinking of selling in ' + M + '?', subtitle: 'Get a valuation, see recent results and talk through your plan.' } }, { role: 'home-valuation' }, { role: 'listings:sold' }, { role: 'contact-form', content: { title: 'Talk about your sale', ctaLabel: 'Send' } }] } }]; } });
+        }
+        var ok = g.type === 'open-house', ck = uniqueKind(ok ? 'open-house' : 'just-listed');
+        return propose({
+          intro: ok ? 'Here\u2019s your open house page:' : 'Here\u2019s a launch page for your new listing:',
+          steps: [ok ? 'Create an \u201cOpen House\u201d page for ' + shortStreet(fh) + ' (' + g.when + ') with an RSVP form' : 'Create a \u201cJust Listed\u201d page for ' + shortStreet(fh) + ' with a request-details form', 'Add a mortgage calculator so visitors can estimate payments', 'Link it in your main menu while the campaign runs'],
+          label: ok ? 'Open house page' : 'Launch page', page: ck,
+          doneMsg: (ok ? 'Your open house page is ready.' : 'Your launch page is ready.') + ' Share its link in emails and ads, and hide it from the menu when the campaign ends.',
+          ops: function () { return [{ type: 'addPage', page: { kind: ck, title: ok ? 'Open House' : 'Just Listed', purpose: 'campaign', nav: ok ? 'Open House' : 'Just Listed', sections: [
+            { role: 'campaign', content: ok ? { eyebrow: 'Open house', title: 'Open house at ' + shortStreet(fh), when: g.when, index: feat } : { eyebrow: 'Just listed', title: shortStreet(fh), when: '', subtitle: 'Be among the first to see it. Ask for details or a private showing.', ctaLabel: 'Request details', index: feat } },
+            { role: 'mortgage', content: { price: fh.price } },
+            { role: 'contact-form', content: ok ? { title: 'Reserve your visit', ctaLabel: 'RSVP' } : { title: 'Request details', ctaLabel: 'Send' } }] } }]; } });
+      }
+      case 'feature': {
+        if (g.index < 0) {
+          var picks = [4, 2, 6].map(function (i) { return [shortStreet(NS.HOMES[i]), 'Feature my new listing at ' + NS.HOMES[i].street]; });
+          return askQ('Which listing should I feature? Give me the address or MLS number.', picks, 'Address or MLS number', function (t) { var i = NS.findHome(t); if (i < 0) return done('I couldn\u2019t match that to a listing. In this preview you can pick one of the sample properties.'); handleGoal({ goal: 'feature', index: i }, t); });
+        }
+        var hf = homeHero(), hh = NS.HOMES[g.index];
+        return direct([{ type: 'featureProperty', section: hf.id, index: g.index }], 'Feature ' + shortStreet(hh), 'Your home page now opens with ' + shortStreet(hh) + ', ' + NS.money(hh.price) + '. Undo brings back your previous hero.', 'home');
+      }
+      case 'market': {
+        if (!g.place) return askQ('Which market should your site focus on?', ['Miami', 'Miami Beach'].filter(function (x) { return x !== M; }).map(function (x) { return [x, 'Focus my site on ' + x]; }), 'City or area', function (t) { handleGoal({ goal: 'market', place: t.replace(/^(focus (my site )?on|switch to|move to)\s+/i, '').replace(/[.!?]+$/, '').trim().replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }) }, t); });
+        var P = g.place;
+        if (P === M) return done('Your site already focuses on ' + M + '.');
+        var known = NS.KNOWN_NEIGHBORHOODS(P), nb = homeIndex(function (x) { return x.role === 'neighborhoods'; });
+        return propose({
+          intro: 'Here\u2019s how I\u2019d refocus your site on ' + P + ':',
+          steps: ['Rewrite your hero, search and page headers for ' + P, known ? 'Show the neighborhoods you cover in ' + P : (nb >= 0 ? 'Hide your ' + M + ' neighborhoods until you tell me which areas of ' + P + ' you cover' : 'Leave neighborhoods out until you tell me which areas of ' + P + ' you cover'), 'Update your SEO title'],
+          label: 'Focus on ' + P, page: 'home',
+          doneMsg: 'Your site now speaks to ' + P + '. Your listings come from your IDX filters in cPanel, so check that they cover ' + P + ' too.',
+          ops: function () {
+            var a2 = JSON.parse(JSON.stringify(store.site.answers)); a2.mainMarket = P;
+            var tone = store.site.meta.tone, ops = [{ type: 'setAnswers', values: { mainMarket: P } }];
+            store.site.pages.forEach(function (pg) { pg.sections.forEach(function (sx) {
+              if (sx.role === 'hero' || sx.role === 'hero-agent') { var c = NS.copyFor(sx.role, a2, tone); ops.push({ type: 'setContent', section: sx.id, values: { eyebrow: c.eyebrow, headline: c.headline, subheadline: /abroad/.test(sx.content.subheadline || '') ? 'Buying from abroad? Explore ' + P + ' homes, tour them virtually and close with a local guide on your side.' : c.subheadline } }); }
+              if (sx.role === 'property-search') ops.push({ type: 'setContent', section: sx.id, values: { title: 'Find your home in ' + P } });
+              if (sx.role === 'page-header' && pg.kind === 'contact') ops.push({ type: 'setContent', section: sx.id, values: { subtitle: 'Questions about buying or selling in ' + P + '? Write or call.' } });
+              if (sx.role === 'neighborhoods') ops.push(known ? { type: 'setContent', section: sx.id, values: { items: known.map(function (n, i) { return { name: n, image: { kind: 'sample', index: [1, 3, 5, 7][i] } }; }) } } : { type: 'setHidden', section: sx.id, hidden: true });
+            }); });
+            ops.push({ type: 'setSettings', values: { seoTitle: store.site.profile.name + ' | ' + P + ' Real Estate' } });
+            return ops;
+          } });
+      }
+      case 'landing': {
+        if (!g.topic) return askQ('What\u2019s the page about? A community, a property type or an audience all work.', [['Luxury condos', 'Create a page for luxury condos in ' + M], ['First-time buyers', 'Create a page for first-time buyers']], 'What the page is about', function (t) { var pg = NS.parseGoal(t); handleGoal(pg && pg.goal !== 'landing' ? pg : { goal: 'landing', topic: (pg && pg.topic) || t.replace(/[.!?]+$/, '') }, t); });
+        var topic = g.topic.replace(/^(a|an|the)\s+/i, ''), title = topic.replace(/\b([a-z])/g, function (c) { return c.toUpperCase(); }).slice(0, 48), low = topic.toLowerCase(), lk = uniqueKind(NS.slug(topic) || 'landing');
+        var filter = {}; if (/luxury|high-end|upscale/.test(low)) filter.minPrice = 1000000; if (/condo/.test(low)) filter.type = 'Condominium'; if (/house|homes for families|single/.test(low)) filter.type = 'house'; if (/water/.test(low)) filter.waterfront = true;
+        var area = (topic.match(/\b(?:in|near|around)\s+([A-Z][\w .'-]+)$/) || [])[1];
+        return propose({
+          intro: 'Here\u2019s the page I\u2019d create:',
+          steps: ['Create a \u201c' + title + '\u201d page with matching listings and a contact form', 'Add it to your main menu'],
+          note: area ? 'Filtering listings by area (' + area + ') is a proposed capability; the preview uses sample listings.' : null,
+          label: 'Page: ' + title, page: lk,
+          doneMsg: 'Your \u201c' + title + '\u201d page is in the draft and linked in the menu.',
+          ops: function () { return [{ type: 'addPage', page: { kind: lk, title: title, purpose: 'landing', nav: title.length > 24 ? title.split(' ').slice(0, 3).join(' ') : title, sections: [
+            { role: 'page-header', content: { title: title, subtitle: 'Listings and local guidance from ' + first + '.' } },
+            { role: 'listings', content: { title: title, filter: Object.keys(filter).length ? filter : null, pageSize: 8, viewAll: null } },
+            { role: 'contact-form', content: { title: 'Ask ' + first + ' about ' + low, ctaLabel: 'Send' } }] } }]; } });
+      }
+      case 'review': {
+        if (!g.quote) return askQ('Paste the review and the client\u2019s name, and I\u2019ll add it to your home page.', [], 'e.g. "Jane found us the perfect home" \u2014 Maria G.', function (t) { var m = t.match(/^\s*["\u201c]?([^"\u201d]+?)["\u201d]?\s*(?:[\u2014\u2013-]\s*(.+))?$/); handleGoal({ goal: 'review', quote: m ? m[1].trim() : t, author: m && m[2] ? m[2].trim() : '' }, t); });
+        var ti = homeIndex(function (x) { return x.role === 'testimonials'; }), item = { quote: g.quote.slice(0, 280), author: g.author || 'Client' };
+        if (ti >= 0) { var tsec = home().sections[ti]; return direct([{ type: 'setContent', section: tsec.id, values: { items: (tsec.content.sample ? [] : tsec.content.items).concat([item]), sample: false } }].concat(tsec.hidden ? [{ type: 'setHidden', section: tsec.id, hidden: false }] : []), 'Add review', 'Added the review to your home page.', 'home'); }
+        var ci = homeIndex(function (x) { return x.role === 'cta'; });
+        return direct([{ type: 'addSection', page: 'home', role: 'testimonials', at: ci < 0 ? undefined : ci, content: { title: 'What clients say', sample: false, items: [item] } }], 'Add review', 'Added a reviews section with this review to your home page. Send me more anytime.', 'home');
+      }
+    }
+    return done('I\u2019m not sure how to do that yet.');
+  }
+  function businessSuggestions() {
+    var site = store.site, a = site.answers, hero = homeHero(), out = [];
+    var feat = hero && hero.content.featured != null, camp = hasPurpose('campaign'), intl = hasPurpose('international');
+    var lst = home().sections.filter(function (x) { return x.role === 'listings' && x.content.source !== 'sold'; })[0];
+    if (S.returning) { if (!feat) out.push(['Feature a new listing', 'Feature a new listing']); if (!camp) out.push(['Plan an open house', 'Create an open house page']); out.push(['Create a page for a community', 'Create a page for a community']); }
+    if (a.focusKey === 'developments' && !hasPurpose('development')) out.push(['Promote a new development', 'Promote a new development']);
+    if (!intl && a.clients.indexOf('international') >= 0) out.push(['Reach international buyers', 'I want more international buyers']);
+    if (a.clients.indexOf('sellers') >= 0 && homeIndex(function (x) { return x.role === 'home-valuation'; }) !== 1) out.push(['Attract more sellers', 'Attract homeowners who want to sell']);
+    if (a.focusKey === 'luxury' && !(lst && lst.content.filter && lst.content.filter.waterfront)) out.push(['Highlight waterfront homes', 'Highlight our waterfront homes']);
+    if (!feat) out.push(['Feature a new listing', 'Feature a new listing']);
+    if (!intl) out.push(['Reach international buyers', 'I want more international buyers']);
+    if (!camp) out.push(['Plan an open house', 'Create an open house page']);
+    if (homeIndex(function (x) { return x.role === 'testimonials'; }) < 0) out.push(['Add a client review', 'Add a client review']);
+    out.push(['Rewrite my bio', 'Rewrite my bio']);
+    var seen = {}; return out.filter(function (x) { if (seen[x[0]]) return false; seen[x[0]] = 1; return true; }).slice(0, 3);
+  }
+
   function runRefine(sid, input, label, fromChat) {
     var f = NS.findSection(store.site, sid); if (!f) return;
     var sec = f.section, names = (NS.TEXT_FIELDS[sec.role] || []).map(function (x) { return x[0]; }).filter(function (k) { return typeof sec.content[k] === 'string'; });
@@ -806,10 +1063,10 @@
   function openConfirm() {
     var site = store.site, opener = document.activeElement;
     var wrap = document.createElement('div'); wrap.className = 'scrim';
-    wrap.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">Create your site as a draft?</h2>' +
-      '<dl><dt>Pages</dt><dd>Home, About, Contact + Search, Exclusive Listings, Sold Properties</dd><dt>Layout</dt><dd>' + esc(labelOf(NS.GOALS, site.meta.recipe)) + '</dd><dt>Style</dt><dd>' + esc(NS.PRESET_META[site.meta.stylePreset].name) + '</dd><dt>Address</dt><dd>' + esc(site.settings.subdomain) + '</dd></dl>' +
+    wrap.innerHTML = '<div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgT"><h2 id="dlgT">Save your site as a draft?</h2>' +
+      '<dl><dt>Pages</dt><dd>' + esc(site.pages.map(function (x) { return x.title; }).join(', ')) + '</dd><dt>Goal</dt><dd>' + esc(goalTitle(site.meta.recipe)) + '</dd><dt>Style</dt><dd>' + esc(NS.PRESET_META[site.meta.stylePreset].name) + '</dd><dt>Address</dt><dd>' + esc(site.settings.subdomain) + '</dd></dl>' +
       '<p class="muted" style="margin:0">Nothing is published. Your site stays a draft until you publish it. Sample properties are replaced by your IDX listings.</p>' +
-      '<div class="dlg__acts"><button type="button" class="btn" data-dlg="cancel">Keep editing</button><button type="button" class="btn btn--primary" data-dlg="ok">Create draft site</button></div></div>';
+      '<div class="dlg__acts"><button type="button" class="btn" data-dlg="cancel">Keep editing</button><button type="button" class="btn btn--primary" data-dlg="ok">Save draft</button></div></div>';
     document.body.appendChild(wrap);
     var dlg = wrap.querySelector('.dlg');
     function close() { wrap.remove(); if (opener) opener.focus(); }
@@ -822,11 +1079,11 @@
       var b = e.target.closest('[data-dlg]'); if (!b) return;
       if (b.getAttribute('data-dlg') === 'cancel') return close();
       if (b.getAttribute('data-dlg') === 'ok') {
-        b.disabled = true; b.textContent = 'Creating\u2026';
+        b.disabled = true; b.textContent = 'Saving\u2026';
         setTimeout(function () {
           try { store.apply({ type: 'setMeta', values: { status: 'draft-created' } }, 'Create draft'); } catch (err) { /* nada */ }
-          dlg.innerHTML = '<div class="done"><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="12"/><path d="M7.5 12.3l3 3 6-6.3"/></svg><h2 id="dlgT" tabindex="-1">Draft site created</h2><p class="muted" style="margin:0">Simulated in this prototype: no site was created or published. In the product this opens the editor with your pages.</p><div class="dlg__acts"><button type="button" class="btn btn--primary" data-dlg="cancel">Back to review</button></div></div>';
-          dlg.querySelector('h2').focus(); announce('Draft site created (simulated).');
+          dlg.innerHTML = '<div class="done"><svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle class="fill" cx="12" cy="12" r="12"/><path d="M7.5 12.3l3 3 6-6.3"/></svg><h2 id="dlgT" tabindex="-1">Draft saved</h2><p class="muted" style="margin:0">Simulated in this prototype: nothing was saved to a server or published.</p><div class="dlg__acts"><button type="button" class="btn btn--primary" data-dlg="cancel">Back to review</button></div></div>';
+          dlg.querySelector('h2').focus(); announce('Draft saved (simulated).');
         }, NS.reducedMotion ? 100 : 900);
       }
     });
@@ -834,9 +1091,11 @@
   }
 
   var toastT;
-  function toast(t) {
+  function toast(t, undo) {
     var el = $('.toast'); if (!el) { el = document.createElement('div'); el.className = 'toast'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
-    el.textContent = t; clearTimeout(toastT); toastT = setTimeout(function () { el.remove(); }, 2600);
+    el.textContent = t;
+    if (undo) { var b = document.createElement('button'); b.type = 'button'; b.className = 'linkbtn'; b.textContent = 'Undo'; b.addEventListener('click', function () { doUndo(); el.remove(); }); el.appendChild(b); }
+    clearTimeout(toastT); toastT = setTimeout(function () { el.remove(); }, undo ? 5000 : 2600);
   }
 
   /* API de prueba (Playwright): estado legible sin tocar la UI. */

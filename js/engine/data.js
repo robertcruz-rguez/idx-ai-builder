@@ -43,27 +43,41 @@ NS.HOMES=[
  {price:1675000,beds:4,baths:3,sqft:2680,street:'4415 Sunset Palm Ave',city:'Miami',zip:'33133',type:'Townhouse'},
  {price:529000,beds:0,baths:1,sqft:610,street:'155 Lighthouse Row #907',city:'Miami',zip:'33127',type:'Condominium'}];
 var SCENES=[
- {skyTop:'#7fb6e6',skyBottom:'#dcecf8',ground:'#cfe6ee',wall:'#f4f2ee',trim:'#c9c3b8',glass:'#5d89a8',kind:'tower'},
- {skyTop:'#f2b27a',skyBottom:'#fbe3c7',ground:'#9ccfd8',wall:'#f7efe4',trim:'#b9a58f',glass:'#4f6f86',kind:'tower'},
- {skyTop:'#8cc3e8',skyBottom:'#e7f2fa',ground:'#b9d99a',wall:'#ffffff',trim:'#2f3a44',glass:'#3f6a86',kind:'house'},
- {skyTop:'#9aa9d6',skyBottom:'#e9e3f1',ground:'#a9d3dc',wall:'#ece7e1',trim:'#7a6f66',glass:'#55708c',kind:'tower'},
- {skyTop:'#69a9dc',skyBottom:'#d7eaf7',ground:'#8fd0d6',wall:'#fbf8f2',trim:'#a88d6c',glass:'#3c6a8a',kind:'villa'},
- {skyTop:'#f4a48d',skyBottom:'#fcdccf',ground:'#9ccad3',wall:'#f3f0ea',trim:'#8a8f96',glass:'#4b6b83',kind:'tower'},
- {skyTop:'#7dbbe0',skyBottom:'#e3f1f8',ground:'#b4d69a',wall:'#f6f1e9',trim:'#5a4a3c',glass:'#46708e',kind:'house'},
- {skyTop:'#a3c9e6',skyBottom:'#eef5fa',ground:'#a6d2da',wall:'#e9edf0',trim:'#56626e',glass:'#3e5f78',kind:'tower'}];
+ {skyTop:'#9cc3e4',skyBottom:'#e6eef4',wall:'#eef0f1',shade:'#c9d0d6',glass:'#6f8fa8',ground:'water',kind:'tower'},
+ {skyTop:'#e9b48c',skyBottom:'#f6e3d0',wall:'#f3ece4',shade:'#d4c5b6',glass:'#6d7f93',ground:'water',kind:'tower'},
+ {skyTop:'#a9c8e2',skyBottom:'#eef3f6',wall:'#f7f6f3',shade:'#d9d6cf',glass:'#4d6f88',ground:'lawn',kind:'house'},
+ {skyTop:'#aab4d4',skyBottom:'#ebe7ef',wall:'#e9e6e2',shade:'#c4bfb8',glass:'#5f7690',ground:'plaza',kind:'tower'},
+ {skyTop:'#8fb9de',skyBottom:'#e3edf4',wall:'#f8f5ef',shade:'#ddd3c4',glass:'#476a85',ground:'water',kind:'villa'},
+ {skyTop:'#e8a993',skyBottom:'#f6ded3',wall:'#f1ede8',shade:'#cfc8c0',glass:'#5a6f84',ground:'water',kind:'tower'},
+ {skyTop:'#9ec4e0',skyBottom:'#edf3f6',wall:'#f4efe7',shade:'#d6cbbb',glass:'#4f6e86',ground:'lawn',kind:'house'},
+ {skyTop:'#b2cbe0',skyBottom:'#f0f3f6',wall:'#e8ecef',shade:'#c3cbd2',glass:'#4c6479',ground:'plaza',kind:'tower'},
+ {skyTop:'#86b2d8',skyBottom:'#e1ecf3',wall:'#f2f3f3',shade:'#cdd3d8',glass:'#4d7394',ground:'water',kind:'waterfront'},
+ {skyTop:'#a7bdd4',skyBottom:'#eceff2',wall:'#e9ebec',shade:'#c6cacd',glass:'#5b7388',ground:'plaza',kind:'development'},
+ {skyTop:'#d9b9a0',skyBottom:'#f4e9df',wall:'#f6f1ea',shade:'#d8cbbb',glass:'#56708a',ground:'water',kind:'villa'}];
 /* Variante "dusk" solo para la generación de imagen SIMULADA. */
-var DUSK={skyTop:'#2a2f5c',skyBottom:'#c86f7a',ground:'#3f5f70',wall:'#efe6dc',trim:'#6c5a52',glass:'#f2c27a'};
-function palm(x,base,h){return '<g transform="translate('+x+' '+base+')"><path d="M0 0 C 4 '+(-h*.4)+' 2 '+(-h*.75)+' 8 '+(-h)+'" stroke="#6b5a45" stroke-width="7" fill="none" stroke-linecap="round"/><g transform="translate(8 '+(-h)+')" fill="#3f8a5a"><path d="M0 0 C-30 -18 -52 -6 -64 12 C-40 -4 -20 -2 0 0Z"/><path d="M0 0 C30 -20 54 -8 64 10 C40 -4 20 -2 0 0Z"/><path d="M0 0 C-12 -30 -2 -48 10 -56 C4 -34 4 -16 0 0Z"/><path d="M0 0 C-26 4 -40 22 -44 40 C-28 18 -14 8 0 0Z"/><path d="M0 0 C26 4 42 20 46 38 C30 18 14 8 0 0Z"/></g></g>';}
+var DUSK={skyTop:'#2c3459',skyBottom:'#c98a7c',wall:'#e9e0d6',shade:'#b9a99b',glass:'#e9b877'};
+function palm(x,base,h,c){c=c||'#2e4a3c';return '<g transform="translate('+x+' '+base+')" fill="'+c+'"><path d="M-2 0 C 2 '+(-h*.4)+' 0 '+(-h*.75)+' 5 '+(-h)+' L9 '+(-h)+' C 5 '+(-h*.75)+' 7 '+(-h*.4)+' 3 0Z"/><g transform="translate(7 '+(-h)+')"><path d="M0 0 C-26 -14 -46 -6 -58 10 C-36 -2 -18 -1 0 0Z"/><path d="M0 0 C26 -16 48 -6 58 8 C36 -2 18 -1 0 0Z"/><path d="M0 0 C-10 -26 -2 -42 9 -50 C4 -30 4 -14 0 0Z"/><path d="M0 0 C-22 4 -36 18 -40 34 C-25 16 -12 7 0 0Z"/><path d="M0 0 C22 4 37 17 41 32 C27 16 13 7 0 0Z"/></g></g>';}
+function windows(x,y,w,h,rows,cols,c){var o='',gw=(w-(cols+1)*6)/cols,gh=(h-(rows+1)*7)/rows;for(var r=0;r<rows;r++)for(var k=0;k<cols;k++)o+='<rect x="'+(x+6+k*(gw+6)).toFixed(1)+'" y="'+(y+7+r*(gh+7)).toFixed(1)+'" width="'+gw.toFixed(1)+'" height="'+gh.toFixed(1)+'" fill="url(#g)" opacity="'+(.82+((r+k)%3)*.06).toFixed(2)+'"/>';return o;}
 function building(s){
- if(s.kind==='tower'){var w='';for(var r=0;r<9;r++)w+='<rect x="236" y="'+(92+r*26)+'" width="128" height="14" rx="2" fill="'+s.glass+'" opacity="'+(.75+(r%3)*.08)+'"/>';
-  return '<rect x="222" y="70" width="156" height="262" fill="'+s.wall+'"/><rect x="222" y="70" width="156" height="10" fill="'+s.trim+'"/>'+w+'<rect x="378" y="150" width="70" height="182" fill="'+s.wall+'" opacity="0.85"/><rect x="152" y="180" width="70" height="152" fill="'+s.wall+'" opacity="0.8"/>';}
- if(s.kind==='house')return '<rect x="150" y="190" width="300" height="142" fill="'+s.wall+'"/><rect x="210" y="128" width="190" height="64" fill="'+s.wall+'"/><rect x="140" y="182" width="320" height="10" fill="'+s.trim+'"/><rect x="200" y="120" width="210" height="10" fill="'+s.trim+'"/><rect x="226" y="140" width="158" height="40" fill="'+s.glass+'"/><rect x="170" y="212" width="120" height="96" fill="'+s.glass+'"/><rect x="312" y="212" width="54" height="120" fill="'+s.trim+'" opacity="0.7"/><rect x="384" y="212" width="50" height="60" fill="'+s.glass+'"/>';
- return '<rect x="130" y="196" width="340" height="136" fill="'+s.wall+'"/><path d="M116 200 L300 132 L484 200Z" fill="'+s.trim+'"/><rect x="160" y="226" width="60" height="70" rx="30" fill="'+s.glass+'"/><rect x="270" y="226" width="60" height="106" rx="30" fill="'+s.glass+'"/><rect x="380" y="226" width="60" height="70" rx="30" fill="'+s.glass+'"/>';}
-function sceneSvg(s,veil){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.skyTop+'"/><stop offset="1" stop-color="'+s.skyBottom+'"/></linearGradient><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0.3" stop-color="#0b1620" stop-opacity="0"/><stop offset="1" stop-color="#0b1620" stop-opacity="'+(veil==null?.62:veil)+'"/></linearGradient></defs><rect width="600" height="400" fill="url(#s)"/><circle cx="500" cy="80" r="34" fill="#fff8e6" opacity="0.85"/>'+building(s)+'<rect y="332" width="600" height="68" fill="'+s.ground+'"/><rect x="170" y="352" width="260" height="20" rx="10" fill="#ffffff" opacity="0.45"/>'+palm(96,340,150)+palm(520,344,120)+'<rect width="600" height="400" fill="url(#v)"/></svg>';}
+ if(s.kind==='tower'||s.kind==='waterfront'||s.kind==='development'){
+  var tall=s.kind==='waterfront'?52:70,o='<rect x="214" y="'+tall+'" width="172" height="'+(330-tall)+'" fill="url(#w)"/>'+windows(214,tall+8,172,320-tall,11,4)+'<rect x="214" y="'+tall+'" width="172" height="6" fill="'+s.shade+'"/>';
+  o+='<rect x="386" y="150" width="78" height="180" fill="'+s.shade+'"/>'+windows(386,156,78,170,7,2)+'<rect x="150" y="186" width="64" height="144" fill="'+s.wall+'" opacity=".92"/>'+windows(150,192,64,134,6,2);
+  if(s.kind==='development')o+='<path d="M300 '+(tall-2)+' V20 M300 24 H470 M300 24 L250 60 M440 24 V70" stroke="#3a4651" stroke-width="3" fill="none"/><rect x="214" y="'+tall+'" width="172" height="46" fill="'+s.skyBottom+'" opacity=".55"/>';
+  return o;}
+ if(s.kind==='house')return '<rect x="140" y="196" width="320" height="134" fill="url(#w)"/><rect x="206" y="132" width="200" height="66" fill="url(#w)"/><rect x="130" y="188" width="340" height="8" fill="'+s.shade+'"/><rect x="196" y="124" width="220" height="8" fill="'+s.shade+'"/><rect x="224" y="144" width="164" height="42" fill="url(#g)"/><rect x="160" y="216" width="130" height="92" fill="url(#g)"/><rect x="306" y="216" width="56" height="114" fill="'+s.shade+'"/><rect x="378" y="216" width="66" height="60" fill="url(#g)"/>';
+ return '<rect x="112" y="210" width="376" height="120" fill="url(#w)"/><rect x="170" y="150" width="250" height="62" fill="url(#w)"/><rect x="102" y="202" width="396" height="8" fill="'+s.shade+'"/><rect x="160" y="142" width="270" height="8" fill="'+s.shade+'"/><rect x="186" y="162" width="218" height="40" fill="url(#g)"/><rect x="130" y="228" width="340" height="80" fill="url(#g)"/><rect x="130" y="266" width="340" height="3" fill="'+s.wall+'"/>';}
+function ground(s){
+ if(s.ground==='water')return '<rect y="330" width="600" height="70" fill="#5d86a3"/><rect y="330" width="600" height="70" fill="url(#r)"/><rect y="330" width="600" height="3" fill="#ffffff" opacity=".5"/><rect x="120" y="348" width="140" height="2" fill="#fff" opacity=".35"/><rect x="330" y="364" width="180" height="2" fill="#fff" opacity=".28"/>';
+ if(s.ground==='lawn')return '<rect y="330" width="600" height="70" fill="#7f9c72"/><rect x="230" y="330" width="140" height="70" fill="#d9d3c6"/>';
+ return '<rect y="330" width="600" height="70" fill="#cfcbc3"/><rect y="330" width="600" height="2" fill="#fff" opacity=".6"/>';}
+function sceneSvg(s,veil){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.skyTop+'"/><stop offset="1" stop-color="'+s.skyBottom+'"/></linearGradient><linearGradient id="w" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="'+s.wall+'"/><stop offset="1" stop-color="'+s.shade+'"/></linearGradient><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".55"/><stop offset=".35" stop-color="'+s.glass+'"/><stop offset="1" stop-color="'+s.glass+'" stop-opacity=".9"/></linearGradient><linearGradient id="r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+s.skyBottom+'" stop-opacity=".55"/><stop offset="1" stop-color="#2e5671" stop-opacity=".2"/></linearGradient><radialGradient id="sun" cx=".82" cy=".18" r=".35"><stop offset="0" stop-color="#fff8ea" stop-opacity=".55"/><stop offset="1" stop-color="#fff8ea" stop-opacity="0"/></radialGradient><linearGradient id="v" x1="0" y1="0" x2="0" y2="1"><stop offset="0.45" stop-color="#0b1620" stop-opacity="0"/><stop offset="1" stop-color="#0b1620" stop-opacity="'+(veil==null?.5:veil)+'"/></linearGradient></defs><rect width="600" height="400" fill="url(#s)"/><rect width="600" height="400" fill="url(#sun)"/><path d="M0 330 V262 H40 V240 H78 V270 H110 V226 H140 V330Z M470 330 V250 H500 V232 H540 V258 H572 V244 H600 V330Z" fill="'+s.shade+'" opacity=".45"/>'+building(s)+ground(s)+palm(80,334,150)+palm(118,336,110)+palm(528,336,128)+'<rect width="600" height="400" fill="url(#v)"/></svg>';}
 function uri(svg){return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);}
 var PHOTOS=SCENES.map(function(s){return uri(sceneSvg(s));});
-NS.samplePhoto=function(i){return PHOTOS[((i%8)+8)%8];};
-NS.PHOTO_COUNT=8;
-NS.simulatedPhoto=function(i){var b=SCENES[((i%8)+8)%8],s={};for(var k in b)s[k]=b[k];for(var d in DUSK)s[d]=DUSK[d];return uri(sceneSvg(s,.45));};
+NS.PHOTO_COUNT=SCENES.length;
+NS.samplePhoto=function(i){var n=SCENES.length;return PHOTOS[((i%n)+n)%n];};
+NS.simulatedPhoto=function(i){var b=SCENES[((i%8)+8)%8],s={};for(var k in b)s[k]=b[k];for(var d in DUSK)s[d]=DUSK[d];return uri(sceneSvg(s,.4));};
+/* Escenas por tipo de propiedad (muestras ilustradas; no hay fotografía licenciada disponible en IDXBoost). */
+NS.SCENE_FOR={luxury:4,residential:2,condos:0,developments:9,team:3,waterfront:8,valuation:6,international:10};
+NS.HOME_SCENE=[0,1,4,3,10,5,6,7];
 NS.money=function(n){return '$'+n.toLocaleString('en-US');};
 })(window.IDXAI=window.IDXAI||{});

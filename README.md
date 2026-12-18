@@ -14,13 +14,14 @@ js/engine/site-engine.js  reglas de @idx/ai, compose(), operaciones validadas, S
 js/ui/site-render.js render JSON -> sitio
 js/ui/editor.js      barra contextual y paneles
 js/ui/app.js         pantallas y conversación
-tests/flow.js        validación Playwright
+tests/flow.js        validación Playwright (5 resoluciones)
+tests/scenarios.js   7 escenarios comerciales de Ask AI con plan, aplicar y deshacer
 evidence/            capturas por viewport
 docs/                decisiones UX, mapeo al CMS, simulado y pruebas
 ```
 
 ## Separación lógica / UI
-El motor (`js/engine`) no toca el DOM. El chat y los paneles solo emiten **operaciones**: `setContent`, `setStyle`, `setListings`, `setHidden`, `moveSection`, `addSection`, `setPreset`, `setNavigation`, `setProfile`, `setSettings` y `setMeta`.
+El motor (`js/engine`) no toca el DOM. El chat y los paneles solo emiten **operaciones**: `setContent`, `setStyle`, `setListings`, `setHidden`, `moveSection`, `addSection`, `setPreset`, `setNavigation`, `setProfile`, `setSettings`, `setMeta`, `setAnswers`, `addPage` y `featureProperty`.
 
 El `Store` valida cada operación sobre una copia del JSON del sitio. Si pasa, guarda el historial y persiste. Para conectar un modelo real alcanza con reemplazar `MockProvider` por un proveedor que llame al worker con los esquemas `section_copy` y `section_rewrite`, y validar su salida igual que hoy `copy.ts`.
 
@@ -31,3 +32,6 @@ Crear un repositorio vacío, subir el contenido de esta carpeta (index.html en l
 
 ## Base actualizada
 Se conserva el isotipo original de la versión original-mark, sin morphing ni fondo rojo/gris añadido al botón contextual. Se conserva Lightning del chat.
+
+## Iteración 13: negocio primero
+Onboarding de 5 preguntas, cuatro estilos con composición propia, sin testimonios inventados y Ask AI con siete escenarios comerciales (plan breve, aplicar, deshacer). Detalle, limitación fotográfica, evaluación y pruebas: `docs/13-iteracion-negocio-ai.md`. Comparación antes/después: `docs/comparison/`.

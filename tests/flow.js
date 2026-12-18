@@ -34,7 +34,7 @@ async function run(W, H, browser) {
   ok('Get started: AI card explains build then refine', (await p.textContent('[data-start=ai]')).includes('refine it by chatting'));
   await p.click('[data-start=ai]');
   await p.waitForSelector('#qTitle');
-  ok('Wizard starts at question 1', (await p.textContent('#pzProg')).includes('1 of 6'));
+  ok('Wizard starts at question 1', (await p.textContent('#pzProg')).includes('1 of 5'));
   ok('Only 3 steps in the timeline', (await p.locator('.steps li').count()) === 3);
   ok('Personalize has no chat composer', (await p.locator('.pz .composer, .pz textarea').count()) === 0);
   await shot('02-personalize-q1');
@@ -42,20 +42,20 @@ async function run(W, H, browser) {
   const noScroll = async (label) => { perQ.push(label + ':' + (await docScroll())); noCont.push(await p.locator('#q [data-next]').count()); };
   /* Latencia real medida en la página: del evento click a la nueva pregunta en el DOM (sin la espera de estabilidad de Playwright). */
   await p.evaluate(() => { document.addEventListener('click', () => { window.__t0 = performance.now(); }, true); new MutationObserver(() => { window.__t1 = performance.now(); }).observe(document.querySelector('#pzProg'), { childList: true, characterData: true, subtree: true }); });
-  const timed = async (sel, n) => { await p.click(sel); await p.waitForFunction(k => document.querySelector('#pzProg').textContent.includes(k + ' of 6'), n); return Math.round(await p.evaluate(() => window.__t1 - window.__t0)); };
+  const timed = async (sel, n) => { await p.click(sel); await p.waitForFunction(k => document.querySelector('#pzProg').textContent.includes(k + ' of 5'), n); return Math.round(await p.evaluate(() => window.__t1 - window.__t0)); };
   const times = [];
   // "Other area…" con Enter
   await p.click('[data-other]');
   await p.fill('#otherInput', 'coral gables');
   await shot('03-personalize-other-area');
   await p.locator('#otherInput').press('Enter');
-  await p.waitForFunction(() => document.querySelector('#pzProg').textContent.includes('2 of 6'));
+  await p.waitForFunction(() => document.querySelector('#pzProg').textContent.includes('2 of 5'));
   ok('"Other area…" accepts text and advances with Enter', (await p.evaluate(() => window.__idx.S.answers.mainMarket)) === 'Coral Gables');
   // editar desde el chip y volver
   await p.click('.achip[data-q="0"]');
-  await p.waitForFunction(() => document.querySelector('#pzProg').textContent.includes('1 of 6'));
+  await p.waitForFunction(() => document.querySelector('#pzProg').textContent.includes('1 of 5'));
   times.push(await timed('.opt[data-val="Miami Beach"]', 2));
-  ok('Editing a chip returns to the first unanswered question', (await p.textContent('#pzProg')).includes('2 of 6'));
+  ok('Editing a chip returns to the first unanswered question', (await p.textContent('#pzProg')).includes('2 of 5'));
   await noScroll('focus');
   await shot('04-personalize-focus');
   times.push(await timed('[data-pick=luxury]', 3));
@@ -65,20 +65,19 @@ async function run(W, H, browser) {
   await noScroll('goal');
   ok('Recipe cards: 3 goals with suggestion', (await p.locator('.gcard').count()) === 3 && (await p.locator('.gcard .opt__tag').count()) === 1);
   ok('Goal cards show concise business benefits', (await p.locator('.gcard .gcard__benefit').count()) === 3 && (await p.locator('.gcard__photo img').count()) === 3);
+  ok('Goal cards use three different images', (await p.evaluate(() => new Set([...document.querySelectorAll('.gcard__photo img')].map(i => i.src)).size)) === 3);
   await shot('05-personalize-goal');
   times.push(await timed('.gcard[data-val="buyer-leads"]', 5));
-  await noScroll('tone');
-  ok('Tone suggestion follows defaultTone (luxury focus -> luxury)', (await p.locator('.opt[data-val=luxury] .opt__tag').count()) === 1);
-  times.push(await timed('.opt[data-val=luxury]', 6));
   await noScroll('style');
+  ok('Tone and style merged: no separate tone question', (await p.evaluate(() => window.__idx.QS.map(q => q.id).join())) === 'market,focus,clients,goal,style');
   ok('Style selection: 4 real presets', (await p.locator('.scard').count()) === 4);
   ok('Best match = looks.ts ranking (luxury -> bahia)', (await p.getAttribute('.scard:first-child', 'data-val')) === 'bahia');
   ok('Brand direction copy', (await p.textContent('#qTitle')) === 'How should your brand feel?');
-  ok('Personalized recommendation', (await p.textContent('.scard:first-child .opt__tag')) === 'Recommended for you');
+  ok('Personalized recommendation without covering the preview', (await p.textContent('.scard:first-child .opt__tag')) === 'Recommended' && (await p.locator('.scard:first-child .scard__meta .opt__tag').count()) === 1);
   await shot('06-personalize-style');
   ok('Questions 1-6 have no Continue button', noCont.every(n => n === 0));
   ok('Each click advances in < 300 ms', Math.max(...times) < 300, times.join(','));
-  ok('No free-text "about you" question in the wizard', (await p.evaluate(() => window.__idx.QS.length)) === 6 && (await p.locator('#whyInput').count()) === 0);
+  ok('No free-text "about you" question in the wizard', (await p.evaluate(() => window.__idx.QS.length)) === 5 && (await p.locator('#whyInput').count()) === 0);
   const pzScroll = mobile ? 0 : Math.max(...perQ.map(x => +x.split(':')[1]));
   ok(mobile ? 'Personalize (mobile): natural scroll allowed' : 'Personalize: no general scroll on any question', mobile || pzScroll <= 0, perQ.join(' '));
   ok('Personalize: no horizontal overflow', (await overflowX()) <= 0);
@@ -98,10 +97,15 @@ async function run(W, H, browser) {
   await shot('09-review-home');
   ok('Review panel is named Ask AI', (await p.textContent('.as__head h2')).trim() === 'Ask AI' && (await p.textContent('.bar__product')).trim() === 'Website Builder');
   const ratio = await p.evaluate(() => document.querySelector('.as').getBoundingClientRect().width / innerWidth);
-  ok(mobile ? 'Review (mobile): preview first, assistant docked' : 'Review: assistant ~25-30% of width', mobile || (ratio >= .2 && ratio <= .31), ratio.toFixed(3));
+  const tablet = !mobile && W <= 1024;
+  ok(mobile ? 'Review (mobile): preview first, assistant docked' : tablet ? 'Review (tablet): assistant starts as a rail, preview gets the width' : 'Review: assistant ~25-30% of width', mobile || (tablet ? ratio < .12 : (ratio >= .2 && ratio <= .31)), ratio.toFixed(3));
   ok('Review: document does not scroll (preview has its own scroll)', mobile || (await docScroll()) <= 0, await docScroll());
   ok('Review: no horizontal overflow', (await overflowX()) <= 0, await overflowX());
-  ok('Generated site follows the recipe (buyer-leads home)', (await p.evaluate(() => [...document.querySelectorAll('#siteHost main [data-role]')].map(e => e.dataset.role).join(','))) === 'hero,listings,property-search,neighborhoods,about-teaser,testimonials,cta');
+  ok('Generated site follows the recipe (buyer-leads home)', (await p.evaluate(() => [...document.querySelectorAll('#siteHost .s-main [data-role]')].map(e => e.dataset.role).join(','))) === 'hero,listings,property-search,neighborhoods,about-teaser,home-valuation,cta');
+  ok('Sellers in the audience add a valuation form to the home page', (await p.locator('#siteHost [data-role=home-valuation]').count()) === 1);
+  ok('No fictitious testimonials in the generated site', (await p.locator('#siteHost [data-role=testimonials]').count()) === 0);
+  ok('Tone comes from the chosen style (Bahía -> professional)', (await p.evaluate(() => window.__idx.store.site.meta.tone)) === 'professional');
+  ok('Luxury focus filters the featured listings (sample, by price)', await p.evaluate(() => { const l = window.__idx.store.site.pages[0].sections.find(s => s.role === 'listings'); return !!(l.content.filter && l.content.filter.minPrice); }));
   ok('Sample properties are labeled, not MLS', (await p.locator('#siteHost .s-sample').count()) > 0 && (await p.textContent('#siteHost')).includes('not MLS data'));
 
   // Edición contextual del hero
@@ -113,11 +117,14 @@ async function run(W, H, browser) {
   await p.locator('#f-headline').press('Tab');
   await p.waitForTimeout(200);
   ok('Contextual edit updates the site JSON', (await p.evaluate(() => window.__idx.store.site.pages[0].sections[0].content.headline)) === 'Waterfront homes, Miami Beach');
+  ok('Edit panel does not cover the section being edited', await p.evaluate(() => { const h = document.querySelector('#siteHost [data-role=hero] .s-h1'); const r = h.getBoundingClientRect(); const e = document.elementFromPoint(r.x + r.width / 2, r.y + Math.min(r.height / 2, 30)); return !!e && (h.contains(e) || e.closest('[data-role=hero]') !== null); }));
   await shot('10-review-edit-hero');
-  await p.click('#ov [data-chat-focus]');
-  ok('Contextual AI opens the main composer', await p.locator('#rvInput').evaluate(el => el === document.activeElement));
+  await p.keyboard.press('Escape');
+  ok('No Ask AI controls in the contextual toolbar', (await p.locator('#ov [data-chat-focus], #ov [aria-label="Ask AI"]').count()) === 0);
   ok('Context remains selected', (await p.textContent('#ctx')).includes('Hero'));
   const nMsg = await p.locator('#msgs .msg--u').count();
+  if (!(await p.getByRole('button', {name:'Make it warmer',exact:true}).isVisible())) { await p.click('#asToggle'); await p.waitForTimeout(250); }
+  ok('Ask AI opens on demand and keeps the selected section', (await p.textContent('#ctx')).includes('Hero'));
   await p.getByRole('button', {name:'Make it warmer',exact:true}).click();
   await p.waitForFunction(() => !document.querySelector('#rvComposer.is-thinking'), null, { timeout: 8000 });
   ok('"Refine with AI" goes through the Ask AI chat', (await p.locator('#msgs .msg--u').count()) === nMsg + 1);
@@ -141,7 +148,7 @@ async function run(W, H, browser) {
   // Listings
   await p.click('#siteHost [data-role=listings] .s-h2');
   await p.click('#ov [data-tool=listings]');
-  await p.click('#ov [data-seg=layout][data-v=carousel]');
+  await p.click('#editDock [data-seg=layout][data-v=carousel]');
   await p.fill('#f-ps', '12'); await p.locator('#f-ps').press('Tab');
   await p.waitForTimeout(150);
   const L = await p.evaluate(() => window.__idx.store.site.pages[0].sections[1].content);
@@ -160,9 +167,9 @@ async function run(W, H, browser) {
   // Navegación
   await p.click('#siteHost .s-logo');
   await p.click('#ov [data-tool=nav]');
-  await p.fill('#ov .navrow[data-i="4"] [data-nlabel]', 'Meet Jane'); await p.keyboard.press('Tab');
+  await p.fill('#editDock .navrow[data-i="4"] [data-nlabel]', 'Meet Jane'); await p.keyboard.press('Tab');
   ok('Navigation label edit', (await p.evaluate(() => window.__idx.store.site.navigation[4].label)) === 'Meet Jane');
-  await p.click('#ov .navrow[data-i="4"] [data-nup]');
+  await p.click('#editDock .navrow[data-i="4"] [data-nup]');
   ok('Navigation reorder', (await p.evaluate(() => window.__idx.store.site.navigation[3].label)) === 'Meet Jane');
   await shot('14-review-navigation');
   await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
@@ -200,9 +207,9 @@ async function run(W, H, browser) {
   const roles = () => p.evaluate(() => window.__idx.store.site.pages[0].sections.filter(s => !s.hidden).map(s => s.role === 'listings' ? 'listings:' + s.content.source : s.role).join(','));
   const ask = async (txt) => { const n = await p.locator('#msgs .msg--a').count(); await p.fill('#rvInput', txt); await p.keyboard.press('Enter'); await p.waitForFunction(k => document.querySelectorAll('#msgs .msg--a').length > k && !document.querySelector('#rvComposer.is-thinking'), n, { timeout: 8000 }); return p.evaluate(() => [...document.querySelectorAll('#msgs .msg--a')].pop().textContent); };
   let before = await roles();
-  await ask('Move the property search above the agent introduction');
+  await ask('Move the agent introduction above the property search');
   let after = await roles();
-  ok('Vibe: "Move the property search above the agent introduction" reorders', after.indexOf('property-search') < after.indexOf('about-teaser') && after !== before, after);
+  ok('Vibe: "Move the agent introduction above the property search" reorders', after.indexOf('about-teaser') < after.indexOf('property-search') && after !== before, after);
   await shot('20-vibe-move');
   await p.click('[data-bar=undo]');
   ok('Vibe: undo restores the order', (await roles()) === before);
@@ -210,16 +217,21 @@ async function run(W, H, browser) {
   const bio = await p.evaluate(() => window.__idx.store.site.pages[0].sections.find(s => s.role === 'about-teaser').content.body);
   ok('Vibe: bio rewrite updates the introduction without contact data', bio.includes('Twelve years') && !/555/.test(bio), bio);
   ok('Vibe: bio rewrite tells the user contact data was removed', rTxt.includes('contact details'));
-  await ask('Hide the testimonials');
-  ok('Vibe: hide testimonials', !(await roles()).includes('testimonials'));
-  await ask('Show the testimonials');
-  ok('Vibe: show testimonials brings them back', (await roles()).includes('testimonials'));
+  await ask('Hide the neighborhoods');
+  ok('Vibe: hide neighborhoods', !(await roles()).includes('neighborhoods'));
+  await ask('Show the neighborhoods');
+  ok('Vibe: show neighborhoods brings them back', (await roles()).includes('neighborhoods'));
   await ask('Add recent sales to the homepage');
   ok('Vibe: add recent sales to the homepage', (await roles()).includes('listings:sold'));
   await shot('21-vibe-add-sales');
   const pages0 = await p.evaluate(() => window.__idx.store.site.pages.length);
   const pTxt = await ask('Create a page for luxury condos in Brickell');
-  ok('Vibe: unsupported "create a page" is answered honestly without changes', pTxt.includes('isn\u2019t available') && (await p.evaluate(() => window.__idx.store.site.pages.length)) === pages0);
+  ok('Vibe: "create a page" proposes a plan before changing anything', /Apply/.test(pTxt) && (await p.evaluate(() => window.__idx.store.site.pages.length)) === pages0);
+  await p.click('[data-plan-apply]');
+  await p.waitForFunction(() => !document.querySelector('#rvComposer.is-thinking'), null, { timeout: 8000 });
+  ok('Vibe: applying the plan creates the landing page', (await p.evaluate(() => window.__idx.store.site.pages.length)) === pages0 + 1);
+  await p.click('[data-bar=undo]');
+  ok('Vibe: undo removes the landing page', (await p.evaluate(() => window.__idx.store.site.pages.length)) === pages0);
   ok('Completion feedback marks only real updated sections', (await p.locator('#siteHost .is-updated').count()) <= 1);
   // Setup
   if (!mobile) {
@@ -246,7 +258,7 @@ async function run(W, H, browser) {
   return res;
 }
 (async () => {
-  const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const all = [];
   for (const [W, H] of sizes) {
     try { all.push(await run(W, H, b)); } catch (e) { all.push({ viewport: W + 'x' + H, crash: String(e).slice(0, 400) }); }

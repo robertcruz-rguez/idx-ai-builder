@@ -45,7 +45,7 @@
   function card(h, i, sold, preset) {
     var monthly = sold && i % 4 === 3;
     var price = monthly ? '$' + Math.round(h.price / 180).toLocaleString('en-US') + '/mo' : NS.money(h.price);
-    return '<article class="s-card" data-prop="' + i + '"><div class="s-card__ph"><img alt="" src="' + NS.samplePhoto(i) + '">' +
+    return '<article class="s-card" data-prop="' + i + '"><div class="s-card__ph"><img alt="" src="' + NS.samplePhoto(NS.HOME_SCENE[i % 8]) + '">' +
       '<span class="s-card__tag">' + (sold ? (monthly ? 'Rented' : 'Sold') : (i % 3 === 0 ? 'New listing' : 'For sale')) + '</span><span class="s-sample">Sample</span></div>' +
       '<div class="s-card__b"><strong class="s-card__pr">' + price + (h.oldPrice && !sold ? ' <small>\u2193 ' + Math.round((h.oldPrice - h.price) / h.oldPrice * 100) + '%</small>' : '') + '</strong>' +
       '<span class="s-card__meta">' + (h.beds ? h.beds + ' bd' : 'Studio') + ' \u00b7 ' + h.baths + ' ba \u00b7 ' + h.sqft.toLocaleString('en-US') + ' sqft</span>' +
@@ -55,6 +55,7 @@
   var R = {};
   R.hero = R['hero-agent'] = function (s, site, preset) {
     var c = s.content, agent = s.role === 'hero-agent';
+    if (c.featured != null) return featuredHero(c, site, preset, s.styles.align);
     return '<div class="s-hero ' + (agent ? 's-hero--agent' : 's-hero--image') + ' s-al-' + s.styles.align + '">' +
       (agent ? '' : '<span class="s-hero__bg" role="img" aria-label="Hero image" style="background-image:url(&quot;' + imgSrc(c.image) + '&quot;)"></span>') +
       '<div class="s-wrap s-hero__in"><div class="s-hero__txt">' +
@@ -62,6 +63,15 @@
       (c.search ? qs('sale', 'Enter an address, city, zip code or MLS number', '+ Advanced search options') : '<div class="s-actions">' + btn(c.ctaLabel, 'primary', preset) + '</div>') +
       '</div>' + (agent ? '<figure class="s-hero__fig"><img alt="" src="' + imgSrc(c.image) + '"><figcaption>' + agentChip(site) + '</figcaption></figure>' : '') + '</div></div>';
   };
+  function propFacts(h) { return (h.beds ? h.beds + ' bd' : 'Studio') + ' \u00b7 ' + h.baths + ' ba \u00b7 ' + h.sqft.toLocaleString('en-US') + ' sqft'; }
+  function featuredHero(c, site, preset, align) {
+    var i = c.featured, h = NS.HOMES[i];
+    return '<div class="s-hero s-hero--image s-hero--featured s-al-left"><span class="s-hero__bg" role="img" aria-label="Featured property image" style="background-image:url(&quot;' + NS.samplePhoto(NS.HOME_SCENE[i]) + '&quot;)"></span>' +
+      '<div class="s-wrap s-hero__in"><div class="s-hero__txt">' + editable('eyebrow', c.featuredEyebrow || 'Just listed', 'span', 's-label') +
+      '<h1 class="s-h1" data-field="headline">' + esc(h.street) + '</h1><p class="s-lead" data-field="subheadline">' + esc(h.city) + ' \u00b7 ' + esc(h.type) + '</p>' +
+      '<div class="s-feat"><strong>' + NS.money(h.price) + '</strong><span>' + propFacts(h) + '</span><span class="s-sample s-sample--inline">Sample</span></div>' +
+      '<div class="s-actions">' + btn(c.featuredCta || 'Schedule a showing', 'primary', preset) + '</div></div></div></div>';
+  }
   function agentChip(site) {
     var p = site.profile;
     return '<span class="s-avatar" aria-hidden="true">' + esc(p.firstName[0] + p.lastName[0]) + '</span><span><strong>' + esc(p.name) + '</strong><small>' + esc(p.phone) + '</small></span>';
@@ -76,8 +86,8 @@
     return '<div class="s-wrap s-center">' + editable('title', c.title, 'h2', 's-h2') + editable('subtitle', c.subtitle, 'p', 's-lead') + qs(c.defaultMode, c.placeholder, c.advancedLabel) + '</div>';
   };
   R.listings = function (s, site, preset) {
-    var c = s.content, st = s.styles, sold = c.source === 'sold', n = c.pageSize, cards = '';
-    for (var i = 0; i < n; i++) cards += card(NS.HOMES[i % 8], i, sold, preset);
+    var c = s.content, st = s.styles, sold = c.source === 'sold', n = c.pageSize, cards = '', pool = NS.homesFor(sold ? null : c.filter);
+    for (var i = 0; i < n; i++) { var hi = pool[i % pool.length]; cards += card(NS.HOMES[hi], hi, sold, preset); }
     return '<div class="s-wrap"><div class="s-head">' + editable('title', c.title, 'h2', 's-h2') +
       (c.showCount ? '<span class="s-count">' + n + ' of ' + (n * 3) + ' sample properties</span>' : '') + '</div>' +
       '<div class="s-grid s-grid--' + c.layout + '" style="--cols:' + st.columns.desktop + ';--gap:' + st.gap + 'px">' + cards + '</div>' +
@@ -139,6 +149,28 @@
     var c = s.content;
     return '<div class="s-wrap s-narrow">' + editable('title', c.title, 'h2', 's-h2') + c.items.map(function (it) { return '<details class="s-faq"><summary>' + esc(it.q) + '</summary><p>' + esc(it.a) + '</p></details>'; }).join('') + '</div>';
   };
+  R.developments = function (s, site, preset) {
+    var c = s.content;
+    return '<div class="s-wrap s-split s-dev"><figure class="s-dev__fig"><img alt="" src="' + imgSrc(c.image) + '"></figure><div>' +
+      editable('eyebrow', c.eyebrow, 'span', 's-label') + editable('title', c.title, 'h2', 's-h2') + editable('body', c.body, 'p', 's-lead') +
+      '<ul class="s-dev__list">' + (c.features || []).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+      '<div class="s-actions">' + btn(c.ctaLabel, 'primary', preset) + '</div></div></div>';
+  };
+  R.featured = function (s, site, preset) {
+    var i = s.content.index, h = NS.HOMES[i];
+    return '<div class="s-wrap s-split s-fp"><figure class="s-dev__fig"><img alt="" src="' + NS.samplePhoto(NS.HOME_SCENE[i]) + '"></figure><div>' +
+      editable('eyebrow', s.content.eyebrow, 'span', 's-label') + '<h2 class="s-h2">' + esc(h.street) + '</h2><p class="s-lead">' + esc(h.city) + ' \u00b7 ' + esc(h.type) + '</p>' +
+      '<div class="s-feat"><strong>' + NS.money(h.price) + '</strong><span>' + propFacts(h) + '</span><span class="s-sample s-sample--inline">Sample</span></div>' +
+      '<div class="s-actions">' + btn(s.content.ctaLabel, 'primary', preset) + '</div></div></div>';
+  };
+  R.campaign = function (s, site, preset) {
+    var c = s.content, h = NS.HOMES[c.index];
+    return '<div class="s-hero s-hero--image s-al-left"><span class="s-hero__bg" role="img" aria-label="Campaign image" style="background-image:url(&quot;' + NS.samplePhoto(NS.HOME_SCENE[c.index]) + '&quot;)"></span>' +
+      '<div class="s-wrap s-hero__in"><div class="s-hero__txt">' + editable('eyebrow', c.eyebrow, 'span', 's-label') + editable('title', c.title, 'h1', 's-h1') +
+      (c.when ? '<p class="s-when" data-field="when">' + esc(c.when) + '</p>' : '') + editable('subtitle', c.subtitle, 'p', 's-lead') +
+      '<div class="s-feat"><strong>' + esc(h.street) + '</strong><span>' + NS.money(h.price) + ' \u00b7 ' + propFacts(h) + '</span><span class="s-sample s-sample--inline">Sample</span></div>' +
+      '<div class="s-actions">' + btn(c.ctaLabel, 'primary', preset) + '</div></div></div></div>';
+  };
   R.mortgage = function (s, site, preset) {
     var c = s.content, P = c.price * (1 - c.downPct / 100), r = c.ratePct / 1200, n = c.termYears * 12;
     var pay = Math.round(P * r / (1 - Math.pow(1 + r, -n)) + c.taxesMonthly + c.hoaMonthly);
@@ -184,12 +216,13 @@
     else page = site.pages.filter(function (p) { return p.kind === pageKind; })[0] || site.pages[0];
     var body = page.sections.filter(function (s) { return !s.hidden; }).map(function (s) {
       var r = R[s.role]; if (!r) return '';
-      return '<section class="s-sec s-sec--' + s.role + (opts.selected === s.id ? ' is-selected' : '') + (opts.refining === s.id ? ' is-refining' : '') + '" style="' + schemeVars(preset, s.styles.scheme || 'lightest') + '" data-sid="' + s.id + '" data-role="' + s.role + '" tabindex="-1" aria-label="' + esc(NS.roleLabel(s.role)) + ' section">' + r(s, site, preset) + '</section>';
+      var cls = s.role === 'campaign' ? 'hero' : s.role;
+      return '<section class="s-sec s-sec--' + cls + (opts.selected === s.id ? ' is-selected' : '') + (opts.refining === s.id ? ' is-refining' : '') + '" style="' + schemeVars(preset, s.styles.scheme || 'lightest') + '" data-sid="' + s.id + '" data-role="' + s.role + '" tabindex="-1" aria-label="' + esc(NS.roleLabel(s.role)) + ' section">' + r(s, site, preset) + '</section>';
     }).join('');
-    return '<div class="site" style="' + NS.presetVars(preset) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<main>' + body + '</main>' + footer(site, preset) + '</div>';
+    return '<div class="site" data-layout="' + NS.PRESET_META[preset].layout + '" data-preset="' + preset + '" style="' + NS.presetVars(preset) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<div class="s-main">' + body + '</div>' + footer(site, preset) + '</div>';
   };
 
   NS.roleLabel = function (role) {
-    return ({ hero: 'Hero', 'hero-agent': 'Hero', listings: 'Listings', 'property-search': 'Quick Search', neighborhoods: 'Neighborhoods', 'about-teaser': 'Agent profile', about: 'Agent profile', stats: 'Stats', testimonials: 'Testimonials', 'home-valuation': 'Home valuation form', cta: 'Call to action', 'page-header': 'Page header', 'contact-form': 'Contact form', 'contact-info': 'Agent contact', faqs: 'FAQs', mortgage: 'Mortgage Calculator', 'map-search': 'Map Search', 'property-detail': 'Property Detail', navigation: 'Navigation' })[role] || role;
+    return ({ hero: 'Hero', 'hero-agent': 'Hero', listings: 'Listings', 'property-search': 'Quick Search', neighborhoods: 'Neighborhoods', 'about-teaser': 'Agent profile', about: 'Agent profile', stats: 'Stats', testimonials: 'Testimonials', 'home-valuation': 'Home valuation form', cta: 'Call to action', 'page-header': 'Page header', 'contact-form': 'Contact form', 'contact-info': 'Agent contact', faqs: 'FAQs', mortgage: 'Mortgage Calculator', 'map-search': 'Map Search', developments: 'New development', featured: 'Featured property', campaign: 'Campaign hero', 'property-detail': 'Property Detail', navigation: 'Navigation' })[role] || role;
   };
 })(window.IDXAI = window.IDXAI || {});

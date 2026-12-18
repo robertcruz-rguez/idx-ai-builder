@@ -19,8 +19,8 @@
   function announce(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
 
   /* ── Barra superior ───────────────────────────────────────────────── */
-  var STEPS = [['start', 'Get started'], ['personalize', 'Personalize'], ['review', 'Your website']];
-  function stepIndex() { return { start: 0, personalize: 1, preparing: 1, review: 2, setup: 2 }[S.screen]; }
+  var STEPS = [['start', 'Get started'], ['review', 'Your website']];
+  function stepIndex() { return { start: 0, preparing: 1, review: 1, setup: 1 }[S.screen]; }
   function renderBar() {
     var si = stepIndex();
     var steps = '<ol class="steps" aria-label="Progress">' + STEPS.map(function (s, i) {
@@ -54,7 +54,7 @@
 
   function go(screen) {
     var previous = S.screen; S.screen = screen; renderBar();
-    ({ start: renderStart, personalize: renderPersonalize, preparing: renderPreparing, review: renderReview, setup: renderSetup })[screen]();
+    ({ start: renderStart, preparing: renderPreparing, review: renderReview, setup: renderSetup })[screen]();
     var view = app.firstElementChild; if (view) { view.classList.add("view-arrival"); if (screen === "review" && previous === "preparing") view.classList.add("workspace-welcome"); }
     window.scrollTo(0, 0);
   }
@@ -1171,7 +1171,7 @@
     function next(){
       if(i<stages.length){setSetupStatus(stages[i][0]);var delay=stages[i][1];i++;setTimeout(next,NS.reducedMotion?90:delay);return;}
       store.load(NS.compose(a));
-      S.setupFlow.completed.personality=true;
+      S.setupFlow.completed.website=true;
       S.setupFlow.step='complete'; S.setupFlow.options=[['Review home page','Show me the home page'],['View listings','Show me the listings'],['Review pages','What pages are included?']];
       S.rv.page='home'; S.rv.selected=null; S.rv.pop=null;
       renderPreview(); renderTabs(); thinking(false);

@@ -410,7 +410,7 @@
       var done = A.stepDone(s[0]) && i !== ci, reach = i <= ci || st.visited[s[0]] || STEPS.slice(0, i).every(function (x) { return A.stepDone(x[0]); });
       return '<li class="' + (i === ci ? 'is-current' : done ? 'is-done' : '') + '"><button type="button" data-act="goto" data-v="' + s[0] + '"' + (reach ? '' : ' disabled') + (i === ci ? ' aria-current="step"' : '') + '><span class="n">' + (done ? I('check') : i + 1) + '</span><span class="lbl">' + s[1] + '</span></button></li>';
     }).join('') + '</ol>';
-    return '<header class="top"><div class="top__brand"><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
+    return '<header class="top"><div class="top__brand"><button type="button" class="btn btn--ghost wizard-back" data-act="header-back" aria-label="Go back" title="Go back">'+I('back')+'</button><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
       '<div class="top__right">' + (AI && cur !== 'dashboard' && MODEL === 'assisted' ? '<button type="button" class="btn btn--sm btn--ai" data-act="chat-open">' + I('chat') + '<span class="lbl">Continue in chat</span></button>' : '') + '<span class="saved">Saved</span></div></header>';
   }
   function footHtml(back, mid, next) {
@@ -433,7 +433,7 @@
     var h = '<div class="step"><div class="panel"><div><h1>Make it yours</h1><p class="lead">' + (AI ? 'Choose the personality of your brand. It sets the voice of your texts, the type and the photo direction.' : 'Pick a style for your ' + esc(L.byKey(L.TEMPLATES, st.template).name) + ' template, or mix your own.') + '</p></div>';
     if (AI) h += G.personality();
     if (AI && st.personality) { var rs = A.recStyle(), cs = st.style || L.byKey(L.TEMPLATES, st.template).style; if (rs !== cs) h += '<div class="ai-note">' + I('sparkles') + '<div><p>For a ' + esc(st.personality) + ' brand, <b>' + esc(L.byKey(L.STYLES, rs).name) + '</b> fits better than the template default.</p><div class="ai-note__acts"><button type="button" class="link" data-act="style" data-v="' + rs + '">Use ' + esc(L.byKey(L.STYLES, rs).name) + '</button></div></div></div>'; }
-    h += G.styles() + G.identity() + '</div>' + stageHtml({ note: 'Live preview' }) + '</div>';
+    h += (AI?G.styles():'<details class="brand-advanced"><summary>Customize template colors, fonts and buttons</summary>'+G.styles()+'</details>') + G.identity() + '</div>' + stageHtml({ note: 'Live preview' }) + '</div>';
     return h + footHtml(true, esc(L.byKey(L.TEMPLATES, st.template).name + ' · ' + L.effectiveStyle(st).name), '<button type="button" class="btn btn--primary" data-act="next">Continue' + I('arrow') + '</button>');
   };
   VIEWS.pages = function () {
@@ -451,6 +451,7 @@
   VIEWS.content = function () {
     var miss = L.missing(st);
     var h = '<div class="step"><div class="panel"><div><h1>Review your content</h1><p class="lead">' + (AI ? 'Your texts were written from your profile and brand voice. Edit any field, or use Help me write for alternatives.' : 'Texts come with your template, already using your name and market. Edit any field; the preview updates as you type.') + '</p></div>';
+    if (!AI && miss.length) h += '<p class="wizard-note">Review sample content before publishing. Optional sections can be completed later.</p>';
     if (AI && miss.length) h += '<div class="ai-note">' + I('sparkles') + '<div><p><b>Still sample:</b> ' + esc(miss.map(function (m) { return m.label.toLowerCase(); }).join('; ')) + '. You can publish now and add them later.</p>' + (miss.some(function (m) { return m.key === 'photo'; }) ? '<div class="ai-note__acts"><button type="button" class="link" data-act="goto" data-v="details">Add your photo</button></div>' : '') + '</div></div>';
     h += G.content() + '</div>' + stageHtml({ note: 'Click a section in the preview to edit it' }) + '</div>';
     return h + footHtml(true, '', '<button type="button" class="btn btn--primary" data-act="next">Continue to setup' + I('arrow') + '</button>');
@@ -497,6 +498,7 @@
       s.aiDrafted = true;
     });
   };
+  var lastPaintedStep=null;
   function render() {
     syncBusinessTask();
     if (A.customRender && A.customRender()) return;
@@ -504,6 +506,7 @@
     if (!VIEWS[v]) v = STEPS[0][0];
     document.getElementById('app').innerHTML = topHtml() + '<main class="app" id="main">' + VIEWS[v]() + '</main>';
     if (ui.preview) { var sp = $('.step'); if (sp) sp.classList.add('show-preview'); }
+    if(lastPaintedStep!==v){var main=$('#main');if(main)main.classList.add('wizard-arrival');lastPaintedStep=v;}
     paintPreview(); paintMinis(); renderAssist();
     if (A.afterRender) A.afterRender();
   }
@@ -513,13 +516,14 @@
   function go(step) {
     if (step !== 'dashboard' && idx(step) < 0) return;
     if (step === 'dashboard' && st.publish.status !== 'published') step = 'setup';
-    ui.assist = null; ui.preview = false; ui.task = step === 'setup' ? (L.nextTask(st) || null) : ui.task; ui.page = 'home'; ui.focus = null;
+    ui.assist = null; ui.preview = false; ui.task = step === 'setup' ? (L.nextTask(st) || null) : ui.task; if(!ui.page)ui.page = 'home'; ui.focus = null;
     set(function (s) { s.step = step; s.visited[step] = true; }, { quiet: true });
     if (AI && step === 'content' && !st.aiDrafted) A.draftContent();
     render(); window.scrollTo(0, 0);
     var h = $('main h1'); if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
   }
   A.go = go;
+  document.addEventListener('click',function(e){if(!e.target.closest('[data-act="header-back"]'))return;e.preventDefault();e.stopImmediatePropagation();var n=idx(st.step);if(st.step==='dashboard')go('setup');else if(n>0)go(STEPS[n-1][0]);else window.location.href='./';},true);
 
   function publish() {
     if (L.blockers(st).length) { toast('Complete the required tasks first.'); return; }

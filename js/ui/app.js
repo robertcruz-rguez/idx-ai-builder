@@ -38,11 +38,12 @@
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
     }
     bar.className = 'bar' + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
-    bar.innerHTML = '<div class="bar__brand"><img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
+    bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+I('back')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
   }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
     var k = b.getAttribute('data-bar');
+    if(k==='home'){if(S.busy){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
     else if (k === 'create') openConfirm();
@@ -327,7 +328,7 @@
   }
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
-      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
+      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
@@ -617,7 +618,7 @@
     var oldUndo = box.querySelector('[data-undo]'); if (oldUndo && existing.length < S.msgs.length) oldUndo.parentNode.remove();
     box.querySelectorAll('.msg__acts[data-plan]').forEach(function (a) { if (!S.pending || S.pending.id !== a.getAttribute('data-plan')) a.remove(); });
     S.msgs.slice(existing.length).forEach(function(m,i){
-      var node = document.createElement('div'); node.className = 'msg msg--'+m.r+(m.fresh?' is-new':'')+(m.sep?' msg--sep':''); node.textContent=m.t;
+      var node = document.createElement('div'); node.className = 'msg '+(m.card?'msg--structured ':'')+'msg--'+m.r+(m.fresh?' is-new':'')+(m.sep?' msg--sep':''); node.textContent=m.t;
       if(m.task){var task=document.createElement('div');task.className='task-progress';task.dataset.taskId=m.task.id;task.innerHTML=taskMarkup(m.task);node.appendChild(task);}
       if(m.card){var card=document.createElement('div');card.className='chat-profile-card';card.innerHTML=profileCardMarkup(m.card);node.appendChild(card);}
       if (m.steps && !m.card) { var ol = document.createElement('ol'); ol.className = 'msg__plan'; m.steps.forEach(function (st) { var li = document.createElement('li'); li.textContent = st; ol.appendChild(li); }); node.appendChild(ol); }

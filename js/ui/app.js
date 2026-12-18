@@ -27,6 +27,8 @@
       var st = i < si || (S.screen === 'preparing' && i === 1) ? 'is-done' : i === si ? 'is-current' : '';
       return '<li class="' + st + '"' + (i === si && S.screen !== 'preparing' ? ' aria-current="step"' : '') + '><span class="n">' + (st === 'is-done' ? I('check') : i + 1) + '</span>' + s[1] + '</li>';
     }).join('') + '</ol>';
+    var visual=S.visualGuide&&S.screen==='review';
+    if(visual)steps='<nav class="guide-timeline" aria-label="Setup progress">'+['Template','Brand','Pages','Profile','Review'].map(function(n,i){return '<button type="button" data-bar="guide-step" data-step="'+i+'" class="'+(i===S.visualGuide.step?'is-current':i<S.visualGuide.step?'is-done':'')+'" '+(i===S.visualGuide.step?'aria-current="step"':'')+'><span>'+(i<S.visualGuide.step?MI('check'):i+1)+'</span><b>'+n+'</b></button>';}).join('')+'</nav>';
     var acts = '';
     if (S.screen === 'review') {
       acts = '<button type="button" class="btn btn--ghost btn--icon" data-bar="undo" aria-label="Undo"' + (store.past.length ? '' : ' disabled') + '>' + I('undo') + '</button>' +
@@ -37,12 +39,13 @@
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + MI('chevron_left') + 'Back to preview</button>';
     }
-    bar.className = 'bar' + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
+    bar.className = 'bar' + (visual?' has-guide':'') + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
     bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+MI('chevron_left')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
   }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
     var k = b.getAttribute('data-bar');
+    if(k==='guide-step'){changeGuideStep(Number(b.dataset.step));return;}
     if(k==='home'){if(S.busy || (S.publication&&S.publication.running)){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
@@ -102,29 +105,33 @@
     S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,touched:true,refining:null,prop:0,gen:false};
     go('review');
   }
+  function changeGuideStep(i){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;}
   function visualGuide(){
     var g=S.visualGuide, c=$('#ctx');if(!g||!c)return;
     var names=['Template','Brand','Pages','Profile','Review'], p=store.site.profile, site=store.site;
     var body='';
-    if(g.step===0||g.step===1){
-      body='<div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><strong>'+esc(NS.PRESET_META[k].name)+'</strong><span class="cms-swatches">'+Object.values(NS.PRESET_DATA[k].palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
-      if(g.step===1)body='<p class="muted">Choose a coordinated color and typography style. Your content stays the same.</p>'+body;
+    if(g.step===0){
+      body='<p class="muted">Choose a starting point for your website.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme guide-template" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-template-preview" inert><span>'+NS.renderSite(NS.compose(templateAnswers(k)),'home',{})+'</span></span><strong>'+esc(NS.PRESET_META[k].name)+'</strong></button>';}).join('')+'</div>';
+    }else if(g.step===1){
+      body='<p class="muted">Choose a coordinated palette and typography.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
     }else if(g.step===2){
       body='<p class="muted">Choose which pages appear in your website navigation.</p>'+site.navigation.map(function(n,i){return '<label class="visual-guide-row"><input type="checkbox" data-guide-nav="'+i+'" '+(n.visible!==false?'checked ':'')+(n.page==='home'?'disabled':'')+'><span>'+esc(n.label)+'</span></label>';}).join('');
     }else if(g.step===3){
-      body='<p class="muted">Review the sample agent profile. Update only what needs to change.</p><div class="visual-profile"><strong>'+esc(p.name)+'</strong><span>'+esc(p.email)+'</span><span>'+esc(p.phone)+'</span></div><button class="btn" data-guide-profile>Edit details</button>';
+      body='<p class="muted">Confirm your professional profile.</p><div class="visual-profile"><div class="guide-profile-head"><span class="guide-avatar">'+(p.photoUrl?'<img src="'+esc(p.photoUrl)+'" alt="">':esc(p.name.split(/\s+/).map(function(n){return n[0];}).slice(0,2).join('')))+'</span><div><strong>'+esc(p.name)+'</strong><small>Real estate agent</small></div><button type="button" class="btn btn--ghost btn--icon" data-guide-profile aria-label="Edit profile">'+MI('edit')+'</button></div><div class="guide-profile-contact">'+I('mail')+'<span>'+esc(p.email)+'</span></div><div class="guide-profile-contact">'+I('phone')+'<span>'+esc(p.phone)+'</span></div></div><small class="muted">You can update your profile at any time.</small>';
+
     }else{
-      body='<p class="muted">Select any section in the preview to edit it. Review your website, then publish when ready.</p><button class="btn btn--primary publish-primary" data-guide-publish>Publish website '+MI('chevron_right')+'</button><button class="btn" data-guide-settings>Website settings</button>';
+      body='<p class="muted">Review your website before publishing.</p><div class="visual-profile"><strong>'+esc(p.name)+'</strong><span>'+esc(NS.PRESET_META[site.meta.stylePreset].name)+' · '+site.navigation.filter(function(n){return n.visible!==false;}).length+' navigation links</span><small class="muted">Select any section in the preview to make changes.</small></div><button class="btn" data-guide-settings>Website settings</button>';
     }
-    c.innerHTML='<div class="visual-guide"><div class="visual-guide-progress" aria-label="Setup progress">'+names.map(function(n,i){return '<button type="button" data-guide-step="'+i+'" class="'+(i===g.step?'is-current':i<g.step?'is-done':'')+'" '+(i===g.step?'aria-current="step"':'')+'><span>'+(i<g.step?MI('check'):i+1)+'</span>'+n+'</button>';}).join('')+'</div><h2>'+['Choose your template','Make it yours','Choose your pages','Is this you?','Review your website'][g.step]+'</h2>'+body+'<div class="visual-guide-actions">'+(g.step?'<button class="btn" data-guide-step="'+(g.step-1)+'">'+MI('chevron_left')+' Back</button>':'')+(g.step<4?'<button class="btn btn--primary publish-primary" data-guide-step="'+(g.step+1)+'">Continue '+MI('chevron_right')+'</button>':'')+'</div></div>';
+    c.innerHTML='<div class="visual-guide"><div class="visual-guide-body"><small class="guide-kicker">STEP '+(g.step+1)+' OF 5 · '+names[g.step].toUpperCase()+'</small><h2>'+['Choose your template','Make it yours','Choose your pages','Is this you?','Review your website'][g.step]+'</h2>'+body+'</div><div class="visual-guide-actions">'+(g.step?'<button class="btn" data-guide-step="'+(g.step-1)+'">'+MI('chevron_left')+' Back</button>':'')+(g.step<4?'<button class="btn btn--primary publish-primary" data-guide-step="'+(g.step+1)+'">Continue '+MI('chevron_right')+'</button>':'<button class="btn btn--primary publish-primary" data-guide-publish>Publish website '+MI('chevron_right')+'</button>')+'</div></div>';
+
     c.onclick=function(e){var b=e.target.closest('button');if(!b)return;
-      if(b.hasAttribute('data-guide-step')){g.step=Number(b.dataset.guideStep);visualGuide();return;}
+      if(b.hasAttribute('data-guide-step')){changeGuideStep(Number(b.dataset.guideStep));return;}
       if(b.dataset.guidePreset){apply({type:'setPreset',preset:b.dataset.guidePreset},'Change website style');return;}
       if(b.hasAttribute('data-guide-settings'))return go('setup');
       if(b.hasAttribute('data-guide-publish'))return launchDemo();
       if(b.hasAttribute('data-guide-profile')){
         var d=extensionDialog('Edit profile',['name','email','phone'].map(function(k){return '<label class="fld"><span>'+k+'</span><input data-profile-field="'+k+'" value="'+esc(p[k]||'')+'"></label>';}).join('')+'<button class="btn btn--primary publish-primary" data-profile-confirm>Done</button>');
-        d.node.querySelector('[data-profile-confirm]').onclick=function(){var values={};d.node.querySelectorAll('[data-profile-field]').forEach(function(n){values[n.dataset.profileField]=n.value.trim();});if(!values.name||!NS.validField('email',values.email)||!NS.validField('phone',values.phone)){toast('Check your name, email and phone.');return;}if(apply({type:'setProfile',values:values},'Update profile'))d.close();};
+        d.node.querySelector('[data-profile-confirm]').onclick=function(){var values={};d.node.querySelectorAll('[data-profile-field]').forEach(function(n){values[n.dataset.profileField]=n.value.trim();});if(!values.name||!NS.validField('email',values.email)||!NS.validField('phone',values.phone)){toast('Check your name, email and phone.');return;}values.firstName=values.name.split(/\s+/)[0];values.lastName=values.name.split(/\s+/).slice(1).join(' ');if(apply({type:'setProfile',values:values},'Update profile'))d.close();};
       }
     };
     c.onchange=function(e){if(!e.target.hasAttribute('data-guide-nav'))return;var items=site.navigation.map(function(n,i){return Object.assign({},n,i===Number(e.target.dataset.guideNav)?{visible:e.target.checked}:{});});apply({type:'setNavigation',items:items},'Update navigation');};

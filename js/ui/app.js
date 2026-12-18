@@ -66,15 +66,15 @@
       '<div><p class="muted" style="margin:0">Welcome, ' + esc(NS.AGENT.firstName) + '</p><h1>Let\u2019s create your website</h1><p class="muted" style="margin:8px 0 0">Your name, photo, contact and IDX filters come from your cPanel profile. You can change everything later.</p></div>' +
       (d ? '<div class="pick" style="width:100%;flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--idx-blue);background:var(--accent)"><div><strong>Continue where you left off</strong><small style="display:block">With AI \u00b7 ' + esc(goalTitle(d.meta.recipe)) + ' \u00b7 ' + esc(NS.PRESET_META[d.meta.stylePreset].name) + '</small></div><div style="display:flex;gap:8px"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>' : '') +
       '<div class="start__cards">' +
-      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Build it with AI</strong><span class="muted">Answer a few quick questions. AI builds your site, then you refine it by chatting.</span><small>5 quick answers + about a minute to generate.</small></button>' +
-      '<button type="button" class="pick" data-start="template"><span class="pick__ico"><span class="pick__glyph" aria-hidden="true">\u25a6</span></span><strong>Start with a template</strong><span class="muted">Browse the templates your broker offers. Sample texts and photos included.</span><small>3 steps \u00b7 4 templates \u00b7 change styles any time.</small></button>' +
+      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Launch your site</strong><span class="muted">Start with your brokerage and agent details. Your assistant will guide the setup.</span><small>Guided setup · website preview</small></button>' +
+      '<button type="button" class="pick" data-start="template"><span class="pick__ico"><span class="pick__glyph" aria-hidden="true">\u25a6</span></span><strong>Help me create my site</strong><span class="muted">Not sure where to start? Your assistant will walk you through each step.</span><small>3 steps \u00b7 4 templates \u00b7 change styles any time.</small></button>' +
       '</div><p class="muted" style="font-size:13px;margin:0">Your site stays a draft until you publish it.</p></div></main>';
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
-    if (k === 'ai') { S.q = 0; go('personalize'); }
-    else if (k === 'template') toast('The template path keeps the current production flow. It is not part of this prototype.');
+    if (k === 'ai') startGuidedSetup('launch');
+    else if (k === 'template') startGuidedSetup('help');
     else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; go('review'); }
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
   });
@@ -1103,6 +1103,165 @@
     clearTimeout(toastT); toastT = setTimeout(function () { el.remove(); }, undo ? 5000 : 2600);
   }
 
+
+  /* ── Conversational website setup (prototype flow; directory/MLS remain simulated) ── */
+  var setupSteps = [
+    ['brokerage','Brokerage'],['agent','Agent profile'],['focus','Business focus'],
+    ['clients','Clients'],['market','Market'],['listings','Listings'],['personality','Brand personality'],['complete','Website']
+  ];
+  var baseThinking = thinking;
+  thinking = function(on) {
+    baseThinking(on);
+    var status = $('#aiThinking .ai-thinking__text');
+    if (on && status) status.textContent = S.aiStatus || 'Thinking';
+  };
+  function setSetupStatus(label) {
+    S.aiStatus = label;
+    var status = $('#aiThinking .ai-thinking__text');
+    if (status) status.textContent = label;
+  }
+  function setupQuestion(step, message, options) {
+    S.setupFlow.step = step;
+    S.setupFlow.options = options || [];
+    addMsg({r:'a',t:message});
+    renderCtx();
+  }
+  function startGuidedSetup(mode) {
+    S.answers = {fullName:'',mainMarket:'',focus:[],clients:[],goal:'buyer-leads',tone:'professional',style:'bahia',why:''};
+    S.pick = {};
+    S.setupFlow = {mode:mode,step:'brokerage',options:[],completed:{},brokerage:'',agent:'',listingsSource:''};
+    S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
+    S.rv = {page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,refining:null,prop:0,gen:false};
+    store.load(NS.compose({fullName:NS.AGENT.name,mainMarket:NS.AGENT.city,focus:['residential'],clients:['buyers'],goal:'buyer-leads',tone:'professional',style:'bahia',why:''}));
+    go('review');
+    $('#rv').classList.add('workspace-welcome');
+    addMsg({r:'a',t:mode==='launch'
+      ? 'Let’s get your website ready. I’ll use your brokerage identity and guide you through the details that are missing. You can review the result on the right as we go.'
+      : 'I’ll guide you through setting up your real estate website. We’ll confirm your brokerage, professional profile and listings, then prepare a website using an existing design.'});
+    setupQuestion('brokerage','First, what is the name of your brokerage?',[]);
+    $('#rvInput').placeholder='Enter your brokerage name…';
+    $('#rvInput').focus({preventScroll:true});
+  }
+  function finishSetup() {
+    var a=S.answers;
+    a.goal=NS.defaultGoal(a.clients);
+    a.tone=a.tone||NS.defaultTone(a.focus);
+    a.style=NS.recommendLooks(a.tone,a.focus)[0]||'bahia';
+    S.setupFlow.step='generating'; S.setupFlow.options=[];
+    thinking(true); setSetupStatus('Preparing your website…');
+    addMsg({r:'a',t:'Thanks. I have the setup details. I’m now assembling your website and applying the selected brand direction.'});
+    var stages=[
+      ['Checking your setup…',350],
+      ['Preparing your pages…',700],
+      ['Applying the website template…',700],
+      ['Organizing your listings area…',650],
+      ['Finishing the preview…',550]
+    ];
+    var i=0;
+    function next(){
+      if(i<stages.length){setSetupStatus(stages[i][0]);setTimeout(next,NS.reducedMotion?90:stages[i++][1]);return;}
+      store.load(NS.compose(a));
+      S.setupFlow.completed.personality=true;
+      S.setupFlow.step='complete'; S.setupFlow.options=[['Review home page','Show me the home page'],['View listings','Show me the listings'],['Review pages','What pages are included?']];
+      S.rv.page='home'; S.rv.selected=null; S.rv.pop=null;
+      renderPreview(); renderTabs(); thinking(false);
+      addMsg({r:'a',t:'Your first website draft is ready. I used your setup answers to choose a template and prepare the page structure. The directory and MLS connections are simulated in this prototype; no live brokerage or listing data has been retrieved.'});
+      renderCtx();
+      $('#rvInput').placeholder='Ask about your website setup…';
+    }
+    next();
+  }
+  function handleSetupAnswer(raw) {
+    var text=(raw||'').trim(); if(!text||S.busy)return;
+    $('#rv').classList.remove('workspace-welcome');
+    $('#rvInput').value=''; autoGrow($('#rvInput')); syncSend();
+    addMsg({r:'u',t:text});
+    var f=S.setupFlow, step=f.step;
+    thinking(true);
+    var wait=NS.reducedMotion?100:650;
+    if(step==='brokerage'){
+      setSetupStatus('Checking brokerage details…');
+      setTimeout(function(){
+        f.brokerage=text; f.completed.brokerage=true; thinking(false);
+        addMsg({r:'a',t:'I’ve captured “'+text+'” as your brokerage. The brokerage directory is not connected in this prototype, so this is not a verified match.'});
+        setupQuestion('agent','What name should I use to identify your professional profile?',[]);
+        $('#rvInput').placeholder='Your professional name…';
+      },wait); return;
+    }
+    if(step==='agent'){
+      setSetupStatus('Looking for your professional profile…');
+      setTimeout(function(){
+        S.answers.fullName=text; f.agent=text; f.completed.agent=true; thinking(false);
+        addMsg({r:'a',t:'Got it. I’ve added '+text+' as the agent name for this setup. Live agent-directory matching is not connected yet.'});
+        setupQuestion('focus','What is your primary focus in real estate?',FOCUS_OPTS.map(function(o){return [o.t,o.k];}));
+      },wait); return;
+    }
+    if(step==='focus'){
+      var focusOpt=FOCUS_OPTS.filter(function(o){return o.k===text||o.t.toLowerCase()===text.toLowerCase();})[0];
+      if(!focusOpt){thinking(false);addMsg({r:'a',t:'Choose the area that best describes your business, or type one of the suggested options.'});renderCtx();return;}
+      S.pick.focus=focusOpt.k; S.answers.focus=focusOpt.v.slice(); f.completed.focus=true;
+      thinking(false); setupQuestion('clients','Who do you mostly work with?',CLIENT_OPTS.map(function(o){return [o.t,o.k];})); return;
+    }
+    if(step==='clients'){
+      var clientOpt=CLIENT_OPTS.filter(function(o){return o.k===text||o.t.toLowerCase()===text.toLowerCase();})[0];
+      if(!clientOpt){thinking(false);addMsg({r:'a',t:'Choose the client group that best describes your work.'});renderCtx();return;}
+      S.pick.clients=clientOpt.k; S.answers.clients=clientOpt.v.slice(); f.completed.clients=true;
+      thinking(false); setupQuestion('market','Which city or market should your website focus on?',[]); $('#rvInput').placeholder='Enter a city or market…'; return;
+    }
+    if(step==='market'){
+      if(text.length<2){thinking(false);addMsg({r:'a',t:'Please enter a city or market name so I can configure the website context.'});return;}
+      S.answers.mainMarket=text.replace(/[.!?]+$/,''); f.completed.market=true;
+      thinking(false); setupQuestion('listings','Which listings would you like to feature?',[
+        ['My listings','My own listings'],['Brokerage listings','Listings from my brokerage'],['Search by filters','Listings based on search filters']
+      ]); return;
+    }
+    if(step==='listings'){
+      f.listingsSource=text; f.completed.listings=true;
+      thinking(false); setupQuestion('personality','How should your brand come across to potential clients?',[
+        ['Professional','Professional'],['Approachable','Warm'],['Premium','Luxury'],['Bold and modern','Bold']
+      ]); return;
+    }
+    if(step==='personality'){
+      var tones={Professional:'professional',Approachable:'warm',Premium:'luxury','Bold and modern':'bold'};
+      S.answers.tone=tones[text]||text.toLowerCase();
+      if(['professional','warm','luxury','bold'].indexOf(S.answers.tone)<0){thinking(false);addMsg({r:'a',t:'Choose the brand personality that feels closest to your business.'});renderCtx();return;}
+      f.completed.personality=true; thinking(false); finishSetup(); return;
+    }
+    if(step==='complete'){
+      var low=text.toLowerCase();
+      if(/listing/.test(low)){setPage('exclusive');addMsg({r:'a',t:'Here is the listings page in your website preview. The properties shown are sample content until a real MLS feed is connected.'});return;}
+      if(/home/.test(low)){setPage('home');addMsg({r:'a',t:'Here is your home page preview.'});return;}
+      if(/page/.test(low)){addMsg({r:'a',t:'Your draft includes the main website pages and the standard real-estate search/listings pages. Use the page selector above the preview to switch between them.'});return;}
+      addMsg({r:'a',t:'This phase focuses on guided website setup and review. Content editing and AI-powered changes are outside the scope of this version.'});return;
+    }
+    thinking(false);
+  }
+  var previousSendChat=sendChat;
+  sendChat=function(text){
+    if(S.setupFlow){handleSetupAnswer(text);return;}
+    previousSendChat(text);
+  };
+  /* This phase is a setup workspace, not a visual editor. Keep the site preview read-only. */
+  onSiteClick=function(){};
+  placeOverlay=function(){var ov=$('#ov');if(ov)ov.innerHTML='';var dock=$('#editDock');if(dock){dock.hidden=true;dock.innerHTML='';}};
+  renderCtx=function(){
+    var c=$('#ctx');if(!c)return;
+    if(!S.setupFlow){return;}
+    var f=S.setupFlow, idx=setupSteps.findIndex(function(x){return x[0]===f.step;});
+    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of 6 completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,6).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===f.step?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
+    var opts=(S.busy||!f.options.length)?'':'<div class="sugs" aria-label="Suggested replies">'+f.options.map(function(o){return '<button type="button" class="sug" data-prompt="'+esc(o[1])+'">'+esc(o[0])+'</button>';}).join('')+'</div>';
+    c.innerHTML=progress+opts;
+    c.onclick=function(e){var b=e.target.closest('[data-prompt]');if(b)sendChat(b.dataset.prompt);};
+  };
+  var baseRenderPicker=renderPicker;
+  renderPicker=function(){
+    var picker=$('#pagePicker');if(!picker)return;
+    picker.innerHTML='<div class="page-picker__head"><div><strong>Your pages</strong><small>Choose a page to preview</small></div><button type="button" class="nav-close" data-picker-close aria-label="Close">'+MI('close')+'</button></div><div class="page-picker__grid">'+pageList().map(function(p){return '<div class="page-card"><button type="button" class="page-card__button" data-page="'+esc(p[0])+'" aria-current="'+(p[0]===S.rv.page?'page':'false')+'"><strong>'+esc(p[1])+'</strong><small>Website page</small></button></div>';}).join('')+'</div>';
+    picker.querySelectorAll('[data-page]').forEach(function(b){b.addEventListener('click',function(){setPage(b.dataset.page);togglePicker(false);});});
+    var close=picker.querySelector('[data-picker-close]');if(close)close.addEventListener('click',function(){togglePicker(false,true);});
+  };
+  /* Slightly softer product chrome: fewer rules, rounder surfaces, restrained elevation. */
+  
   /* API de prueba (Playwright): estado legible sin tocar la UI. */
   window.__idx = { S: S, store: store, go: go, QS: QS };
   go('start');

@@ -213,18 +213,98 @@
   };
   function say(t, w) { st.chat.push({ r: 'a', t: t, w: w || null }); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); save(); }
   function you(t, step) { st.chat.push({ r: 'u', t: t, step: step || null }); save(); }
+  function chatChoices() {
+    var s = st.step, out = [];
+    function add(label, act, value, primary) {
+      out.push('<button type="button" class="chat-choice' + (primary ? ' chat-choice--primary' : '') + '" data-act="' + act + '"' + (value != null ? ' data-v="' + esc(String(value)) + '"' : '') + '>' + esc(label) + '</button>');
+    }
+    if (s === 'brokerage') {
+      if (st.brokerage.manualDraft) return '';
+      if (B()) {
+        add('Yes, this is my brokerage', 'bk-confirm', null, true);
+        add('Choose another brokerage', 'bk-change');
+      } else if (st.brokerage.results && st.brokerage.results.length) {
+        st.brokerage.results.forEach(function (id) {
+          var b = D.brokerage(id);
+          add(b.name + ' · ' + b.city + ', ' + b.state, 'bk-pick', id, false);
+        });
+      } else {
+        add('My brokerage is not listed', 'bk-manual');
+      }
+    } else if (s === 'agent') {
+      if (st.agent.manualPending) return '';
+      if (A()) {
+        add('Yes, that’s me', 'ag-confirm', null, true);
+        add('That’s not me', 'ag-change');
+      } else if (st.agent.results && st.agent.results.length) {
+        st.agent.results.forEach(function (id) {
+          var a = D.AGENTS.filter(function (x) { return x.id === id; })[0], b = a && D.brokerage(a.brokerage);
+          if (a) add(a.name + ' · ' + (b ? b.name : 'MLS ' + a.mlsId), 'ag-pick', id);
+        });
+      } else {
+        add('I can’t find my profile', 'ag-manual');
+      }
+    } else if (s === 'listings') {
+      if (!st.listings.source) {
+        add('My own listings', 'ls-src', 'own');
+        add('My brokerage’s listings', 'ls-src', 'brokerage');
+        add('Listings from a search', 'ls-src', 'search');
+      } else {
+        if (listingIds().length) add('Confirm these listings', 'ls-confirm', null, true);
+        add('Change listing selection', 'ls-reset');
+      }
+    } else if (s === 'website') {
+      add('Use the recommended setup', 'ws-confirm', null, true);
+    } else if (s === 'launch') {
+      add('Use my free IDXBoost domain', 'dm', 'free');
+      add('I have my own domain', 'dm', 'own');
+      if (st.launch.domain.mode === 'free' || st.launch.domain.status === 'done') add('Launch my website', 'publish', null, true);
+    }
+    return out.length ? '<div class="m__w chat-choices" aria-label="Suggested responses">' + out.join('') + '</div>' : '';
+  }
   function chatHtml() {
-    var lastW = -1; st.chat.forEach(function (m, i) { if (m.w) lastW = i; });
     return st.chat.map(function (m, i) {
       if (m.r === 'u') return '<div class="m m--u">' + (m.step ? '<button type="button" data-act="goto" data-v="' + m.step + '" aria-label="Change: ' + esc(m.t) + '" title="Change this">' + esc(m.t) + '</button>' : esc(m.t)) + '</div>';
-      return '<div class="m m--a"><p>' + esc(m.t) + '</p>' + (i === lastW && !ui.busy && m.w === st.step ? '<div class="m__w">' + W[m.w]() + '</div>' : '') + '</div>';
+      var isLast = i === st.chat.length - 1;
+      return '<div class="m m--a"><p>' + esc(m.t) + '</p>' + (isLast && !ui.busy && m.w === st.step ? chatChoices() : '') + '</div>';
     }).join('') + (ui.busy ? '<div class="m m--a"><p class="thinking" role="status">' + esc(ui.busy) + '</p></div>' : '');
   }
-  function placeholder() { return ({ brokerage: 'Type your office name', agent: 'Your name, or “that’s me”', listings: 'e.g. condos in Miami under 1.5M', website: 'e.g. use Nocturno, or “looks good”', launch: 'e.g. launch it, or janeriverahomes.com' })[st.step]; }
+  function placeholder() {
+    if (st.step === 'brokerage' && st.brokerage.manualDraft) return 'Office name | address | phone…';
+    if (st.step === 'agent' && st.agent.manualPending) return 'MLS ID | phone | email…';
+    return ({ brokerage: 'Enter your brokerage name…', agent: 'Enter your full name…', listings: 'Describe the listings you want…', website: 'Ask me to update your profile or content…', launch: 'Enter your domain or ask me to launch…' })[st.step];
+  }
 
   function interpret(t) {
     var low = t.toLowerCase().trim(), yes = /^(yes|yep|yeah|ok|okay|sure|correct|that'?s (me|it|right)|looks good|go ahead|confirm|use (it|this|these))\b/.test(low);
     you(t);
+    if (st.step === 'brokerage' && st.brokerage.manualDraft) {
+      var officeParts = t.split('|').map(function (x) { return x.trim(); });
+      if (officeParts.length < 3 || officeParts[0].length < 2 || officeParts[1].length < 8 || !phoneOk(officeParts[2])) {
+        say('I need all three details to continue: office name | street address | phone number. Please send them separated by |.', 'brokerage');
+        return render();
+      }
+      change(function (s) {
+        s.brokerage.manual = { id: 'manual', name: officeParts[0], address: officeParts[1], phone: officeParts[2], web: '', city: (officeParts[1].split(',')[1] || '').trim(), brand: { dark: '#2B3547', accent: '#157EDC' }, logo: null, listings: [] };
+        s.brokerage.manualDraft = false;
+      });
+      say('Thanks. I’ve added ' + officeParts[0] + ' as your brokerage. Is this correct?', 'brokerage');
+      return render();
+    }
+    if (st.step === 'agent' && st.agent.manualPending) {
+      var agentParts = t.split('|').map(function (x) { return x.trim(); });
+      var fullName = st.agent.query || '';
+      if (agentParts.length < 3 || !/^\w{4,12}$/.test(agentParts[0]) || !phoneOk(agentParts[1]) || !emailOk(agentParts[2])) {
+        say('Please send your MLS ID | phone number | email address. I need all three to connect your listings.', 'agent');
+        return render();
+      }
+      change(function (s) {
+        s.agent.manual = { name: fullName, mlsId: agentParts[0], title: agentParts[3] || 'Real Estate Agent', phone: agentParts[1], email: agentParts[2], listings: [] };
+        s.agent.manualPending = false;
+      });
+      say('I’ve prepared your profile for ' + fullName + '. Please confirm these details.', 'agent');
+      return render();
+    }
     if (st.step === 'brokerage') {
       var b = st.brokerage;
       if (B() && yes) return act('bk-confirm');
@@ -319,7 +399,7 @@
       }
       case 'bk-pick': change(function (s) { s.brokerage.id = v; s.brokerage.manual = null; s.brokerage.editing = false; }); if (st.mode === 'assistant') { var pb = D.brokerage(v); you(pb.name); say('Got it: ' + pb.name + ', ' + pb.address + '. I can use its logo and colors on your site. Is this your office?', 'brokerage'); } return render();
       case 'bk-change': change(function (s) { s.brokerage.id = null; s.brokerage.manual = null; s.brokerage.editing = false; }); return render();
-      case 'bk-manual': change(function (s) { s.brokerage.editing = true; }); if (st.mode === 'assistant') say('No problem. Enter your office details. Your logo and colors are optional.', 'brokerage'); return render();
+      case 'bk-manual': change(function (s) { s.brokerage.editing = false; s.brokerage.manualDraft = true; s.brokerage.manual = null; s.brokerage.id = null; }); if (st.mode === 'assistant') say('No problem. Send your office details in one message using this format: office name | street address | phone number. I’ll use those details to identify your brokerage.', 'brokerage'); return render();
       case 'bk-search-again': change(function (s) { s.brokerage.editing = false; s.brokerage.manual = null; }); return render();
       case 'bk-save': {
         var f = {}; document.querySelectorAll('[data-f]').forEach(function (i) { f[i.getAttribute('data-f')] = i.value.trim(); });
@@ -350,7 +430,7 @@
         if (st.mode === 'assistant') { var pa = A(); you(pa.name + ' \u00b7 MLS ' + pa.mlsId); say('Here\u2019s your profile from the directory. Check your contact details and add a photo if you have one.', 'agent'); }
         return render();
       case 'ag-change': change(function (s) { s.agent.id = null; s.agent.manual = null; s.agent.editingSearch = false; }); if (st.mode === 'assistant') say('Okay. Search with a different name, or enter your details.', 'agent'); return render();
-      case 'ag-manual': change(function (s) { s.agent.manual = { name: s.agent.query && s.agent.query.split(/\s+/).length > 1 ? s.agent.query : '', mlsId: '', title: 'Realtor\u00ae', phone: '', email: ACCOUNT.email, listings: [] }; s.agent.id = null; s.agent.editingSearch = false; }); if (st.mode === 'assistant') say('Enter your details. Your MLS ID lets me show your listings.', 'agent'); return render();
+      case 'ag-manual': change(function (s) { s.agent.manualPending = true; s.agent.manual = null; s.agent.id = null; s.agent.editingSearch = false; }); if (st.mode === 'assistant') say('I couldn’t find a matching profile. Send your MLS ID, phone and email in one message, separated by |. I’ll keep your name as ' + (ag.query || 'the name you provided') + '.', 'agent'); return render();
       case 'ag-edit': change(function (s) { s.agent.editing = true; }); return render();
       case 'ag-confirm': {
         readAgentFields(); ag.tried = true; var errs = agentErrors();
@@ -358,7 +438,7 @@
         ag.editing = false; var ca = A(); return advance('agent', ca.name + ' \u00b7 MLS ' + ca.mlsId);
       }
       case 'ag-photo-rm': change(function (s) { s.agent.photo = null; }); return render();
-      case 'ls-src': change(function (s) { s.listings.source = v; }); if (st.mode === 'assistant' && !el) { var n = listingIds().length; say(v === 'search' ? 'Which area and type of property? You can also set a price range.' : 'I found ' + n + ' active listing' + (n === 1 ? '' : 's') + ' in the feed. Choose how to show them, then confirm.', 'listings'); } return render();
+      case 'ls-src': change(function (s) { s.listings.source = v; }); if (st.mode === 'assistant') { var n = listingIds().length; say(v === 'search' ? 'Tell me the city, property type and any price or bedroom filters you want. For example: condos in Miami under $1.5M.' : 'I found ' + n + ' active listing' + (n === 1 ? '' : 's') + ' in the feed. Review the selection and confirm when you’re ready.', 'listings'); } return render();
       case 'ls-confirm': return advance('listings', ({ own: 'My own listings', brokerage: 'Brokerage listings', search: 'Search' + (l.search.city ? ' in ' + l.search.city : '') })[l.source] + ' \u00b7 ' + listingIds().length + ' listings');
       case 'ws-tpl': change(function (s) { s.website.template = v; }); return render();
       case 'ws-page': change(function (s) { s.website.pages[v] = el.checked; }); return render();
@@ -416,7 +496,7 @@
     return topHtml(false) + '<main class="start2"><div class="start2__in"><p class="eyebrow">IDXBoost Website</p><h1>Your real estate website, ready in minutes.</h1><p class="lead">We use your brokerage, your profile, your MLS and the listings you choose. You confirm, we set it up.</p>' +
       (resume ? '<div class="resume"><div><b>Continue where you left off</b><span>' + (st.launch.published ? 'Launched \u00b7 ' : '') + STEPS[idx(st.step)][1] + ' \u00b7 ' + Object.keys(st.done).length + ' setup sections completed</span></div><div class="acts"><button type="button" class="btn" data-act="reset">Start over</button><button type="button" class="btn btn--primary" data-act="start" data-v="assistant">Continue</button></div></div>' : '') +
       '<div class="entry"><button type="button" class="entry__card" data-act="start" data-v="assistant"><span class="entry__ico">' + I('arrow') + '</span><b>Launch your site</b><span>You have your brokerage, MLS ID and listings ready. Answer a few quick questions and we’ll prepare your site.</span><small>About 5 minutes</small></button>' +
-      '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Help me create my site</b><span>Start a guided conversation. We’ll find your office, profile and listings, then prepare your website.</span><small>Guided conversation</small></button></div>' +
+      '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Build by AI</b><span>Help me create my site with your brokerage’s AI assistant. It will find your profile and listings, then prepare your website.</span><small>Guided conversation</small></button></div>' +
       '<p class="fine">Brokerage, agent and MLS lookups are simulated in this prototype. Sample listings are not real properties.</p></div></main>';
   }
   function stageHtml() {
@@ -445,10 +525,11 @@
     return '<svg class="buddy-mark" viewBox="0 0 52 56" aria-hidden="true"><path class="buddy-flame" d="M30 3C33 13 44 17 44 30c0 13-8 22-19 22C13 52 5 43 5 32c0-9 5-16 13-23-1 9 3 12 7 14 2-7 4-13 5-20Z"/><ellipse cx="19" cy="34" rx="3.1" ry="4" fill="#fff"/><ellipse cx="31" cy="34" rx="3.1" ry="4" fill="#fff"/><circle class="buddy-pupil" cx="20" cy="35" r="1.5" fill="#2B3547"/><circle class="buddy-pupil" cx="32" cy="35" r="1.5" fill="#2B3547"/></svg>';
   }
   function buddyLauncherHtml() {
-    return '<button type="button" class="buddy-launcher" data-act="buddy-toggle" aria-label="Open IDXBoost Buddy">' + buddySvg() + '<span>Ask IDXBoost Buddy</span></button>';
+    return '<button type="button" class="buddy-launcher buddy-launcher--panel" data-act="buddy-toggle" aria-label="Open IDXBoost Buddy">' + buddySvg() + '<span>Ask IDXBoost Buddy</span></button>';
   }
   function convoHtml() {
-    return '<section class="chat" aria-label="IDXBoost Buddy setup assistant"><div class="buddy-head"><div class="buddy-head__identity">' + buddySvg() + '<span><b>IDXBoost Buddy</b><small>Your website setup assistant</small></span></div><button type="button" class="buddy-close" data-act="buddy-toggle" aria-label="Minimize assistant">−</button></div><div class="chat__log" id="chatLog" role="log" aria-live="polite">' + chatHtml() + '</div><div class="chat__comp"><div class="composer" id="chatComp"><label class="sr" for="chatIn">Message</label><textarea id="chatIn" rows="1" maxlength="400" placeholder="' + esc(placeholder()) + '"></textarea><button type="button" class="send" id="chatSend" aria-label="Send" disabled>' + I('send') + '</button></div></div></section>';
+    var photoAttach = st.step === 'agent' && A() ? '<label class="chat-attach" title="Upload profile photo" aria-label="Upload profile photo">' + I('image') + '<input type="file" accept="image/*" class="sr" data-act="ag-photo"></label>' : '';
+    return '<section class="chat" aria-label="IDXBoost Buddy setup assistant"><div class="buddy-head"><div class="buddy-head__identity">' + buddySvg() + '<span><b>IDXBoost Buddy</b><small>Your website setup assistant</small></span></div><button type="button" class="buddy-close" data-act="buddy-toggle" aria-label="Minimize assistant">−</button></div><div class="chat__log" id="chatLog" role="log" aria-live="polite">' + chatHtml() + '</div><div class="chat__comp"><div class="composer" id="chatComp">' + photoAttach + '<label class="sr" for="chatIn">Message</label><textarea id="chatIn" rows="1" maxlength="400" placeholder="' + esc(placeholder()) + '"></textarea><button type="button" class="send" id="chatSend" aria-label="Send" disabled>' + I('send') + '</button></div></div></section>';
   }
   function render() {
     clearTimeout(soonT);

@@ -1,0 +1,9 @@
+.labbar{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:200;display:flex;align-items:center;background:#1b2230;color:#cfd6df;border-radius:6px 0 0 6px;font:500 12px/1 'Open Sans',system-ui,sans-serif;box-shadow:-4px 6px 18px rgba(0,0,0,.2);max-width:30px;overflow:hidden;transition:max-width .2s ease}
+.labbar::before{content:"LAB";writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;letter-spacing:.14em;color:#9aa6b4;padding:12px 8px;flex:none}
+.labbar:hover,.labbar:focus-within{max-width:520px}
+.labbar a,.labbar button{color:#fff;text-decoration:none;background:none;border:0;font:inherit;padding:9px 10px;border-radius:4px;cursor:pointer;white-space:nowrap}
+.labbar a:hover,.labbar button:hover{background:#2e3747}
+.labbar__name{padding:9px 10px;border-left:1px solid #36404f;border-right:1px solid #36404f;color:#9aa6b4;white-space:nowrap}
+.labbar__back::before{content:"\2190";margin-right:6px}
+@media (prefers-reduced-motion:reduce){.labbar{transition:none}}
+@media print{.labbar{display:none}}

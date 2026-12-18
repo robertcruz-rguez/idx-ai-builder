@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const path = require('path');
 const fs = require('fs');
 
-const URL = 'file://' + path.resolve(__dirname, '../index.html');
+const URL = 'file://' + path.resolve(__dirname, '../original/index.html');
 const SHOTS = path.resolve(__dirname, '../evidence/scenarios');
 const sizes = (process.argv.slice(2).length ? process.argv.slice(2) : ['1440x900']).map(s => s.split('x').map(Number));
 fs.mkdirSync(SHOTS, { recursive: true });

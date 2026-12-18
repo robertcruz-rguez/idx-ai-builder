@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const path = require('path'), fs = require('fs');
 const ROOT = path.resolve(__dirname, '../..');
-const URL = 'file://' + path.join(ROOT, 'index.html');
+const URL = 'file://' + path.join(ROOT, 'original', 'index.html');
 const OUT = path.resolve(process.argv[2] || path.join(ROOT, 'docs/audit/evidence'));
 const AXE = fs.readFileSync(process.env.AXE_PATH || '/tmp/axe/node_modules/axe-core/axe.min.js', 'utf8');
 fs.mkdirSync(OUT, { recursive: true });

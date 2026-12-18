@@ -6,7 +6,7 @@ const path = require('path');
   const errs = [];
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   p.on('pageerror', e => errs.push(String(e)));
-  await p.goto('file://' + path.resolve(__dirname, '../index.html'));
+  await p.goto('file://' + path.resolve(__dirname, '../original/index.html'));
   await p.waitForTimeout(500);
   await p.screenshot({ path: '/tmp/s1.png' });
   await p.click('[data-start="ai"]');

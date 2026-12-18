@@ -3,24 +3,82 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>IDXBoost — Extension Base (prototype)</title>
-<meta name="claude:search" content="IDXBoost AI Website Builder prototype: guided setup, preparing screen, review workspace with contextual editing and Ask AI chat">
+<title>IDXBoost — Website Creation Prototype Lab</title>
+<meta name="robots" content="noindex">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="css/fonts.css">
-<link rel="stylesheet" href="css/app.css">
-<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="lab/css/menu.css">
 </head>
 <body>
-<header class="bar" id="bar"></header>
-<div id="app"></div>
-<div id="live" class="sr-only" aria-live="polite"></div>
-<script src="js/engine/data.js"></script>
-<script src="js/engine/provider.js"></script>
-<script src="js/engine/site-engine.js"></script>
-<script src="js/ui/site-render.js"></script>
-<script src="js/ui/icons.js"></script>
-<script src="js/ui/editor.js"></script>
-<script src="js/ui/native-icons.js"></script>
-<script src="js/ui/app.js"></script>
+<header class="lab-top">
+  <img src="assets/logo.svg" alt="IDXBoost" width="112" height="34">
+  <span class="lab-top__name">Website Creation · Prototype Lab</span>
+  <span class="lab-top__note">Internal evaluation tool</span>
+</header>
+<main class="lab">
+  <div class="lab__intro">
+    <h1>Four ways to create an agent website</h1>
+    <p>Each model is a complete, working prototype with its own saved progress in this browser. Use the same business to compare them: Jane Rivera, an agent in Miami Beach, with data from a simulated cPanel profile.</p>
+  </div>
+  <ol class="models" id="models">
+    <li class="model" data-model="original" data-key="idx-ai-builder:v1">
+      <span class="model__n">01</span>
+      <div class="model__body">
+        <h2>Original AI Website Builder</h2>
+        <p>Five guided answers generate the site. The agent then refines it in a visual editor with Ask AI, undo and redo.</p>
+        <dl><dt>Evaluate</dt><dd>AI as builder and editor · visual editing · conversational changes</dd></dl>
+      </div>
+      <div class="model__side"><span class="model__status" data-status></span><a class="lab-btn" href="original/" data-open>Open</a></div>
+    </li>
+    <li class="model" data-model="wizard" data-key="idx-lab:wizard:v1">
+      <span class="model__n">02</span>
+      <div class="model__body">
+        <h2>Guided Wizard</h2>
+        <p>Pick a professional template, set the brand, choose pages and fill in content with simple forms. No AI.</p>
+        <dl><dt>Evaluate</dt><dd>Baseline without AI · template quality · effort to finish and publish</dd></dl>
+      </div>
+      <div class="model__side"><span class="model__status" data-status></span><a class="lab-btn" href="wizard/" data-open>Open</a></div>
+    </li>
+    <li class="model" data-model="assisted" data-key="idx-lab:assisted:v1">
+      <span class="model__n">03</span>
+      <div class="model__body">
+        <h2>AI-Assisted Wizard</h2>
+        <p>The same visual wizard. AI reads the business profile, recommends template, brand and pages, drafts content and guides setup. The agent can switch to a conversation at any step.</p>
+        <dl><dt>Evaluate</dt><dd>AI as guide · recommendation quality · wizard ↔ chat continuity</dd></dl>
+      </div>
+      <div class="model__side"><span class="model__status" data-status></span><a class="lab-btn" href="assisted/" data-open>Open</a></div>
+    </li>
+    <li class="model" data-model="conversational" data-key="idx-lab:conversational:v1">
+      <span class="model__n">04</span>
+      <div class="model__body">
+        <h2>Conversational Setup</h2>
+        <p>Start talking right away. The conversation is the setup: it shows templates, styles, pages and forms inside the chat and opens previews when needed.</p>
+        <dl><dt>Evaluate</dt><dd>Chat-first creation · visual decisions inside the chat · length of the conversation</dd></dl>
+      </div>
+      <div class="model__side"><span class="model__status" data-status></span><a class="lab-btn" href="conversational/" data-open>Open</a></div>
+    </li>
+  </ol>
+  <p class="lab__foot">AI, cPanel data, IDX/MLS, domains, hosting, SSL and publishing are simulated. No external connection is made. Progress is stored only in this browser.</p>
+</main>
+<script>
+(function () {
+  var STEP = { business: 'Your business', template: 'Template', brand: 'Brand', pages: 'Pages', details: 'Your details', content: 'Content', setup: 'Set up your site', dashboard: 'Dashboard' };
+  document.querySelectorAll('.model').forEach(function (li) {
+    var key = li.getAttribute('data-key'), raw = null, st = li.querySelector('[data-status]'), open = li.querySelector('[data-open]'), txt = 'Not started';
+    try { raw = localStorage.getItem(key); } catch (e) {}
+    if (raw) {
+      open.textContent = 'Continue';
+      try {
+        var s = JSON.parse(raw);
+        if (li.getAttribute('data-model') === 'original') txt = 'Draft saved';
+        else if (s.publish && s.publish.status === 'published') txt = s.publish.dirty ? 'Published · unpublished changes' : 'Published';
+        else txt = 'In progress · ' + (STEP[s.step] || 'started');
+      } catch (e) { txt = 'In progress'; }
+      li.classList.add('has-progress');
+    }
+    st.textContent = txt;
+  });
+})();
+</script>
 </body>
 </html>

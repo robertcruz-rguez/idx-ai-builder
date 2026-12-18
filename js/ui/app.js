@@ -28,11 +28,10 @@
       return '<li class="' + st + '"' + (i === si && S.screen !== 'preparing' ? ' aria-current="step"' : '') + '><span class="n">' + (st === 'is-done' ? I('check') : i + 1) + '</span>' + s[1] + '</li>';
     }).join('') + '</ol>';
     var acts = '';
-    if (S.screen === 'review') {
+    if (S.screen === 'review' && !(S.setupFlow && !S.setupFlow.generated)) {
       acts = '<button type="button" class="btn btn--ghost btn--icon" data-bar="undo" aria-label="Undo"' + (store.past.length ? '' : ' disabled') + '>' + I('undo') + '</button>' +
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
         '<button type="button" class="btn bar-setup" data-bar="setup" aria-label="Website setup">' + I('settings') + '<span>Website setup</span></button>' +
-        '<button type="button" class="btn btn--ghost btn--icon" data-bar="theme" aria-label="Edit theme" title="Edit theme">' + I('palette') + '</button>' +
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
         '<button type="button" class="btn btn--primary" data-bar="create">Save draft</button>';
     } else if (S.screen === 'setup') {
@@ -60,22 +59,40 @@
   }
 
   /* ── Get started (pantalla original, refinada) ────────────────────── */
+  function savedSetup() {
+    var d = S.draft;
+    return d && d.site && d.session && d.session.setup && d.session.setup.v === 1 ? d : null;
+  }
   function renderStart() {
-    var d = S.draft && S.draft.site;
+    var d = savedSetup(), f = d && d.session.setup, b = NS.BROKERAGE;
+    var resume = !d ? '' : '<div class="pick start__resume"><div><strong>Continue where you left off</strong><small>' + (f.generated ? 'Website draft · ' + esc(d.site.profile.name) : 'Setup in progress · ' + SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length + ' of ' + SETUP_STEPS.length + ' completed') + '</small></div><div class="start__resume-acts"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>';
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
-      '<div><p class="muted" style="margin:0">Welcome</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage identity, professional profile and listings will guide the setup. You can review the result before launch.</p></div>' +
-      (d ? '<div class="pick" style="width:100%;flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--idx-blue);background:var(--accent)"><div><strong>Continue where you left off</strong><small style="display:block">With AI \u00b7 ' + esc(goalTitle(d.meta.recipe)) + ' \u00b7 ' + esc(NS.PRESET_META[d.meta.stylePreset].name) + '</small></div><div style="display:flex;gap:8px"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>' : '') +
+      '<div><p class="muted" style="margin:0">' + esc(b.name) + '</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage assistant uses the brokerage\u2019s branding, your directory profile and your listings. You review the result before launch.</p></div>' +
+      resume +
       '<div class="start__cards">' +
-      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Launch your site</strong><span class="muted">Start with your brokerage and agent details. Your assistant will guide the setup.</span><small>Guided setup · website preview</small></button>' +
-      '<button type="button" class="pick" data-start="template"><span class="pick__ico"><span class="pick__glyph" aria-hidden="true">\u25a6</span></span><strong>Help me create my site</strong><span class="muted">Not sure where to start? Your assistant will walk you through each step.</span><small>3 steps \u00b7 4 templates \u00b7 change styles any time.</small></button>' +
+      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Launch your site</strong><span class="muted">Your assistant finds your profile and listings and builds your site with the brokerage\u2019s branding.</span><small>About 5 minutes \u00b7 review before launch</small></button>' +
+      '<div class="pick is-disabled" aria-disabled="true"><span class="pick__ico"><span class="pick__glyph" aria-hidden="true">\u25a6</span></span><strong>Help me create my site</strong><span class="muted">Not available in this prototype.</span></div>' +
       '</div><p class="muted" style="font-size:13px;margin:0">Your site stays a draft until you publish it.</p></div></main>';
+  }
+  function resumeSetup() {
+    var d = savedSetup(); if (!d) return startAssistant();
+    store.site = d.site; store.past = d.past || []; store.future = d.future || [];
+    S.answers = store.site.answers; S.setupFlow = d.session.setup; S.pending = null; S.ask = null; S.busy = false;
+    S.msgs = (d.session.msgs || []).map(function (m) { return { r: m.r, t: m.t, steps: m.steps, note: m.note, img: m.img }; });
+    var f = S.setupFlow;
+    S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: !f.generated, refining: null, prop: 0, gen: false };
+    if (f.generated) { f.step = 'complete'; S.returning = true; go('review'); return say('Welcome back. Your draft is as you left it.', { sep: true }); }
+    go('review');
+    say('Welcome back. Let\u2019s continue where you left off.', { sep: true });
+    if (f.step === 'generating') return askSummary();
+    if (f.lastAsk) { var opts = f.options; S.msgs.push({ r: 'a', t: f.lastAsk.t, steps: f.lastAsk.steps, img: f.lastAsk.img }); renderMsgs(); persistChat(); f.options = opts; renderCtx(); return; }
+    setupAsk('name', 'What\u2019s your full name, as it appears in the brokerage directory?', [], 'Your first and last name\u2026');
   }
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
-    if (k === 'ai') startGuidedSetup('launch');
-    else if (k === 'template') startGuidedSetup('help');
-    else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; S.setupFlow = {mode:'resume',step:'complete',options:[['Review home page','Show me the home page'],['View listings','Show me the listings'],['Review pages','What pages are included?']],completed:{brokerage:true,agent:true,focus:true,clients:true,market:true,listings:true,personality:true}}; go('review'); }
+    if (k === 'ai') startAssistant();
+    else if (k === 'resume') resumeSetup();
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
   });
 
@@ -362,8 +379,9 @@
     if(open){pickerLevel='sections';renderPicker();}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
   }
   function renderTabs() {
-    var p = pageList().find(function(p){return p[0]===S.rv.page;});
-    $('#pageCurrent').textContent = p ? p[1] : 'Home';
+    var pending = !!(S.setupFlow && !S.setupFlow.generated), p = pageList().find(function(p){return p[0]===S.rv.page;});
+    $('#pageCurrent').textContent = pending ? 'Preview' : p ? p[1] : 'Home';
+    $('#pageToggle').disabled = pending;
   }
   document.addEventListener('pointerdown',function(e){var p=$('#pagePicker');if(p&&!p.hidden&&!e.target.closest('.page-nav'))togglePicker(false);});
   function curSection() {
@@ -374,6 +392,7 @@
   }
   function renderPreview() {
     var host = $('#siteHost'); if (!host) return;
+    if (S.setupFlow && !S.setupFlow.generated) { host.innerHTML = pendingPreview(); placeOverlay(); return; }
     host.innerHTML = NS.renderSite(store.site, S.rv.page, { selected: S.rv.selected, refining: S.rv.refining, prop: S.rv.prop });
     var hdr = host.querySelector('.s-hdr'); if (hdr && S.rv.selected === '__header') hdr.classList.add('is-selected');
     if (S.changed) {
@@ -550,13 +569,14 @@
       var node = document.createElement('div'); node.className = 'msg msg--'+m.r+(m.fresh?' is-new':'')+(m.sep?' msg--sep':''); node.textContent=m.t;
       if (m.steps) { var ol = document.createElement('ol'); ol.className = 'msg__plan'; m.steps.forEach(function (st) { var li = document.createElement('li'); li.textContent = st; ol.appendChild(li); }); node.appendChild(ol); }
       if (m.note) { var nt = document.createElement('p'); nt.className = 'msg__note'; nt.textContent = m.note; node.appendChild(nt); }
+      if (m.img) { var im = document.createElement('img'); im.className = 'msg__img'; im.alt = m.r === 'u' ? 'Uploaded photo' : 'Headshot on file'; im.src = m.img; node.appendChild(im); }
       if (m.plan && S.pending && S.pending.id === m.plan) { var pa = document.createElement('div'); pa.className = 'msg__acts'; pa.setAttribute('data-plan', m.plan); pa.innerHTML = '<button type="button" class="linkbtn" data-plan-apply>Apply</button><button type="button" class="linkbtn" data-plan-change>Change something</button>'; pa.querySelector('[data-plan-apply]').addEventListener('click', function () { applyPending(); }); pa.querySelector('[data-plan-change]').addEventListener('click', function () { cancelPending(true); }); node.appendChild(pa); }
       if(m.undo && existing.length+i===S.msgs.length-1){var acts=document.createElement('div');acts.className='msg__acts';acts.innerHTML='<button type="button" class="linkbtn" data-undo>Undo</button>';acts.firstChild.addEventListener('click',doUndo);node.appendChild(acts);}
       box.appendChild(node); m.fresh=false;
     });
     box.scrollTop = box.scrollHeight;
   }
-  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null }; }) }; store.save(); }
+  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null }; }), setup: S.setupFlow || null }; store.save(); }
   function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); persistChat(); }
   function suggestions(sec) {
     var r = sec && sec.role, site = store.site;
@@ -570,6 +590,7 @@
   }
   function renderCtx() {
     var c = $('#ctx'); if (!c) return;
+    if (setupPending()) return renderSetupCtx(c);
     var sec = curSection();
     c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
       '<div class="sugs" aria-label="Suggestions">' + (S.busy || S.pending ? [] : suggestions(sec).slice(0,3)).map(function (s) { var label = typeof s === 'string' ? s : s[0], prompt = typeof s === 'string' ? s : s[1]; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(prompt) + '">' + esc(label) + '</button>'; }).join('') + '</div>';
@@ -589,8 +610,9 @@
     var d = $('#aiDot'); if (d) d.classList.toggle('is-busy', on);
     S.busy = on; renderCtx();
     var box = $('#msgs'), status = $('#aiThinking');
-    if (on && box && !status) { status = document.createElement('div'); status.id='aiThinking'; status.className='ai-thinking'; status.setAttribute('role','status'); status.innerHTML='<span class="ai-thinking__text">Thinking</span>'; box.appendChild(status); box.scrollTop=box.scrollHeight; }
+    if (on && box && !status) { status = document.createElement('div'); status.id='aiThinking'; status.className='ai-thinking'; status.setAttribute('role','status'); status.innerHTML='<span class="ai-thinking__text">'+esc(S.aiStatus||'Thinking')+'</span>'; box.appendChild(status); box.scrollTop=box.scrollHeight; }
     if (!on && status) status.remove();
+    if (!on) S.aiStatus = null;
     syncSend();
 
   }
@@ -622,6 +644,7 @@
     return findRole('listings', S.rv.page) || findRole('listings', 'home');
   }
   function sendChat(text) {
+    if (setupPending()) return setupInput(text);
     text = (text || '').trim(); if (!text || S.busy) return;
     $('#rv').classList.remove('workspace-welcome');
     if (mobile()) { S.rv.chatOpen=true; $('#rv').classList.add('is-chat-open'); $('#asToggle').setAttribute('aria-expanded','true'); }
@@ -635,6 +658,7 @@
     thinking(true);
     setTimeout(function () {
       if (ask) return ask.resolve(text);
+      if (profileEdit(text)) return;
       var g = NS.parseGoal(text);
       if (g) return handleGoal(g, text);
       handleIntent(NS.parseIntent(text, { selected: S.rv.selected }), text);
@@ -647,10 +671,7 @@
       case 'undo': thinking(false); doUndo(); return;
       case 'redo': thinking(false); doRedo(); return;
       case 'preset':
-        if (site.meta.stylePreset === it.preset) return done('The site already uses ' + NS.PRESET_META[it.preset].name + '.');
-        apply({ type: 'setPreset', preset: it.preset }, 'Style ' + NS.PRESET_META[it.preset].name);
-        var p = NS.PRESET_DATA[it.preset];
-        return done('Switched to ' + NS.PRESET_META[it.preset].name + ': ' + p.heading.font + ' headings, ' + p.paragraph.font + ' text and its palette. Your content stayed the same.', true);
+        return done('Colors, fonts and the overall style come from ' + (site.brokerage ? site.brokerage.name : 'your brokerage') + ' and can’t be changed here. I can help with your text, sections and listings.');
       case 'listings':
         sec = targetListings();
         if (!sec && it.add) { var ops = [{ type: 'addSection', page: 'home', role: it.add }]; if (apply(ops, 'Add recent sales')) { setPage('home'); select(ops[0].created); return done('Added Recent Sales to your home page. It shows sample sold properties until IDX is connected.', true); } return thinking(false); }
@@ -1031,9 +1052,9 @@
       '<div class="setup__main" id="setupMain"><h1 style="font-size:22px;margin-bottom:18px">Website setup</h1>' +
       '<section id="sg"><h2>General</h2><label class="fld"><span>Site name</span><input type="text" data-set="siteName" maxlength="60" value="' + esc(st.siteName) + '"></label>' +
       '<label class="fld"><span>Site address</span><input type="text" data-set="subdomain" maxlength="40" value="' + esc(st.subdomain) + '"><small>The final domain is assigned when you publish. You can connect your own domain later.</small></label></section>' +
-      '<section id="sa"><h2>Agent info</h2><dl class="ro"><dt>Name</dt><dd>' + esc(p.name) + '</dd><dt>Phone</dt><dd>' + esc(p.phone) + '</dd><dt>Email</dt><dd>' + esc(p.email) + '</dd><dt>Office</dt><dd>' + esc(p.office) + '</dd></dl><div class="note">From your cPanel profile (sample profile in this prototype). Edit it in cPanel or per site from the Agent profile section.</div></section>' +
+      '<section id="sa"><h2>Agent info</h2><dl class="ro"><dt>Name</dt><dd>' + esc(p.name) + '</dd><dt>Phone</dt><dd>' + esc(p.phone) + '</dd><dt>Email</dt><dd>' + esc(p.email) + '</dd><dt>Office</dt><dd>' + esc(p.office) + '</dd></dl><div class="note">' + (p.source === 'directory' ? 'From the brokerage directory' : 'Entered during setup') + ' (demo data in this prototype). Ask the assistant to update your phone or email.</div></section>' +
       '<section id="ss"><h2>SEO</h2><label class="fld"><span>Home page title</span><input type="text" data-set="seoTitle" maxlength="60" value="' + esc(st.seoTitle) + '"><small>Up to 60 characters.</small></label><label class="fld"><span>Description</span><textarea data-set="seoDescription" maxlength="160">' + esc(st.seoDescription) + '</textarea><small>Up to 160 characters.</small></label></section>' +
-      '<section id="si"><h2>Integrations</h2><dl class="ro"><dt>Google Maps</dt><dd>Not configured in cPanel</dd><dt>reCAPTCHA</dt><dd>Not configured in cPanel</dd><dt>IDX search</dt><dd>Main filter from cPanel</dd></dl><label class="fld"><span>Google Tag Manager ID</span><input type="text" data-set="gtmId" maxlength="20" placeholder="GTM-XXXXXXX" value="' + esc(st.gtmId) + '"></label></section></div></main>';
+      '<section id="si"><h2>Integrations</h2><dl class="ro"><dt>Google Maps</dt><dd>Not connected in this prototype</dd><dt>reCAPTCHA</dt><dd>Not connected in this prototype</dd><dt>Listings</dt><dd>' + esc(store.site.listingSource ? store.site.listingSource.label + ' (demo MLS data)' : 'Not selected') + '</dd></dl><label class="fld"><span>Google Tag Manager ID</span><input type="text" data-set="gtmId" maxlength="20" placeholder="GTM-XXXXXXX" value="' + esc(st.gtmId) + '"></label></section></div></main>';
     var main = $('#setupMain');
     main.addEventListener('change', function (e) { var k = e.target.getAttribute('data-set'); if (!k) return; var o = {}; o[k] = e.target.value; apply({ type: 'setSettings', values: o }, 'Setup: ' + k); });
     document.querySelector('.setup__nav').addEventListener('click', function (e) {
@@ -1104,125 +1125,319 @@
   }
 
 
-  /* ── Conversational website setup (prototype flow; directory/MLS remain simulated) ── */
-  var setupSteps = [['brokerage','Brokerage'],['agent','Agent profile'],['market','Market'],['listings','Listings'],['complete','Website']];
-  var baseThinking = thinking;
-  thinking = function(on) {
-    baseThinking(on);
-    var status = $('#aiThinking .ai-thinking__text');
-    if (on && status) status.textContent = S.aiStatus || 'Thinking';
-  };
-  function setSetupStatus(label) {
+  /* ── Brokerage AI website assistant (directory and MLS adapters return demo data) ── */
+  var SETUP_STEPS = [['agent', 'Agent profile'], ['photo', 'Photo'], ['listings', 'Listings'], ['confirm', 'Review & create']];
+  var LISTING_OPTS = [['Brokerage listings', 'Brokerage listings'], ['My listings', 'My listings'], ['Custom filter', 'Custom filter']];
+  function setStatus(label) {
     S.aiStatus = label;
-    var status = $('#aiThinking .ai-thinking__text');
-    if (status) status.textContent = label;
+    var st = $('#aiThinking .ai-thinking__text'); if (st) st.textContent = label;
   }
-  function setupQuestion(step, message, options) {
-    S.setupFlow.step = step;
-    S.setupFlow.options = options || [];
-    addMsg({r:'a',t:message});
-    renderCtx();
+  function F() { return S.setupFlow; }
+  function setupPending() { return !!(S.setupFlow && S.setupFlow.step !== 'complete'); }
+  function fieldLabel(k) { return ({ email: 'email address', phone: 'phone number', name: 'full name' })[k] || k; }
+  function setupAsk(step, msg, options, placeholder) {
+    var f = F(), m = typeof msg === 'string' ? { r: 'a', t: msg } : Object.assign({ r: 'a' }, msg);
+    f.step = step; f.options = options || []; f.placeholder = placeholder || 'Type your answer…';
+    f.lastAsk = { t: m.t, steps: m.steps || null, img: m.img || null };
+    addMsg(m); renderCtx();
+    var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder;
   }
-  function startGuidedSetup(mode) {
-    /* One genuinely missing detail only. The rest comes from the existing demo profile
-       and sensible defaults; no five-question wizard is shown. */
-    S.answers = {
-      fullName: NS.AGENT.name,
-      mainMarket: NS.AGENT.city,
-      focus: ['luxury', 'waterfront'],
-      clients: ['buyers', 'sellers'],
-      goal: 'buyer-leads',
-      tone: 'professional',
-      style: 'bahia',
-      why: ''
-    };
-    S.pick = {};
-    S.setupFlow = {
-      mode: mode, step: 'brokerage', options: [], completed: {
-        agent: true, market: true, listings: true
-      }, brokerage: '', agent: NS.AGENT.name, listingsSource: 'Brokerage listings (sample)'
-    };
-    S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
-    S.rv = {page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,refining:null,prop:0,gen:false};
-    store.load(NS.compose(S.answers));
+  function say(t, extra) { addMsg(Object.assign({ r: 'a', t: t }, extra || {})); }
+
+  function startAssistant() {
+    var b = NS.BROKERAGE;
+    S.answers = { fullName: 'New agent', mainMarket: b.markets[0], focus: ['luxury', 'waterfront'], clients: ['buyers', 'sellers'], goal: 'buyer-leads', tone: 'professional', style: b.preset, why: '' };
+    S.pick = {}; S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
+    S.setupFlow = { v: 1, mode: 'launch', step: 'name', options: [], done: { agent: false, photo: false, listings: false, confirm: false }, agent: null, query: '', candidates: [], missing: [], listing: null, editing: false, generated: false };
+    S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: false, refining: null, prop: 0, gen: false };
+    store.load(NS.compose(S.answers, { brokerage: b, profile: { name: '', firstName: '', lastName: '', email: '', phone: '', office: b.office } }));
     go('review');
     $('#rv').classList.add('workspace-welcome');
-    addMsg({r:'a',t:'I’ll use the professional profile and market already present in this demo, and keep the existing website structure. I only need one detail to start: which brokerage is this site for?'});
-    setupQuestion('brokerage','What is the name of your brokerage?',[]);
-    $('#rvInput').placeholder='Enter your brokerage name…';
-    $('#rvInput').focus({preventScroll:true});
+    say('Hi, I’m the ' + b.name + ' website assistant. I’ll set up your agent website with the brokerage’s branding, templates and listings, and you’ll review it before anything goes live. If your details are already in the brokerage directory, this takes about five minutes.', { note: 'In this prototype the brokerage directory and MLS return demo data.' });
+    setupAsk('name', 'What’s your full name, as it appears in the brokerage directory?', [], 'Your first and last name…');
+    $('#rvInput').focus({ preventScroll: true });
   }
-  function finishSetup() {
-    var a=S.answers;
-    a.goal=NS.defaultGoal(a.clients);
-    a.tone=a.tone||NS.defaultTone(a.focus);
-    a.style=NS.recommendLooks(a.tone,a.focus)[0]||'bahia';
-    S.setupFlow.step='generating'; S.setupFlow.options=[];
-    thinking(true); setSetupStatus('Preparing your website…');
-    addMsg({r:'a',t:'Thanks. I have the setup details. I’m now assembling your website and applying the selected brand direction.'});
-    var stages=[
-      ['Checking your setup…',350],
-      ['Preparing your pages…',700],
-      ['Applying the website template…',700],
-      ['Organizing your listings area…',650],
-      ['Finishing the preview…',550]
-    ];
-    var i=0;
-    function next(){
-      if(i<stages.length){setSetupStatus(stages[i][0]);var delay=stages[i][1];i++;setTimeout(next,NS.reducedMotion?90:delay);return;}
-      store.load(NS.compose(a));
-      S.setupFlow.completed.website=true;
-      S.setupFlow.step='complete'; S.setupFlow.options=[['Review home page','Show me the home page'],['View listings','Show me the listings'],['Review pages','What pages are included?']];
-      S.rv.page='home'; S.rv.selected=null; S.rv.pop=null;
-      renderPreview(); renderTabs(); thinking(false);
-      addMsg({r:'a',t:'Your first website draft is ready. I used your setup answers to choose a template and prepare the page structure. The directory and MLS connections are simulated in this prototype; no live brokerage or listing data has been retrieved.'});
-      renderCtx();
-      $('#rvInput').placeholder='Ask about your website setup…';
-    }
-    next();
+
+  function advance() {
+    var f = F();
+    if (!f.done.agent) return nextMissing();
+    if (!f.done.photo) return askPhoto();
+    if (!f.done.listings) return askListings();
+    askSummary();
   }
-  function handleSetupAnswer(raw) {
-    var text = (raw || '').trim();
-    if (!text || S.busy) return;
-    $('#rv').classList.remove('workspace-welcome');
-    $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
-    addMsg({r:'u',t:text});
-    var f = S.setupFlow;
-    if (f.step !== 'brokerage') {
+
+  function lookup() {
+    var f = F(), b = NS.BROKERAGE;
+    thinking(true); setStatus('Searching the ' + b.name + ' directory…');
+    NS.Directory.search(f.query).then(function (res) {
       thinking(false);
-      addMsg({r:'a',t:'Your website draft is ready to review. You can ask me to show a page or explain how the setup is organized.'});
-      return;
-    }
-    if (text.length < 2) {
-      addMsg({r:'a',t:'Please enter the brokerage name so I can label this website setup.'});
-      return;
-    }
-    thinking(true);
-    setSetupStatus('Checking the setup…');
-    setTimeout(function () {
-      f.brokerage = text;
-      f.completed.brokerage = true;
-      addMsg({r:'a',t:'Thanks. I’ve added '+text+' as the brokerage name. I’m using the existing demo profile and default website settings rather than asking you to repeat details that are already available.'});
-      finishSetup();
-    }, NS.reducedMotion ? 80 : 450);
+      f.candidates = res.matches;
+      if (res.status === 'found') return showMatch(res.matches[0]);
+      if (res.status === 'multiple') return setupAsk('pick', 'I found ' + res.matches.length + ' agents matching “' + f.query + '”. Which one is you?', res.matches.map(function (r) { return [r.name + ' · ' + r.email, r.email]; }).concat([['None of these', 'None of these']]));
+      setupAsk('not-found', 'I couldn’t find “' + f.query + '” in the ' + b.name + ' directory, so I won’t use anyone else’s details. Check the spelling, or continue and I’ll ask for the basics.', [['Search again', 'Search again'], ['Continue with my details', 'Continue with my details']]);
+    }).catch(function (err) {
+      thinking(false);
+      setupAsk('lookup-error', 'I couldn’t reach the brokerage directory, so nothing was retrieved. ' + err.message, [['Try again', 'Try again'], ['Continue with my details', 'Continue with my details']]);
+    });
   }
-  var previousSendChat=sendChat;
-  sendChat=function(text){
-    if(S.setupFlow){handleSetupAnswer(text);return;}
-    previousSendChat(text);
-  };
+  function showMatch(r) {
+    F().match = r;
+    setupAsk('confirm-match', { t: 'I found this record in the ' + NS.BROKERAGE.name + ' directory. Is this you?', img: r.photoUrl || null, steps: [
+      r.name,
+      'Email: ' + (r.email || 'missing'),
+      'Phone: ' + (r.phone || 'missing'),
+      'MLS agent ID: ' + (r.mlsId || 'missing'),
+      'Headshot: ' + (r.photoUrl ? 'on file' : 'none on file')
+    ] }, [['Yes, that’s me', 'Yes, that is me'], ['No, that’s not me', 'No, that is not me']]);
+  }
+  function adopt(r) {
+    var f = F();
+    f.agent = { name: r.name, email: r.email || '', phone: r.phone || '', mlsId: r.mlsId || '', city: r.city || '', existingPhoto: r.photoUrl || null, photoUrl: null, photoSource: null, fromDirectory: true, recordId: r.id };
+    f.missing = NS.REQUIRED_PROFILE.map(function (x) { return x[0]; }).filter(function (k) { return !NS.validField(k, f.agent[k]); });
+    if (f.missing.length) say('Thanks, ' + r.name.split(' ')[0] + '. Your record is missing your ' + f.missing.map(fieldLabel).join(' and ') + ', so I’ll ask only for that.');
+    else say('Thanks, ' + r.name.split(' ')[0] + '. Your directory profile has everything the website needs.');
+    advance();
+  }
+  function manual() {
+    var f = F();
+    f.agent = { name: NS.validField('name', f.query) ? f.query : '', email: '', phone: '', mlsId: '', city: '', existingPhoto: null, photoUrl: null, photoSource: null, fromDirectory: false, recordId: null };
+    f.missing = (f.agent.name ? [] : ['name']).concat(['email', 'phone']);
+    say('OK. I’ll build your profile from what you tell me. I only need your ' + f.missing.map(fieldLabel).join(', ').replace(/, ([^,]*)$/, ' and $1') + '.');
+    advance();
+  }
+  function nextMissing() {
+    var f = F();
+    if (!f.missing.length) { f.done.agent = true; if (f.editing) { f.editing = false; return askSummary(); } return advance(); }
+    var k = f.missing[0];
+    setupAsk('field:' + k, 'What’s your ' + fieldLabel(k) + '?', [], k === 'email' ? 'name@example.com' : k === 'phone' ? '+1 (305) 555-0100' : 'First and last name');
+  }
+
+  function askPhoto() {
+    var a = F().agent;
+    if (a.existingPhoto) setupAsk('photo', { t: 'Your directory record has this headshot. Do you want to use it on your website, or upload a new one?', img: a.existingPhoto }, [['Use this photo', 'Use this photo'], ['Upload a new photo', 'Upload a new photo']]);
+    else setupAsk('photo', 'There’s no headshot on file. You can upload one now, or skip it and add it later.', [['Upload a photo', 'Upload a photo'], ['Skip for now', 'Skip for now']]);
+  }
+  function photoDone() { var f = F(); f.done.photo = true; if (f.editing) { f.editing = false; return askSummary(); } advance(); }
+  function pickPhoto() {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.hidden = true;
+    document.body.appendChild(inp);
+    inp.addEventListener('change', function () {
+      var file = inp.files && inp.files[0]; inp.remove();
+      if (!file) return;
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return say('That file isn’t a JPG, PNG or WebP image. Please choose another one.');
+      if (file.size > 5 * 1024 * 1024) return say('That image is larger than 5 MB. Please choose a smaller one.');
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var side = 480, k = Math.min(1, side / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        URL.revokeObjectURL(url);
+        var data = cv.toDataURL('image/jpeg', 0.85), a = F().agent;
+        a.photoUrl = data; a.photoSource = 'upload';
+        addMsg({ r: 'u', t: 'New photo: ' + file.name, img: data });
+        say('Got it. I’ll use your new photo. It’s stored only in this browser in this prototype.');
+        photoDone();
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); say('I couldn’t read that image. Please try another file.'); };
+      img.src = url;
+    });
+    inp.click();
+  }
+
+  function askListings() {
+    setupAsk('listings', { t: 'Which listings should your website show?', steps: [
+      'Brokerage listings: all active ' + NS.BROKERAGE.name + ' inventory',
+      'My listings: properties where you’re the listing agent',
+      'Custom filter: a market plus an agent or office MLS ID'
+    ] }, LISTING_OPTS);
+  }
+  function askMarket(prefix) {
+    var m = NS.BROKERAGE.markets;
+    setupAsk('market', (prefix || '') + 'Which market should the filter cover? This brokerage covers ' + m.join(' and ') + '.', m.map(function (x) { return [x, x]; }), 'e.g. Miami');
+  }
+  function askMls(prefix) {
+    var a = F().agent, b = NS.BROKERAGE, opts = [];
+    if (a.mlsId) opts.push(['My ID ' + a.mlsId, a.mlsId]);
+    opts.push(['Office ID ' + b.officeMlsId, b.officeMlsId]);
+    opts.push(['Choose another source', 'Choose another source']);
+    setupAsk('mls', (prefix || '') + 'Which MLS ID should the filter use? It can be your agent ID or the office ID.', opts, 'MLS ID');
+  }
+  function resolveListings(req) {
+    var f = F();
+    thinking(true); setStatus('Checking listings in the MLS…');
+    NS.Listings.resolve(req).then(function (r) {
+      thinking(false);
+      if (r.status === 'ok') {
+        f.listing = { type: req.type, market: req.market || null, mlsId: req.mlsId || null, label: r.label, detail: r.detail, homes: r.homes };
+        f.done.listings = true; f.editing = false;
+        say('Found ' + r.homes.length + ' active ' + (r.homes.length === 1 ? 'listing' : 'listings') + ' for ' + r.label + ' (' + r.detail + ').');
+        return advance();
+      }
+      if (r.reason === 'market') return askMarket('I couldn’t find “' + req.market + '” among this brokerage’s markets. ');
+      if (r.reason === 'mls-id') { f.listing = { type: 'custom', market: req.market }; return askMls('MLS ID “' + req.mlsId + '” didn’t match any agent or office in the MLS. '); }
+      if (r.reason === 'no-id') return setupAsk('own-mls', 'MLS ID “' + req.mlsId + '” didn’t match any agent in the MLS. Check it, or choose another listing source.', [['Choose another source', 'Choose another source']], 'Your MLS agent ID');
+      if (r.reason === 'no-listings') return setupAsk('listings', 'There are no active listings under MLS ID ' + req.mlsId + ' right now. Choose another source so your site isn’t empty.', LISTING_OPTS.filter(function (o) { return o[0] !== 'My listings'; }));
+      setupAsk('mls', 'There are no listings in ' + r.market + ' for MLS ID ' + req.mlsId + '. Try another ID, another market or another source.', [['Change market', 'Change market'], ['Choose another source', 'Choose another source']], 'MLS ID');
+      f.listing = { type: 'custom', market: req.market };
+    }).catch(function (err) {
+      thinking(false);
+      f.retry = req;
+      setupAsk('listings-error', 'I couldn’t reach the MLS, so no listings were loaded. ' + err.message, [['Try again', 'Try again'], ['Choose another source', 'Choose another source']]);
+    });
+  }
+
+  function summarySteps() {
+    var f = F(), a = f.agent, b = NS.BROKERAGE;
+    return [
+      'Brokerage: ' + b.name + ' (branding and templates are inherited)',
+      'Agent: ' + a.name + ' · ' + a.email + ' · ' + a.phone + (a.fromDirectory ? ' (from the directory)' : ' (entered by you)'),
+      'Photo: ' + (a.photoUrl ? (a.photoSource === 'upload' ? 'new upload' : 'directory headshot') : 'none for now'),
+      'Listings: ' + f.listing.label + ', ' + f.listing.homes.length + ' properties (' + f.listing.detail + ')',
+      'Pages: Home, About, Contact, Search, Exclusive Listings, Sold Properties'
+    ];
+  }
+  function askSummary() {
+    setupAsk('summary', { t: 'Here’s what I’ll use to create your website:', steps: summarySteps() }, [['Create my website', 'Create my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
+  }
+
+  function siteContext() {
+    var f = F(), a = f.agent, b = NS.BROKERAGE, parts = a.name.trim().split(/\s+/);
+    return {
+      brokerage: { id: b.id, name: b.name, office: b.office, officeMlsId: b.officeMlsId, isDemo: b.isDemo },
+      profile: { name: a.name, firstName: parts[0], lastName: parts.slice(1).join(' '), email: a.email, phone: a.phone, office: b.office, city: a.city || b.markets[0], state: 'FL', zip: '', photoUrl: a.photoUrl || null, mlsId: a.mlsId || null, source: a.fromDirectory ? 'directory' : 'agent', isSample: true },
+      listingSource: { type: f.listing.type, label: f.listing.label, detail: f.listing.detail, homes: f.listing.homes.slice() }
+    };
+  }
+  function generate() {
+    var f = F(), b = NS.BROKERAGE, ctx = siteContext(), site = null, answers = S.answers;
+    var ops = [
+      ['Applying ' + b.name + ' branding', function () { answers.style = b.preset; answers.fullName = ctx.profile.name; answers.mainMarket = f.listing.market || ctx.profile.city; }],
+      ['Building your pages', function () { if (/(^|[?&])fail=[^&]*\bgenerate\b/.test(location.search)) throw new Error('The page builder returned an error.'); site = NS.compose(answers, ctx); }],
+      ['Adding your profile and photo', function () { if (!site.profile.name || !site.profile.email) throw new Error('The profile is incomplete.'); }],
+      ['Connecting ' + f.listing.label, function () { if (!site.listingSource || !site.listingSource.homes.length) throw new Error('No listings were attached.'); }],
+      ['Preparing the preview', function () { site.settings.siteName = ctx.profile.name; store.load(site); }]
+    ];
+    var doneOps = [], i = 0;
+    f.step = 'generating'; f.options = []; thinking(true);
+    function step() {
+      if (i === ops.length) {
+        thinking(false);
+        f.generated = true; f.done.confirm = true; f.step = 'complete'; f.options = [];
+        S.rv.page = 'home'; S.rv.selected = null; S.rv.pop = null;
+        addMsg({ r: 'a', t: 'Your website draft is ready.', steps: doneOps.map(function (x) { return x + ' ✓'; }) });
+        say('You can ask me to change text, sections or how listings are displayed. Colors, fonts and the logo come from ' + b.name + ' and stay locked. Nothing is published.');
+        renderBar(); renderTabs(); renderPreview(); renderCtx();
+        return;
+      }
+      setStatus(ops[i][0] + '…');
+      try { ops[i][1](); } catch (err) {
+        thinking(false);
+        return setupAsk('generate-error', 'Something went wrong while “' + ops[i][0].toLowerCase() + '”: ' + err.message + ' Your answers are saved.', [['Try again', 'Create my website'], ['Review my answers', 'Review my answers']]);
+      }
+      doneOps.push(ops[i][0]); i++;
+      requestAnimationFrame(function () { requestAnimationFrame(step); });
+    }
+    step();
+  }
+
+  function setupInput(raw) {
+    var text = (raw || '').trim(), f = F();
+    if (!text || S.busy || f.step === 'generating') return;
+    $('#rv').classList.remove('workspace-welcome');
+    if (mobile()) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); }
+    $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
+    addMsg({ r: 'u', t: text });
+    var low = text.toLowerCase();
+    if (/^continue with my details$/.test(low)) return manual();
+    if (/^choose another source$/.test(low)) { f.listing = null; return askListings(); }
+    if (/^change market$/.test(low)) return askMarket();
+    switch (f.step) {
+      case 'name':
+        if (!NS.validField('name', text)) return say('Please enter your first and last name.');
+        f.query = text; return lookup();
+      case 'not-found':
+      case 'lookup-error':
+        if (/^try again$/.test(low)) return lookup();
+        if (/^search again$/.test(low)) return setupAsk('name', 'Type your full name again, exactly as it appears in the directory.', [], 'Your first and last name…');
+        if (NS.validField('name', text)) { f.query = text; return lookup(); }
+        return say('Choose one of the options, or type your full name to search again.');
+      case 'pick':
+        if (/^none of these$/.test(low)) return setupAsk('not-found', 'OK, none of those records is you. You can search again or continue with your details.', [['Search again', 'Search again'], ['Continue with my details', 'Continue with my details']]);
+        var r = f.candidates.filter(function (c) { return low.indexOf(c.email.toLowerCase()) >= 0 || low === c.name.toLowerCase(); })[0];
+        return r ? showMatch(r) : say('Please choose one of the records listed, or “None of these”.');
+      case 'confirm-match':
+        if (/^(yes|yep|correct|that is me|it'?s me)/.test(low)) return adopt(f.match);
+        return setupAsk('not-found', 'Thanks for checking. I won’t use that record. You can search again or continue with your details.', [['Search again', 'Search again'], ['Continue with my details', 'Continue with my details']]);
+      case 'photo':
+        if (/use this photo/.test(low) && f.agent.existingPhoto) { f.agent.photoUrl = f.agent.existingPhoto; f.agent.photoSource = 'directory'; say('I’ll use your directory headshot.'); return photoDone(); }
+        if (/upload/.test(low)) return pickPhoto();
+        if (/skip/.test(low)) { f.agent.photoUrl = null; f.agent.photoSource = null; say('No problem. The site will show your initials until you add a photo.'); return photoDone(); }
+        return say('Choose one of the options to continue.');
+      case 'listings':
+        if (/brokerage|office/.test(low)) return resolveListings({ type: 'brokerage' });
+        if (/my listings|own|mine/.test(low)) return f.agent.mlsId ? resolveListings({ type: 'own', mlsId: f.agent.mlsId }) : setupAsk('own-mls', 'Your profile has no MLS agent ID. What is it?', [['Choose another source', 'Choose another source']], 'Your MLS agent ID');
+        if (/custom|filter/.test(low)) return askMarket();
+        return say('Choose brokerage listings, your listings or a custom filter.');
+      case 'own-mls':
+        f.agent.mlsId = text.trim(); return resolveListings({ type: 'own', mlsId: f.agent.mlsId });
+      case 'market':
+        var mk = NS.BROKERAGE.markets.filter(function (x) { return x.toLowerCase() === low; })[0];
+        if (!mk) return askMarket('I couldn’t find “' + text + '” among this brokerage’s markets. ');
+        f.listing = { type: 'custom', market: mk }; return askMls();
+      case 'mls':
+        return resolveListings({ type: 'custom', market: f.listing && f.listing.market, mlsId: text.trim() });
+      case 'listings-error':
+        if (/^try again$/.test(low) && f.retry) return resolveListings(f.retry);
+        return say('Choose “Try again” or another listing source.');
+      case 'summary':
+      case 'generate-error':
+        if (/^create my website$/.test(low)) return generate();
+        if (/review my answers/.test(low)) return askSummary();
+        if (/change my details|details|profile/.test(low)) return setupAsk('edit-which', 'What would you like to change?', [['Name', 'Name'], ['Email', 'Email'], ['Phone', 'Phone']]);
+        if (/photo/.test(low)) { f.editing = true; f.done.photo = false; return askPhoto(); }
+        if (/listing/.test(low)) { f.editing = true; f.done.listings = false; return askListings(); }
+        return say('Choose “Create my website” or tell me what to change.');
+      case 'edit-which':
+        var k = /mail/.test(low) ? 'email' : /phone/.test(low) ? 'phone' : /name/.test(low) ? 'name' : null;
+        if (!k) return say('Choose name, email or phone.');
+        f.editing = true; f.done.agent = false; f.missing = [k]; return nextMissing();
+      default:
+        if (f.step.indexOf('field:') === 0) {
+          var key = f.step.slice(6);
+          if (!NS.validField(key, text)) return say('That doesn’t look like a valid ' + fieldLabel(key) + '. Please try again.');
+          f.agent[key] = text.trim(); f.missing.shift(); return nextMissing();
+        }
+    }
+  }
+
+  function renderSetupCtx(c) {
+    var f = F(), cur = SETUP_STEPS.filter(function (x) { return !f.done[x[0]]; })[0], n = SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length;
+    var progress = '<div class="setup-progress" role="group" aria-label="Setup progress"><div class="setup-progress__top"><strong>Website setup</strong><span>' + n + ' of ' + SETUP_STEPS.length + ' completed</span></div><div class="setup-progress__track">' +
+      SETUP_STEPS.map(function (x) { return '<i class="' + (f.done[x[0]] ? 'is-done' : cur && x[0] === cur[0] ? 'is-current' : '') + '"></i>'; }).join('') +
+      '</div><div class="setup-progress__step">' + (f.step === 'generating' ? 'Creating your website' : cur ? cur[1] : 'Ready') + '</div></div>';
+    var opts = (S.busy || !f.options.length) ? '' : '<div class="sugs" aria-label="Suggested replies">' + f.options.map(function (o) { return '<button type="button" class="sug" data-prompt="' + esc(o[1]) + '">' + esc(o[0]) + '</button>'; }).join('') + '</div>';
+    c.innerHTML = progress + opts;
+    c.onclick = function (e) { var b = e.target.closest('[data-prompt]'); if (b) sendChat(b.dataset.prompt); };
+    var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';
+  }
+  function pendingPreview() {
+    return '<div class="pv-pending"><span class="pv-pending__mark" aria-hidden="true">' + I('sparkles') + '</span><strong>Your website preview</strong><p>It appears here after you confirm your profile and listings. Branding and templates come from ' + esc(NS.BROKERAGE.name) + '.</p></div>';
+  }
+  function profileEdit(text) {
+    var m = text.match(/^(?:please\s+)?(?:change|update|set)\s+my\s+(phone(?:\s+number)?|email(?:\s+address)?)\s+(?:to\s+)?(.+)$/i);
+    if (!m) return false;
+    var k = /phone/i.test(m[1]) ? 'phone' : 'email', v = m[2].trim().replace(/[.]$/, '');
+    if (!NS.validField(k, v)) { done('That doesn’t look like a valid ' + fieldLabel(k) + '. Nothing was changed.'); return true; }
+    var o = {}; o[k] = v;
+    if (apply({ type: 'setProfile', values: o }, 'Update ' + fieldLabel(k))) done('Updated your ' + fieldLabel(k) + ' to ' + v + ' across the site.', true);
+    else thinking(false);
+    return true;
+  }
+
   /* This phase is a setup workspace, not a visual editor. Keep the site preview read-only. */
   onSiteClick=function(){};
   placeOverlay=function(){var ov=$('#ov');if(ov)ov.innerHTML='';var dock=$('#editDock');if(dock){dock.hidden=true;dock.innerHTML='';}};
-  renderCtx=function(){
-    var c=$('#ctx');if(!c)return;
-    if(!S.setupFlow){return;}
-    var f=S.setupFlow, activeStep=f.step==='listingFilters'?'listings':f.step, idx=setupSteps.findIndex(function(x){return x[0]===activeStep;});
-    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of '+(setupSteps.length-1)+' completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,setupSteps.length-1).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===activeStep?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
-    var opts=(S.busy||!f.options.length)?'':'<div class="sugs" aria-label="Suggested replies">'+f.options.map(function(o){return '<button type="button" class="sug" data-prompt="'+esc(o[1])+'">'+esc(o[0])+'</button>';}).join('')+'</div>';
-    c.innerHTML=progress+opts;
-    c.onclick=function(e){var b=e.target.closest('[data-prompt]');if(b)sendChat(b.dataset.prompt);};
-  };
   renderPicker=function(){
     var picker=$('#pagePicker');if(!picker)return;
     picker.innerHTML='<div class="page-picker__head"><strong>Your pages</strong><button type="button" class="nav-close" data-picker-close aria-label="Close">'+MI('close')+'</button></div><div class="page-picker__list">'+pageList().map(function(p){var active=p[0]===S.rv.page;return '<button type="button" class="page-picker__item" data-page="'+esc(p[0])+'" aria-current="'+(active?'page':'false')+'"><span class="page-picker__item-icon" aria-hidden="true"></span><span class="page-picker__item-name">'+esc(p[1])+'</span><span class="page-picker__item-state">'+(active?MI('check'):'')+'</span></button>';}).join('')+'</div>';

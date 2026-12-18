@@ -61,7 +61,7 @@
       '<div class="s-wrap s-hero__in"><div class="s-hero__txt">' +
       editable('eyebrow', c.eyebrow, 'span', 's-label') + editable('headline', c.headline, 'h1', 's-h1') + editable('subheadline', c.subheadline, 'p', 's-lead') +
       (c.search ? qs('sale', 'Enter an address, city, zip code or MLS number', '+ Advanced search options') : '<div class="s-actions">' + btn(c.ctaLabel, 'primary', preset) + '</div>') +
-      '</div>' + (agent ? '<figure class="s-hero__fig"><img alt="" src="' + imgSrc(c.image) + '"><figcaption>' + agentChip(site) + '</figcaption></figure>' : '') + '</div></div>';
+      '</div>' + (agent ? '<figure class="s-hero__fig"><img alt="" src="' + (site.profile.photoUrl ? esc(site.profile.photoUrl) : imgSrc(c.image)) + '"><figcaption>' + agentChip(site) + '</figcaption></figure>' : '') + '</div></div>';
   };
   function propFacts(h) { return (h.beds ? h.beds + ' bd' : 'Studio') + ' \u00b7 ' + h.baths + ' ba \u00b7 ' + h.sqft.toLocaleString('en-US') + ' sqft'; }
   function featuredHero(c, site, preset, align) {
@@ -72,9 +72,14 @@
       '<div class="s-feat"><strong>' + NS.money(h.price) + '</strong><span>' + propFacts(h) + '</span><span class="s-sample s-sample--inline">Sample</span></div>' +
       '<div class="s-actions">' + btn(c.featuredCta || 'Schedule a showing', 'primary', preset) + '</div></div></div></div>';
   }
+  function initials(p) { return (p.firstName || p.name || '?').charAt(0) + (p.lastName || '').charAt(0); }
+  function portrait(p, cls) {
+    return '<div class="s-portrait' + (cls ? ' ' + cls : '') + (p.photoUrl ? ' s-portrait--photo' : '') + '" aria-hidden="true">' + (p.photoUrl ? '<img alt="" src="' + esc(p.photoUrl) + '">' : '<span>' + esc(initials(p)) + '</span>') + '</div>';
+  }
+  function brandLine(site) { return site.brokerage ? site.brokerage.name : 'Real Estate'; }
   function agentChip(site) {
     var p = site.profile;
-    return '<span class="s-avatar" aria-hidden="true">' + esc(p.firstName[0] + p.lastName[0]) + '</span><span><strong>' + esc(p.name) + '</strong><small>' + esc(p.phone) + '</small></span>';
+    return '<span class="s-avatar" aria-hidden="true">' + (p.photoUrl ? '<img alt="" src="' + esc(p.photoUrl) + '">' : esc(initials(p))) + '</span><span><strong>' + esc(p.name) + '</strong><small>' + esc(p.phone) + '</small></span>';
   }
   function qs(mode, ph, adv) {
     return '<div class="s-qs"><div class="s-qs__modes"><span class="' + (mode === 'sale' ? 'on' : '') + '">For Sale</span><span class="' + (mode === 'rent' ? 'on' : '') + '">For Rent</span></div>' +
@@ -86,13 +91,14 @@
     return '<div class="s-wrap s-center">' + editable('title', c.title, 'h2', 's-h2') + editable('subtitle', c.subtitle, 'p', 's-lead') + qs(c.defaultMode, c.placeholder, c.advancedLabel) + '</div>';
   };
   R.listings = function (s, site, preset) {
-    var c = s.content, st = s.styles, sold = c.source === 'sold', n = c.pageSize, cards = '', pool = NS.homesFor(sold ? null : c.filter);
+    var c = s.content, st = s.styles, sold = c.source === 'sold', src = !sold && site.listingSource && site.listingSource.homes && site.listingSource.homes.length ? site.listingSource : null;
+    var pool = src ? src.homes : NS.homesFor(sold ? null : c.filter), n = src ? Math.min(c.pageSize, pool.length) : c.pageSize, cards = '';
     for (var i = 0; i < n; i++) { var hi = pool[i % pool.length]; cards += card(NS.HOMES[hi], hi, sold, preset); }
     return '<div class="s-wrap"><div class="s-head">' + editable('title', c.title, 'h2', 's-h2') +
-      (c.showCount ? '<span class="s-count">' + n + ' of ' + (n * 3) + ' sample properties</span>' : '') + '</div>' +
+      (c.showCount ? '<span class="s-count">' + (src ? n + ' of ' + pool.length + ' demo properties' : n + ' sample properties') + '</span>' : '') + '</div>' +
       '<div class="s-grid s-grid--' + c.layout + '" style="--cols:' + st.columns.desktop + ';--gap:' + st.gap + 'px">' + cards + '</div>' +
       (c.viewAll ? '<div class="s-actions s-actions--c">' + btn(c.viewAll.label, 'secondary', preset) + '</div>' : '') +
-      '<p class="s-note">Sample properties for preview. Your MLS listings replace them when the site is connected to IDX.</p></div>';
+      '<p class="s-note">' + (src ? esc(src.label) + ' · ' + esc(src.detail) + '. Demo MLS data in this prototype.' : 'Sample properties for preview. No MLS feed is connected in this prototype.') + '</p></div>';
   };
   R.neighborhoods = function (s) {
     var c = s.content;
@@ -102,7 +108,7 @@
   };
   R['about-teaser'] = function (s, site, preset) {
     var c = s.content, p = site.profile;
-    return '<div class="s-wrap s-split"><div class="s-portrait" aria-hidden="true"><span>' + esc(p.firstName[0] + p.lastName[0]) + '</span></div><div>' +
+    return '<div class="s-wrap s-split">' + portrait(p) + '<div>' +
       editable('title', c.title, 'h2', 's-h2') + editable('body', c.body, 'p', 's-body') + '<div class="s-actions">' + btn(c.ctaLabel, 'secondary', preset) + '</div></div></div>';
   };
   R.about = function (s, site) {
@@ -110,7 +116,7 @@
     return '<div class="s-wrap s-split s-split--r"><div>' + editable('title', c.title, 'h2', 's-h2') +
       c.body.split('\n\n').map(function (para, i) { return '<p class="s-body" data-field="body"' + (i ? ' data-part="' + i + '"' : '') + '>' + esc(para) + '</p>'; }).join('') +
       '<ul class="s-facts"><li><span>Office</span>' + esc(p.office) + '</li><li><span>Phone</span>' + esc(p.phone) + '</li></ul></div>' +
-      '<div class="s-portrait s-portrait--lg" aria-hidden="true"><span>' + esc(p.firstName[0] + p.lastName[0]) + '</span></div></div>';
+      portrait(p, 's-portrait--lg') + '</div>';
   };
   R.stats = function (s) {
     var c = s.content;
@@ -143,7 +149,7 @@
   };
   R['contact-info'] = function (s, site) {
     var p = site.profile;
-    return '<div class="s-wrap s-ci"><div class="s-portrait" aria-hidden="true"><span>' + esc(p.firstName[0] + p.lastName[0]) + '</span></div><div><h3 class="s-h3">' + esc(p.name) + '</h3><p class="s-body">' + esc(p.office) + '</p><p class="s-body"><a>' + esc(p.phone) + '</a> \u00b7 <a>' + esc(p.email) + '</a></p></div></div>';
+    return '<div class="s-wrap s-ci">' + portrait(p) + '<div><h3 class="s-h3">' + esc(p.name) + '</h3><p class="s-body">' + esc(site.brokerage ? site.brokerage.name + ' · ' + p.office : p.office) + '</p><p class="s-body"><a>' + esc(p.phone) + '</a> \u00b7 <a>' + esc(p.email) + '</a></p></div></div>';
   };
   R.faqs = function (s) {
     var c = s.content;
@@ -196,17 +202,17 @@
     var p = site.profile;
     return '<header class="s-hdr" style="' + schemeVars(preset, 'lightest') + '" data-sid="__header" data-role="navigation" tabindex="-1">' +
       '<div class="s-top" style="' + schemeVars(preset, 'darkest') + '"><div class="s-wrap s-top__in"><span>' + esc(p.phone) + '</span><span>' + esc(p.email) + '</span><span class="s-top__login">Login</span></div></div>' +
-      '<div class="s-wrap s-nav"><span class="s-logo">' + esc(p.name) + '<small>Real Estate</small></span><nav class="s-nav__links" aria-label="Site preview navigation">' +
+      '<div class="s-wrap s-nav"><span class="s-logo">' + esc(p.name) + '<small>' + esc(brandLine(site)) + '</small></span><nav class="s-nav__links" aria-label="Site preview navigation">' +
       site.navigation.filter(function (n) { return n.visible; }).map(function (n) {
         return '<a data-nav="' + n.page + '" class="' + (n.page === page ? 'on' : '') + '">' + esc(n.label) + '</a>';
       }).join('') + '</nav><span class="s-burger" aria-hidden="true"><i></i><i></i><i></i></span></div></header>';
   }
   function footer(site, preset) {
     var p = site.profile;
-    return '<footer class="s-ftr" style="' + schemeVars(preset, 'darkest') + '"><div class="s-wrap s-ftr__cols"><div><span class="s-logo">' + esc(p.name) + '<small>Real Estate</small></span><p>' + esc(p.office) + '</p></div>' +
+    return '<footer class="s-ftr" style="' + schemeVars(preset, 'darkest') + '"><div class="s-wrap s-ftr__cols"><div><span class="s-logo">' + esc(p.name) + '<small>' + esc(brandLine(site)) + '</small></span><p>' + esc(p.office) + '</p></div>' +
       '<div><span class="s-label">Explore</span>' + site.navigation.filter(function (n) { return n.visible; }).slice(0, 4).map(function (n) { return '<p>' + esc(n.label) + '</p>'; }).join('') + '</div>' +
       '<div><span class="s-label">Contact</span><p>' + esc(p.phone) + '</p><p>' + esc(p.email) + '</p></div></div>' +
-      '<div class="s-wrap s-legal">\u00a9 2026 ' + esc(p.name) + '. Listing information is sample data for this preview and is not MLS data.</div></footer>';
+      '<div class="s-wrap s-legal">\u00a9 2026 ' + esc(p.name) + (site.brokerage ? ' · ' + esc(site.brokerage.name) : '') + '. Listing information is demo data for this preview and is not MLS data.</div></footer>';
   }
 
   NS.renderSite = function (site, pageKind, opts) {

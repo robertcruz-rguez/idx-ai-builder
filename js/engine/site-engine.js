@@ -165,11 +165,14 @@
   }
   NS.makeSection = makeSection;
 
-  NS.compose = function (answers) {
+  NS.compose = function (answers, ctx) {
+    ctx = ctx || {};
     var recipe = NS.RECIPES[answers.goal], omitted = [];
     var site = {
       meta: { recipe: answers.goal, recipeVersion: recipe.version, stylePreset: answers.style, tone: answers.tone, header: recipe.header, footer: recipe.footer, status: 'draft' },
-      profile: clone(NS.AGENT), answers: clone(answers),
+      profile: clone(ctx.profile || NS.AGENT), answers: clone(answers),
+      brokerage: ctx.brokerage ? clone(ctx.brokerage) : null,
+      listingSource: ctx.listingSource ? clone(ctx.listingSource) : null,
       navigation: [
         { id: 'nav-home', label: 'Home', page: 'home', visible: true },
         { id: 'nav-search', label: 'Search', page: 'search', visible: true },

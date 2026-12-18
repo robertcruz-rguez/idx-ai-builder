@@ -259,3 +259,6 @@
   .s-dev,.s-fp{grid-template-columns:1fr}
 }
 .site .s-note{color:color-mix(in srgb,currentColor 78%,transparent)}.site .s-card__pr small{color:#94672a}.site[data-preset=nocturno] .s-card__pr small{color:#e2b878}
+.s-portrait--photo{overflow:hidden;background:var(--c-light)}
+.s-portrait--photo img{width:100%;height:100%;object-fit:cover;display:block}
+.s-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}

@@ -33,7 +33,7 @@
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
         '<button type="button" class="btn bar-setup" data-bar="setup" aria-label="Website setup">' + I('settings') + '<span>Website setup</span></button>' +
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
-        '<button type="button" class="btn btn--primary" data-bar="create">Save draft</button>';
+        '<button type="button" class="btn" data-bar="domain">Domain · ' + (store.site.settings.customDomain ? 'DNS pending' : 'Not connected') + '</button>' + '<button type="button" class="btn" data-bar="create">Save draft</button><button type="button" class="btn btn--primary" data-bar="publish">Publish</button>';
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
     }
@@ -46,6 +46,8 @@
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
     else if (k === 'create') openConfirm();
+    else if (k === 'domain') { go('setup'); $('#sd').scrollIntoView(); }
+    else if (k === 'publish') extensionDialog('Publication preflight','<p>Website draft: ready for review.</p><p>Hosting: not connected.</p><p>SSL: not verified.</p><p>Publishing is unavailable until the hosting provider is connected.</p><button class="btn" data-ext-close>Back to editor</button>');
     else if (k === 'theme') openTheme();
     else if (k === 'preview') openPreview();
     else if (k === 'ai') { if (S.rv.collapsed) focusAI(); else { S.rv.collapsed = true; S.rv.chatOpen = false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } }
@@ -289,7 +291,7 @@
     return store.site.pages.map(function (p) { return [p.kind, p.title, p.system]; }).concat(S.rv.page === 'property' ? [['property', 'Property detail', true]] : []);
   }
   function renderReview() {
-    app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
+    app.innerHTML = '<main class="screen rv' + (setupPending() ? ' onboarding-focus' : '') + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
       '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
       '<div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
@@ -361,12 +363,13 @@
         var label=sec.id==='__header'?'Header':NS.roleLabel(sec.role), selected=sec.id===S.rv.selected;
         var node=$('#siteHost [data-sid="'+sec.id+'"]'), bg=node?node.querySelector('img'):null;
         var tools=NS.toolbarFor(sec), match=tools.match(/data-tool="([^"]+)"/), edit=match?match[1]:'';
-        var visual=bg&&bg.getAttribute('src')&&!selected, movable=i>1&&page&&!page.system, hideable=movable&&['page-header','contact-form'].indexOf(sec.role)<0;
+        var visual=false, movable=i>1&&page&&!page.system, hideable=movable&&['page-header','contact-form'].indexOf(sec.role)<0;
         var id=esc(sec.id), pos=page?page.sections.indexOf(sec):-1, canUp=pos>0&&!(page.kind==='home'&&(pos===1||/^(hero|hero-agent)$/.test(page.sections[pos-1].role))), canDown=pos>=0&&pos<page.sections.length-1;
         return '<div class="native-section'+(selected?' selected':'')+(visual?' visual':'')+'" data-card-id="'+id+'">'+(visual?'<div class="ln-sec-background"><img alt="" src="'+esc(bg.getAttribute('src'))+'"><div class="ln-sec-background-overlay"></div></div>':'')+'<div class="imgContainer"><div class="actions">'+'<button type="button" class="native-section-main label" data-nav-section="'+id+'" aria-pressed="'+selected+'">'+esc(label)+'</button><div class="buttons">'+(edit?'<button type="button" class="native-section-edit" data-nav-section="'+id+'" data-nav-edit="'+edit+'" aria-label="Edit '+esc(label)+'">'+MI('edit')+'</button>':'')+'<button type="button" data-nav-action="hide" data-nav-id="'+id+'" aria-label="Hide '+esc(label)+'" title="Hide" '+(hideable?'':'disabled')+'>'+I('hide')+'</button></div></div></div>'+(movable?'<div class="moveSection"><button type="button" data-nav-action="up" data-nav-id="'+id+'" aria-label="Move up" '+(!canUp?'disabled':'')+'>'+MI('expand_less')+'</button><button type="button" data-nav-action="down" data-nav-id="'+id+'" aria-label="Move down" '+(!canDown?'disabled':'')+'>'+MI('expand_more')+'</button></div>':'')+'</div>';
       }).join('')+'</div>';
     }
-    picker.innerHTML=html;
+    picker.innerHTML='<div class="nav-quick"><label for="quickPage">Page</label><select id="quickPage">'+pageList().map(function(p){return '<option value="'+esc(p[0])+'" '+(p[0]===S.rv.page?'selected':'')+'>'+esc(p[1])+'</option>';}).join('')+'</select></div>'+html;
+    $('#quickPage').addEventListener('change',function(){setPage(this.value);pickerLevel='sections';renderPicker();});
     picker.querySelectorAll('.native-page-preview').forEach(function(preview){
       preview.querySelectorAll('[id],[data-sid]').forEach(function(n){n.removeAttribute('id');n.removeAttribute('data-sid');});
       preview.firstElementChild.style.transform='scale('+(preview.clientWidth/1100)+')';
@@ -1175,7 +1178,7 @@
 
 
   /* ── Brokerage AI website assistant (directory and MLS adapters return demo data) ── */
-  var SETUP_STEPS = [['agent', 'Agent profile'], ['photo', 'Photo'], ['listings', 'Listings'], ['confirm', 'Review & create']];
+  var SETUP_STEPS = [['agent', 'Agent profile'], ['photo', 'Photo'], ['listings', 'Listings'], ['domain', 'Domain'], ['confirm', 'Review & create']];
   var LISTING_OPTS = [['Brokerage listings', 'Brokerage listings'], ['My listings', 'My listings'], ['Custom filter', 'Custom filter']];
   function setStatus(label) {
     S.aiStatus = label;
@@ -1212,6 +1215,7 @@
     if (!f.done.agent) return nextMissing();
     if (!f.done.photo) return askPhoto();
     if (!f.done.listings) return askListings();
+    if (!f.done.domain) return askDomain();
     askSummary();
   }
 
@@ -1343,11 +1347,15 @@
       'Agent: ' + a.name + ' · ' + a.email + ' · ' + a.phone + (a.fromDirectory ? ' (from the directory)' : ' (entered by you)'),
       'Photo: ' + (a.photoUrl ? (a.photoSource === 'upload' ? 'new upload' : 'directory headshot') : 'none for now'),
       'Listings: ' + f.listing.label + ', ' + f.listing.homes.length + ' properties (' + f.listing.detail + ')',
+      'Domain: ' + (f.domain || f.domainChoice || 'Decide later'),
       'Pages: Home, About, Contact, Search, Exclusive Listings, Sold Properties'
     ];
   }
+  function askDomain() {
+    setupAsk('domain', 'Choose your website address. Hosting is not connected in this demo, so you can continue without waiting for DNS.', [['Use a free address','Use a free address'],['Connect my domain','Connect my domain'],['Do it later','Do it later']]);
+  }
   function askSummary() {
-    setupAsk('summary', { t: 'Here’s what I’ll use to create your website:', steps: summarySteps() }, [['Create my website', 'Create my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
+    setupAsk('summary', { t: 'Here’s what I’ll use to create your website:', steps: summarySteps() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
   }
 
   function siteContext() {
@@ -1365,7 +1373,7 @@
       ['Building your pages', function () { if (/(^|[?&])fail=[^&]*\bgenerate\b/.test(location.search)) throw new Error('The page builder returned an error.'); site = NS.compose(answers, ctx); }],
       ['Adding your profile and photo', function () { if (!site.profile.name || !site.profile.email) throw new Error('The profile is incomplete.'); }],
       ['Connecting ' + f.listing.label, function () { if (!site.listingSource || !site.listingSource.homes.length) throw new Error('No listings were attached.'); }],
-      ['Preparing the preview', function () { site.settings.siteName = ctx.profile.name; store.load(site); }]
+      ['Preparing the preview', function () { site.settings.siteName = ctx.profile.name; site.settings.customDomain = f.domain || ''; store.load(site); }]
     ];
     var doneOps = [], i = 0;
     f.step = 'generating'; f.options = []; thinking(true);
@@ -1376,13 +1384,13 @@
         S.rv.page = 'home'; S.rv.selected = null; S.rv.pop = null;
         addMsg({ r: 'a', t: 'Your website draft is ready.', steps: doneOps.map(function (x) { return x + ' ✓'; }) });
         say('You can ask me to change text, sections or how listings are displayed. Colors, fonts and the logo come from ' + b.name + ' and stay locked. Nothing is published.');
-        renderBar(); renderTabs(); renderPreview(); renderCtx();
+        go('review');
         return;
       }
       setStatus(ops[i][0] + '…');
       try { ops[i][1](); } catch (err) {
         thinking(false);
-        return setupAsk('generate-error', 'Something went wrong while “' + ops[i][0].toLowerCase() + '”: ' + err.message + ' Your answers are saved.', [['Try again', 'Create my website'], ['Review my answers', 'Review my answers']]);
+        return setupAsk('generate-error', 'Something went wrong while “' + ops[i][0].toLowerCase() + '”: ' + err.message + ' Your answers are saved.', [['Try again', 'Build my website'], ['Review my answers', 'Review my answers']]);
       }
       doneOps.push(ops[i][0]); i++;
       requestAnimationFrame(function () { requestAnimationFrame(step); });
@@ -1439,14 +1447,22 @@
       case 'listings-error':
         if (/^try again$/.test(low) && f.retry) return resolveListings(f.retry);
         return say('Choose “Try again” or another listing source.');
+      case 'domain':
+        if (/connect/.test(low)) return setupAsk('domain-name','Enter your domain. DNS and SSL can be configured later.', [['Do it later','Do it later']], 'example.com');
+        if (!/free address|later/.test(low)) return say('Choose an address option.');
+        f.domainChoice = /free/.test(low) ? 'Platform address (pending hosting)' : 'Decide later'; f.domain = ''; f.done.domain = true; return askSummary();
+      case 'domain-name':
+        if (/later/.test(low)) { f.domain = ''; f.domainChoice = 'Decide later'; }
+        else { var domain = normDomain(text); if (!validDomain(domain)) return say('Enter a valid domain, like example.com.'); f.domain = domain; f.domainChoice = 'Custom domain'; }
+        f.done.domain = true; return askSummary();
       case 'summary':
       case 'generate-error':
-        if (/^create my website$/.test(low)) return generate();
+        if (/^build my website$/.test(low)) return generate();
         if (/review my answers/.test(low)) return askSummary();
         if (/change my details|details|profile/.test(low)) return setupAsk('edit-which', 'What would you like to change?', [['Name', 'Name'], ['Email', 'Email'], ['Phone', 'Phone']]);
         if (/photo/.test(low)) { f.editing = true; f.done.photo = false; return askPhoto(); }
         if (/listing/.test(low)) { f.editing = true; f.done.listings = false; return askListings(); }
-        return say('Choose “Create my website” or tell me what to change.');
+        return say('Choose “Build my website” or tell me what to change.');
       case 'edit-which':
         var k = /mail/.test(low) ? 'email' : /phone/.test(low) ? 'phone' : /name/.test(low) ? 'name' : null;
         if (!k) return say('Choose name, email or phone.');

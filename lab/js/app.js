@@ -109,10 +109,11 @@
       '<button type="button" class="btn btn--sm only-mobile" data-act="hide-preview">Close preview</button>' +
       '</div><div class="stage__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + ui.device + '"></div></div></section>';
   }
+  var lastPreviewKey='';
   function paintPreview() {
     var f = $('#frame'); if (!f) return;
     var r = L.renderPage(st, ui.page, {});
-    f.innerHTML = r.html; L.decorate(f, st);
+    var key=[st.template,st.style,JSON.stringify(st.mix),ui.page,ui.device].join('|');var changed=key!==lastPreviewKey;lastPreviewKey=key;f.innerHTML = r.html; L.decorate(f, st);if(changed&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&f.animate)f.animate([{opacity:.65,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],{duration:220,easing:'ease-out'});
     if (ui.focus) { var el = f.querySelector('[data-sid="' + ui.focus + '"]'); if (el) el.classList.add('is-focus'); }
   }
   A.paintPreview = paintPreview;
@@ -179,12 +180,12 @@
     var cur = L.effectiveStyle(st), recS = AI ? A.recStyle() : null, t = L.byKey(L.TEMPLATES, st.template || 'bahia');
     var list = L.STYLES.slice();
     if (AI && st.personality) list.sort(function (a, b) { return (b.tags.indexOf(st.personality) >= 0) - (a.tags.indexOf(st.personality) >= 0); });
-    var h = '<div class="group"><h2>Style <small class="hint">Colors, fonts and buttons</small></h2><div class="styles" role="radiogroup" aria-label="Style">' + list.map(function (s) {
+    var h = '<div class="group"><h2>Choose a look</h2><div class="styles" role="radiogroup" aria-label="Style">' + list.map(function (s) {
       var pal = L.PALETTES[s.palette][1], fp = L.FONT_PACKS[s.font], on = (st.style || t.style) === s.key && !(st.mix && st.mix.palette && st.mix.palette !== s.palette);
       return '<button type="button" class="style" role="radio" aria-checked="' + on + '" aria-pressed="' + on + '" data-act="style" data-v="' + s.key + '"><b>' + esc(s.name) + '<span class="sw">' + pal.map(function (c) { return '<i style="background:' + c + '"></i>'; }).join('') + '</span></b>' +
-        '<span class="aa" style="font-family:\'' + fp[1][0] + '\';font-weight:' + fp[1][1] + '">Aa Waterfront</span><small>' + esc(fp[0] + ' · ' + L.BUTTON_PACKS[s.button][0]) + (s.key === t.style ? ' · Template default' : '') + (recS === s.key && s.key !== t.style ? ' · <span class="rec">Suggested</span>' : (recS === s.key ? ' · <span class="rec">Suggested</span>' : '')) + '</small></button>';
+        '<span class="aa" style="font-family:\'' + fp[1][0] + '\';font-weight:' + fp[1][1] + '">Aa</span><small>' + esc(fp[0] + ' · ' + L.BUTTON_PACKS[s.button][0]) + (s.key === t.style ? ' · Template default' : '') + (recS === s.key && s.key !== t.style ? ' · <span class="rec">Suggested</span>' : (recS === s.key ? ' · <span class="rec">Suggested</span>' : '')) + '</small></button>';
     }).join('') + '</div></div>';
-    h += '<details class="mix"' + (st.mix ? ' open' : '') + '><summary>Mix your own</summary>' +
+    h += '<details class="mix"' + (st.mix ? ' open' : '') + '><summary>Fine-tune colors, fonts and buttons</summary>' +
       sel('Palette', 'palette', Object.keys(L.PALETTES).map(function (k) { return [k, L.PALETTES[k][0]]; }), cur.palette) +
       sel('Fonts', 'font', Object.keys(L.FONT_PACKS).map(function (k) { return [k, L.FONT_PACKS[k][0] + ' · ' + L.FONT_PACKS[k][1][0] + ' / ' + L.FONT_PACKS[k][2][0]]; }), cur.font) +
       sel('Buttons', 'button', Object.keys(L.BUTTON_PACKS).map(function (k) { return [k, L.BUTTON_PACKS[k][0]]; }), cur.button) + '</details>';
@@ -210,7 +211,7 @@
     var site = L.buildSite(st);
     return '<div class="group"><h2>From your template</h2><div class="plist">' + tpl.map(row).join('') + '</div></div>' +
       '<div class="group"><h2>From your IDX</h2><div class="plist">' + idx.map(row).join('') + '</div></div>' +
-      '<div class="group"><h2>Not available yet</h2><div class="plist">' + soon.map(row).join('') + '</div></div>' +
+      '<details class="mix"><summary>Coming soon</summary><div class="plist">' + soon.map(row).join('') + '</div></details>' +
       '<div class="group"><h2>Your menu</h2><div class="navprev" aria-label="Resulting navigation">' + site.navigation.map(function (n) { return '<span>' + esc(n.label) + '</span>'; }).join('') + '</div></div>';
   };
   G.details = function () {
@@ -424,7 +425,7 @@
   };
   VIEWS.template = function () {
     var rec = AI ? A.recTemplate() : null;
-    var h = '<div class="step--wide"><div class="wrap"><div class="headline"><div><h1>Choose a template</h1><p>Complete, professionally designed sites. You can change the style next, and switch templates later without losing your details or texts.</p></div><div class="chips" role="group" aria-label="Filter templates">' + L.TEMPLATE_FILTERS.map(function (f) { return '<button type="button" class="chip" data-act="tpl-filter" data-v="' + f[0] + '" aria-pressed="' + (ui.tplFilter === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
+    var h = '<div class="step--wide"><div class="wrap"><div class="headline"><div><h1>Choose a template</h1><p>Pick a layout you love. Your details stay with you if you change your mind.</p></div><div class="chips" role="group" aria-label="Filter templates">' + L.TEMPLATE_FILTERS.map(function (f) { return '<button type="button" class="chip" data-act="tpl-filter" data-v="' + f[0] + '" aria-pressed="' + (ui.tplFilter === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
     if (rec) h += '<div class="ai-note" style="margin-bottom:16px">' + I('sparkles') + '<div><p><b>' + esc(L.byKey(L.TEMPLATES, rec[0]).name) + ' fits your business.</b> ' + esc(rec[1]) + '</p>' + (st.template !== rec[0] ? '<div class="ai-note__acts"><button type="button" class="link" data-act="tpl-pick" data-v="' + rec[0] + '">Use ' + esc(L.byKey(L.TEMPLATES, rec[0]).name) + '</button><button type="button" class="link" data-act="tpl-preview" data-v="' + rec[0] + '">Preview it</button></div>' : '') + '</div></div>';
     h += G.templates() + '</div></div>';
     return h + footHtml(idx('template') > 0, st.template ? esc(L.byKey(L.TEMPLATES, st.template).name) + ' selected' : 'Pick a template to continue', '<button type="button" class="btn btn--primary" data-act="next"' + (st.template ? '' : ' disabled') + '>Continue' + I('arrow') + '</button>');
@@ -433,12 +434,12 @@
     var h = '<div class="step"><div class="panel"><div><h1>Make it yours</h1><p class="lead">' + (AI ? 'Choose the personality of your brand. It sets the voice of your texts, the type and the photo direction.' : 'Your ' + esc(L.byKey(L.TEMPLATES, st.template).name) + ' template is ready to use. Keep its look or personalize the details.') + '</p></div>';
     if (AI) h += G.personality();
     if (AI && st.personality) { var rs = A.recStyle(), cs = st.style || L.byKey(L.TEMPLATES, st.template).style; if (rs !== cs) h += '<div class="ai-note">' + I('sparkles') + '<div><p>For a ' + esc(st.personality) + ' brand, <b>' + esc(L.byKey(L.STYLES, rs).name) + '</b> fits better than the template default.</p><div class="ai-note__acts"><button type="button" class="link" data-act="style" data-v="' + rs + '">Use ' + esc(L.byKey(L.STYLES, rs).name) + '</button></div></div></div>'; }
-    h += (AI?G.styles():'<details class="brand-advanced"><summary>Customize template colors, fonts and buttons</summary>'+G.styles()+'</details>') + G.identity() + '</div>' + stageHtml({ note: 'Live preview' }) + '</div>';
+    h += G.styles() + G.identity() + '</div>' + stageHtml({ note: 'Live preview' }) + '</div>';
     return h + footHtml(true, esc(L.byKey(L.TEMPLATES, st.template).name + ' · ' + L.effectiveStyle(st).name), '<button type="button" class="btn btn--primary" data-act="next">Continue' + I('arrow') + '</button>');
   };
   VIEWS.pages = function () {
     var rec = AI ? A.recPages() : null, diff = rec && Object.keys(rec).some(function (k) { return !!rec[k] !== !!st.pages[k]; });
-    var h = '<div class="step"><div class="panel"><div><h1>Choose your pages</h1><p class="lead">Start with the pages your clients need. Your navigation updates as you make changes.</p></div>';
+    var h = '<div class="step"><div class="panel"><div><h1>Choose your pages</h1><p class="lead">Tap to include a page. Your menu updates instantly.</p></div>';
     if (diff) h += '<div class="ai-note">' + I('sparkles') + '<div><p>' + (rec.sold ? 'You work with sellers, so a Sold Properties page helps show results.' : 'For your goal, Home, About, Contact and your IDX search are enough to start.') + '</p><div class="ai-note__acts"><button type="button" class="link" data-act="pages-rec">Apply suggestion</button></div></div></div>';
     h += G.pages() + '</div>' + stageHtml({ note: 'Switch pages to preview them' }) + '</div>';
     var n = Object.keys(st.pages).filter(function (k) { return st.pages[k]; }).length;

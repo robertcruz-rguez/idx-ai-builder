@@ -521,7 +521,7 @@
     return '<svg class="buddy-mark" viewBox="0 0 52 56" aria-hidden="true"><path class="buddy-flame" d="M30 3C33 13 44 17 44 30c0 13-8 22-19 22C13 52 5 43 5 32c0-9 5-16 13-23-1 9 3 12 7 14 2-7 4-13 5-20Z"/><ellipse cx="19" cy="34" rx="3.1" ry="4" fill="#fff"/><ellipse cx="31" cy="34" rx="3.1" ry="4" fill="#fff"/><circle class="buddy-pupil" cx="20" cy="35" r="1.5" fill="#2B3547"/><circle class="buddy-pupil" cx="32" cy="35" r="1.5" fill="#2B3547"/></svg>';
   }
   function buddyLauncherHtml() {
-    return '<button type="button" class="buddy-launcher" data-act="buddy-toggle" aria-label="Open IDXBoost Buddy">' + buddySvg() + '<span>Ask IDXBoost Buddy</span></button>';
+    return '<button type="button" class="buddy-launcher buddy-launcher--panel" data-act="buddy-toggle" aria-label="Open IDXBoost Buddy">' + buddySvg() + '<span>Ask IDXBoost Buddy</span></button>';
   }
   function convoHtml() {
     var photoAttach = st.step === 'agent' && A() ? '<label class="chat-attach" title="Upload profile photo" aria-label="Upload profile photo">' + I('image') + '<input type="file" accept="image/*" class="sr" data-act="ag-photo"></label>' : '';

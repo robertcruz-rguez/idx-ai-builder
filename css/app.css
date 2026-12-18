@@ -1176,3 +1176,16 @@ body{background:#f5f7fa;color:var(--idx-ink)}
 .task-row{gap:10px;min-height:34px}.task-check{display:inline-flex;align-items:center;justify-content:center;flex:0 0 24px;width:24px;height:24px;border-radius:50%;background:#eef1f5;color:#8794a3;font-size:0;position:relative}.task-check::after{content:'';width:7px;height:7px;border:1.5px solid currentColor;border-radius:50%}.task-done .task-check{background:#16834b;color:white}.task-done .task-check::after{width:6px;height:10px;border:solid white;border-width:0 2px 2px 0;border-radius:0;transform:translateY(-1px) rotate(45deg)}.task-active .task-check{background:#edf4ff;color:#0866ef;animation:none}.task-active .task-check::after{width:12px;height:12px;border:2px solid #b8d3fa;border-top-color:#0866ef;animation:idx-task-spin .8s linear infinite}.task-done{color:#293544}.task-active{color:#293544}.task-progress:has(.task-success) .task-track i{background:#16834b}@media(prefers-reduced-motion:reduce){.task-active .task-check::after{animation:none}}
 
 #app .ai-assisted{display:inline-flex;align-items:center;gap:8px;color:#c52d55;font-size:13px;font-weight:650;letter-spacing:.01em}#app .ai-assisted svg{width:22px;height:22px;display:block}#app .pick--ai .ai-assisted{align-self:flex-start}
+
+/* Unified AI identity: stable sparkle silhouette, dimensional red finish. */
+#app .pick.pick--ai{background:linear-gradient(145deg,#fff5f6,#ffe9ee);border:1px solid #eeb5c3!important;box-shadow:0 8px 26px #a9216010}
+#app .pick.pick--ai:hover{border-color:#d1345a!important;box-shadow:0 12px 30px #a9216022}
+#app .pick.pick--ai strong{color:#9e2145}
+#app .pick.pick--ai .muted,#app .pick.pick--ai small{color:#854254}
+#app .ai-assisted{color:#b5234d}
+.ai-volume-icon{display:inline-block;overflow:visible;vertical-align:middle;filter:drop-shadow(0 1px 1px #a9216030);transform-origin:center;transition:transform .3s ease,filter .3s ease}
+#app .ai-assisted .ai-volume-icon{width:28px;height:28px}
+#app .idx-ai-mark .ai-volume-icon{width:24px;height:24px}
+#app .pick--ai:hover .ai-volume-icon,#app .idx-ai-mark.is-busy .ai-volume-icon{animation:ai-volume-activate 1.8s ease-in-out infinite}
+@keyframes ai-volume-activate{0%,100%{transform:perspective(100px) rotateY(0) scale(1)}50%{transform:perspective(100px) rotateY(20deg) scale(1.09);filter:drop-shadow(0 3px 3px #a9216040)}}
+@media(prefers-reduced-motion:reduce){.ai-volume-icon{animation:none!important;transition:none!important}}

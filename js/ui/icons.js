@@ -37,7 +37,12 @@
     eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
     back: '<path d="m15 18-6-6 6-6"/>'
   };
+  var aiIconId=0;
   NS.icon = function (name, label) {
+    if(name==='sparkles'||name==='idxai'){
+      var id='ai-volume-'+(++aiIconId);
+      return '<svg class="ai-volume-icon" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff9aab"/><stop offset=".48" stop-color="#ed3652"/><stop offset="1" stop-color="#a92160"/></linearGradient></defs><path fill="url(#'+id+')" d="M10 1C11.5 7.5 13 9 19 10.5C13 12 11.5 13.5 10 20C8.5 13.5 7 12 1 10.5C7 9 8.5 7.5 10 1Z"/><path fill="#fdb1be" opacity=".65" d="M10 2.5Q9 9 3 10.5Q8 10 10 7Z"/><path fill="url(#'+id+')" d="M20 1Q20.7 4.3 24 5Q20.7 5.7 20 9Q19.3 5.7 16 5Q19.3 4.3 20 1Z"/></svg>';
+    }
     return '<svg viewBox="' + (name === 'idxai' ? '0 0 126 77' : '0 0 24 24') + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"' + (label ? ' role="img" aria-label="' + label + '"' : ' aria-hidden="true"') + '>' + P[name] + '</svg>';
   };
 })(window.IDXAI = window.IDXAI || {});

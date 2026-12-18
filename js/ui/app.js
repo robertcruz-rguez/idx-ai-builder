@@ -1259,7 +1259,7 @@
     var c=$('#ctx');if(!c)return;
     if(!S.setupFlow){return;}
     var f=S.setupFlow, activeStep=f.step==='listingFilters'?'listings':f.step, idx=setupSteps.findIndex(function(x){return x[0]===activeStep;});
-    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of 7 completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,7).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===f.step?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
+    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of 7 completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,7).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===activeStep?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
     var opts=(S.busy||!f.options.length)?'':'<div class="sugs" aria-label="Suggested replies">'+f.options.map(function(o){return '<button type="button" class="sug" data-prompt="'+esc(o[1])+'">'+esc(o[0])+'</button>';}).join('')+'</div>';
     c.innerHTML=progress+opts;
     c.onclick=function(e){var b=e.target.closest('[data-prompt]');if(b)sendChat(b.dataset.prompt);};

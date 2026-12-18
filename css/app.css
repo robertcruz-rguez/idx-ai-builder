@@ -739,3 +739,63 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
 .rv .frame{border:0!important;box-shadow:0 12px 34px rgba(35,48,66,.09)!important}
 .rv .as__head h2{font-weight:650}
 @media(max-width:760px){.rv{padding:0!important;gap:0!important}.rv .as{border-radius:18px 18px 0 0!important}.rv .pv__bar{border-radius:14px!important}}
+
+
+/* Page switcher: compact, calm navigation instead of oversized preview cards. */
+.rv .page-picker{
+  width:min(320px,calc(100vw - 28px));
+  padding:10px;
+  border:0!important;
+  border-radius:16px!important;
+  background:#fff;
+  box-shadow:0 18px 48px rgba(25,39,58,.16)!important;
+}
+.rv .page-picker__head{
+  align-items:center;
+  padding:5px 6px 10px;
+  margin:0 0 4px;
+}
+.rv .page-picker__head strong{
+  color:#263548;
+  font-size:13px;
+  line-height:1.3;
+  font-weight:650;
+}
+.rv .page-picker__head .nav-close{
+  width:28px;height:28px;
+  display:grid;place-items:center;
+  border:0;border-radius:8px;
+  color:#788596;background:transparent;
+}
+.rv .page-picker__head .nav-close:hover{background:#f2f5f8;color:#263548}
+.rv .page-picker__list{display:grid;gap:3px}
+.rv .page-picker__item{
+  width:100%;min-height:42px;
+  display:flex;align-items:center;gap:10px;
+  padding:8px 10px;
+  border:0;border-radius:10px;
+  background:transparent;color:#465568;
+  text-align:left;cursor:pointer;
+  transition:background .14s ease,color .14s ease;
+}
+.rv .page-picker__item:hover{background:#f5f7fa;color:#243449}
+.rv .page-picker__item[aria-current="page"]{
+  background:#f0f5fb;color:#1d5f9e;
+}
+.rv .page-picker__item-icon{
+  width:17px;height:17px;flex:none;
+  display:grid;place-items:center;color:#9aa6b4;
+}
+.rv .page-picker__item-icon svg{width:16px;height:16px}
+.rv .page-picker__item[aria-current="page"] .page-picker__item-icon{color:#397db8}
+.rv .page-picker__item-name{flex:1;min-width:0;font-size:13px;font-weight:500}
+.rv .page-picker__item-state{width:17px;height:17px;display:grid;place-items:center;color:#397db8}
+.rv .page-picker__item-state svg{width:15px;height:15px}
+@media(max-width:760px){
+  .rv .page-picker{
+    left:12px;right:12px;bottom:12px;top:auto;
+    width:auto;max-height:min(70dvh,560px);
+    border-radius:18px!important;
+    padding:12px;
+  }
+}

@@ -35,10 +35,10 @@
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
         '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn btn--primary publish-primary" data-bar="publish">'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
     } else if (S.screen === 'setup') {
-      acts = '<button type="button" class="btn" data-bar="back">' + MI('arrow_back') + 'Back to preview</button>';
+      acts = '<button type="button" class="btn" data-bar="back">' + MI('chevron_left') + 'Back to preview</button>';
     }
     bar.className = 'bar' + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
-    bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+MI('arrow_back')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
+    bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+MI('chevron_left')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
   }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
@@ -73,8 +73,8 @@
       '<div><p class="muted" style="margin:0">' + esc(b.name) + '</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage assistant uses the brokerage\u2019s branding, your directory profile and your listings. You review the result before launch.</p></div>' +
       resume +
       '<div class="start__cards">' +
-      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="ai-assisted"><span aria-hidden="true">' + I('sparkles') + '</span>AI-assisted</span><strong>Launch your site</strong><span class="muted">Your assistant finds your profile and listings and builds your site with the brokerage\u2019s branding.</span><small>About 5 minutes \u00b7 review before launch</small><span class="pick-forward">'+MI('arrow_back')+'</span></button>' +
-      '<button type="button" class="pick pick--visual" data-start="template"><span class="visual-label"><span aria-hidden="true">&#9638;</span>Visual builder</span><strong>Help me create my site</strong><span class="muted">Choose a template and customize your website at your own pace.</span><small>Explore templates</small><span class="pick-forward">'+MI('arrow_back')+'</span></button>' +
+      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="ai-assisted"><span aria-hidden="true">' + I('sparkles') + '</span>AI-assisted</span><strong>Launch your site</strong><span class="muted">Your assistant finds your profile and listings and builds your site with the brokerage\u2019s branding.</span><small>About 5 minutes \u00b7 review before launch</small></button>' +
+      '<button type="button" class="pick pick--visual" data-start="template"><span class="visual-label"><span aria-hidden="true">&#9638;</span>Visual builder</span><strong>Help me create my site</strong><span class="muted">Choose a template and customize your website at your own pace.</span><small>Explore templates</small></button>' +
       '</div><p class="muted" style="font-size:13px;margin:0">Your site stays a draft until you publish it.</p></div></main>';
   }
 
@@ -83,7 +83,7 @@
   }
   function renderTemplates(){
     var keys=Object.keys(NS.PRESET_META);
-    app.innerHTML='<main class="screen template-gallery"><div class="template-inner"><button class="linkbtn" id="templateBack" type="button">'+MI('arrow_back')+' Back</button><header><p class="visual-label">Visual builder</p><h1>Choose your website template</h1><p class="muted">Explore four real estate styles. Preview a template, then customize it in the editor. Sample profile and listings are included.</p></header><div class="template-grid">'+keys.map(function(k){
+    app.innerHTML='<main class="screen template-gallery"><div class="template-inner"><button class="linkbtn" id="templateBack" type="button">'+MI('chevron_left')+' Back</button><header><p class="visual-label">Visual builder</p><h1>Choose your website template</h1><p class="muted">Explore four real estate styles. Preview a template, then customize it in the editor. Sample profile and listings are included.</p></header><div class="template-grid">'+keys.map(function(k){
       var p=NS.PRESET_DATA[k],m=NS.PRESET_META[k],site=NS.compose(templateAnswers(k));
       return '<article class="template-card"><div class="template-window"><div class="template-browser"><i></i><i></i><i></i><span>Website preview</span></div><div class="template-crop"><div class="template-mini">'+NS.renderSite(site,'home',{})+'</div></div></div><div class="template-info"><div><strong>'+esc(m.name)+'</strong><div class="template-swatches">'+Object.values(p.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</div></div><div class="template-actions"><button class="btn" type="button" data-template-preview="'+k+'">Preview</button><button class="btn btn--primary" type="button" data-template-use="'+k+'">Use template</button></div></div></article>';
     }).join('')+'</div></div></main>';
@@ -389,7 +389,7 @@
     var picker = $('#pagePicker'), page = store.site.pages.find(function(p){return p.kind===S.rv.page;});
     var title = page ? page.title : 'Property detail';
     var close = '<button type="button" class="nav-close" data-picker-close aria-label="Close navigator">'+MI('close')+'</button>';
-    var html = '<div class="customize-header native-nav-head">'+(pickerLevel==='sections'?'<button type="button" data-picker-back class="button-outline nav-back">'+MI('arrow_back')+'<span>Back to all pages</span></button>':'<strong>All Pages</strong>')+close+'</div>';
+    var html = '<div class="customize-header native-nav-head">'+(pickerLevel==='sections'?'<button type="button" data-picker-back class="button-outline nav-back">'+MI('chevron_left')+'<span>Back to all pages</span></button>':'<strong>All Pages</strong>')+close+'</div>';
     if (pickerLevel==='pages') {
       html += '<div class="native-nav-list native-pages">'+pageList().map(function(p){return '<div class="native-page-tile"><div class="native-page-preview" aria-hidden="true" inert><div class="native-page-canvas">'+NS.renderSite(store.site,p[0],{})+'</div></div><button type="button" class="native-page" data-page="'+esc(p[0])+'" aria-current="'+(p[0]===S.rv.page?'page':'false')+'"><span>'+esc(p[1])+'</span>'+MI(p[0]===S.rv.page?'check':'chevron_right')+'</button></div>';}).join('')+'</div>';
     } else {

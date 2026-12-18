@@ -1,7 +1,7 @@
 (function (NS) {
   var L = NS.LAB, I = NS.icon, esc = L.esc, $ = function (s, r) { return (r || document).querySelector(s); };
   function MI(k){return (window.CMSIcons||{})[k]||'';}
-  function forwardIcon(){return MI('arrow_back').replace('<svg','<svg style="transform:rotate(180deg)"');}
+  function forwardIcon(){return MI('chevron_right');}
   var MODEL = document.body.getAttribute('data-model');
   var AI = MODEL !== 'wizard';
   var store = new L.Store(MODEL), st = store.load();
@@ -413,11 +413,11 @@
       var done = (MODEL==='wizard' ? i<ci || (st.publish.status==='published' && !st.publish.dirty) : A.stepDone(s[0]) && i !== ci), reach = i <= ci || st.visited[s[0]] || STEPS.slice(0, i).every(function (x) { return A.stepDone(x[0]); });
       return '<li class="' + (done ? 'is-done' : i === ci ? 'is-current' : '') + '"><button type="button" data-act="goto" data-v="' + s[0] + '"' + (reach && !ui.publishing ? '' : ' disabled') + (i === ci ? ' aria-current="step"' : '') + '><span class="n">' + (done ? MI('check') : i + 1) + '</span><span class="lbl">' + s[1] + '</span></button></li>';
     }).join('') + '</ol>';
-    return '<header class="top"><div class="top__brand"><button type="button" class="btn btn--ghost wizard-back" '+(ui.publishing?'disabled ':'')+'data-act="header-back" aria-label="Go back" title="Go back">'+MI('arrow_back')+'</button><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
+    return '<header class="top"><div class="top__brand"><button type="button" class="btn btn--ghost wizard-back" '+(ui.publishing?'disabled ':'')+'data-act="header-back" aria-label="Go back" title="Go back">'+MI('chevron_left')+'</button><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
       '<div class="top__right">' + (AI && cur !== 'dashboard' && MODEL === 'assisted' ? '<button type="button" class="btn btn--sm btn--ai" data-act="chat-open">' + I('chat') + '<span class="lbl">Continue in chat</span></button>' : '') + '</div></header>';
   }
   function footHtml(back, mid, next) {
-    return '<footer class="foot">' + (back ? '<button type="button" class="btn" data-act="back">' + MI('arrow_back') + 'Back</button>' : '<span></span>') + '<span class="foot__mid">' + (mid || '') + '</span>' +
+    return '<footer class="foot">' + (back ? '<button type="button" class="btn" data-act="back">' + MI('chevron_left') + 'Back</button>' : '<span></span>') + '<span class="foot__mid">' + (mid || '') + '</span>' +
       '<button type="button" class="btn only-mobile" data-act="show-preview">' + I('eye') + 'Preview</button>' + (next || '') + '</footer>';
   }
   var VIEWS = {};

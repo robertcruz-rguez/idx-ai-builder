@@ -684,3 +684,22 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
   .rv .sug{transition:none}
   .rv .ai-thinking:before{animation:none}
 }
+
+
+/* Guided setup is not a visual editor: retain the page preview, remove editing affordances. */
+.bar.is-review .steps{display:none}
+.bar.is-review .bar__actions [data-bar="undo"],
+.bar.is-review .bar__actions [data-bar="redo"],
+.bar.is-review .bar__actions [data-bar="setup"],
+.bar.is-review .bar__actions [data-bar="theme"]{display:none!important}
+.bar.is-review .bar__actions{margin-left:auto}
+.rv .frame .s-sec,.rv .frame .s-hdr{pointer-events:none;cursor:default}
+.rv .frame .s-sec:hover::after,.rv .frame .s-hdr:hover::after{display:none!important}
+.rv .page-toggle{min-width:160px}
+.rv .as__ctx{margin-top:auto}
+.rv .setup-progress{flex:none}
+.rv .setup-progress__top span{font-variant-numeric:tabular-nums}
+@media(max-width:760px){
+  .bar.is-review .steps{display:none!important}
+  .rv .as__ctx{margin-top:0}
+}

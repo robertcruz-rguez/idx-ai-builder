@@ -33,7 +33,7 @@
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
         '<button type="button" class="btn btn--ghost btn--icon bar-setup" data-bar="setup" aria-label="Website settings" title="Website settings">' + I('settings') + '</button>' +
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
-        '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn" data-bar="create">Save draft</button><button type="button" class="btn btn--primary publish-primary" data-bar="publish">'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
+        '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn btn--primary publish-primary" data-bar="publish">'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
     }
@@ -128,7 +128,7 @@
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
     if (k === 'ai') startAssistant();
-    else if (k === 'template') window.location.href = 'wizard/?v=r23';
+    else if (k === 'template') window.location.href = 'wizard/';
     else if (k === 'resume') resumeSetup();
     else if (k === 'resume-template') resumeTemplate();
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }

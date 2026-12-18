@@ -30,17 +30,8 @@
   };
 
   function Store(model) { this.model = model; this.key = 'idx-lab:' + model + ':v1'; this.state = null; this.listeners = []; }
-  Store.prototype.load = function () {
-    var raw = null;
-    try { raw = localStorage.getItem(this.key); } catch (e) {}
-    try { this.state = raw ? JSON.parse(raw) : null; } catch (e) { this.state = null; }
-    if (!this.state || this.state.v !== 1) this.state = L.fresh(this.model);
-    return this.state;
-  };
-  Store.prototype.save = function () {
-    try { localStorage.setItem(this.key, JSON.stringify(this.state)); return true; }
-    catch (e) { return false; }
-  };
+  Store.prototype.load = function () { try { localStorage.removeItem(this.key); } catch(e) {} this.state = L.fresh(this.model); return this.state; };
+  Store.prototype.save = function () { return true; };
   Store.prototype.set = function (fn, opts) {
     fn(this.state);
     if (this.state.publish.status === 'published' && !(opts && opts.quiet)) this.state.publish.dirty = true;

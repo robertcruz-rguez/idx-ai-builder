@@ -337,13 +337,10 @@
     var e = this.future.pop(); this.past.push({ site: this.site, label: e.label }); this.site = e.site;
     this.emit({ type: 'redo', label: e.label }); return e.label;
   };
-  Store.prototype.save = function () {
-    try { localStorage.setItem(KEY, JSON.stringify({ site: this.site, past: this.past.slice(-20), future: this.future, session: this.session || null })); } catch (e) { /* almacenamiento no disponible */ }
-  };
-  Store.restore = function () {
-    try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
-  };
+  Store.prototype.save = function () { return true; };
+  Store.restore = function () { return null; };
   Store.clear = function () { try { localStorage.removeItem(KEY); } catch (e) { /* nada */ } };
+  Store.clear();
   NS.Store = Store;
 
   /* ── Intenciones del chat (deterministas) ───────────────────────────── */

@@ -414,7 +414,7 @@
       return '<li class="' + (i === ci ? 'is-current' : done ? 'is-done' : '') + '"><button type="button" data-act="goto" data-v="' + s[0] + '"' + (reach ? '' : ' disabled') + (i === ci ? ' aria-current="step"' : '') + '><span class="n">' + (done ? I('check') : i + 1) + '</span><span class="lbl">' + s[1] + '</span></button></li>';
     }).join('') + '</ol>';
     return '<header class="top"><div class="top__brand"><button type="button" class="btn btn--ghost wizard-back" data-act="header-back" aria-label="Go back" title="Go back">'+MI('arrow_back')+'</button><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
-      '<div class="top__right">' + (AI && cur !== 'dashboard' && MODEL === 'assisted' ? '<button type="button" class="btn btn--sm btn--ai" data-act="chat-open">' + I('chat') + '<span class="lbl">Continue in chat</span></button>' : '') + '<span class="saved">Saved</span></div></header>';
+      '<div class="top__right">' + (AI && cur !== 'dashboard' && MODEL === 'assisted' ? '<button type="button" class="btn btn--sm btn--ai" data-act="chat-open">' + I('chat') + '<span class="lbl">Continue in chat</span></button>' : '') + '</div></header>';
   }
   function footHtml(back, mid, next) {
     return '<footer class="foot">' + (back ? '<button type="button" class="btn" data-act="back">' + MI('arrow_back') + 'Back</button>' : '<span></span>') + '<span class="foot__mid">' + (mid || '') + '</span>' +

@@ -1108,3 +1108,32 @@ body{background:#f5f7fa;color:var(--idx-ink)}
 #app .rv .as__composer{padding:12px 16px 16px}
 #app .rv .composer{border-radius:14px}
 #app .rv .pv-pending{max-width:420px;margin:auto;text-align:center}
+
+/* Compact conversational journey, editor only */
+#app .rv .as{grid-template-rows:auto auto minmax(0,1fr) auto auto;min-height:0}
+#app .rv .as__head{padding:10px 16px;min-height:44px}
+#app .rv .journey-progress{padding:0 16px 8px;flex:none}
+#app .rv .journey-progress[hidden]{display:none}
+#app .rv .journey-progress .setup-progress{padding:0;background:transparent;border:0;box-shadow:none}
+#app .rv .setup-progress__track{margin:5px 0;height:3px}
+#app .rv .setup-progress__track i.is-current,#app .rv .setup-progress__track i.is-done{background:#2468ba}
+#app .rv .as__msgs{padding:12px 16px;gap:12px;min-height:0;overflow-y:auto}
+#app .rv .msg--a{background:transparent;padding:5px 0;max-width:100%;box-shadow:none}
+#app .rv .msg--u{background:#2468ba;color:white;padding:9px 13px;max-width:88%}
+#app .rv .msg__img{max-width:96px;max-height:120px;object-fit:cover}
+#app .rv .inline-choices{padding:0 0 8px;flex:none}
+#app .rv .inline-choices .setup-choice{min-height:36px;padding:8px 10px;border-color:#dbe5f0;color:#2468ba}
+#app .rv .inline-choices .setup-choice:hover{background:#edf4fb;border-color:#2468ba}
+#app .rv .as__ctx:empty{display:none}
+#app .rv .as__composer{padding:8px 12px 12px}
+#app .rv .composer:focus-within{box-shadow:0 0 0 2px #2468ba22;border-color:#2468ba}
+#app .rv.is-collapsed:not(.is-chat-open){grid-template-columns:minmax(0,1fr);gap:0}
+#app .rv.is-collapsed:not(.is-chat-open) .as{display:none}
+#app .setup__main section{padding:20px 24px;margin-bottom:16px;border:1px solid #e5eaf0;border-radius:12px}
+#app .setup__main section h2{margin:0 0 16px}
+@property --idx-ai-angle{syntax:'<angle>';initial-value:0deg;inherits:false}
+#app .rv .frame.ai-building{outline:2px solid transparent;outline-offset:2px;position:relative;isolation:isolate}
+#app .rv .frame.ai-building::after{content:'';position:absolute;inset:-3px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--idx-ai-angle),#2468ba22,#2468ba,#70c7ff,#a44baf,#2468ba22);mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);mask-composite:exclude;pointer-events:none;z-index:20;animation:idx-ai-orbit 3s linear infinite}
+@keyframes idx-ai-orbit{to{--idx-ai-angle:360deg}}
+@media(prefers-reduced-motion:reduce){#app .rv .frame.ai-building::after{animation:none}}
+@media(max-width:760px){#app .rv .as{display:flex;flex-direction:column}#app .rv .as__msgs{flex:1}#app .setup__main section{padding:16px}}

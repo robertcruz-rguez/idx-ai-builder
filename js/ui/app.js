@@ -293,7 +293,7 @@
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
       '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
-      '<div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
+      '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
       '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
@@ -368,8 +368,7 @@
         return '<div class="native-section'+(selected?' selected':'')+(visual?' visual':'')+'" data-card-id="'+id+'">'+(visual?'<div class="ln-sec-background"><img alt="" src="'+esc(bg.getAttribute('src'))+'"><div class="ln-sec-background-overlay"></div></div>':'')+'<div class="imgContainer"><div class="actions">'+'<button type="button" class="native-section-main label" data-nav-section="'+id+'" aria-pressed="'+selected+'">'+esc(label)+'</button><div class="buttons">'+(edit?'<button type="button" class="native-section-edit" data-nav-section="'+id+'" data-nav-edit="'+edit+'" aria-label="Edit '+esc(label)+'">'+MI('edit')+'</button>':'')+'<button type="button" data-nav-action="hide" data-nav-id="'+id+'" aria-label="Hide '+esc(label)+'" title="Hide" '+(hideable?'':'disabled')+'>'+I('hide')+'</button></div></div></div>'+(movable?'<div class="moveSection"><button type="button" data-nav-action="up" data-nav-id="'+id+'" aria-label="Move up" '+(!canUp?'disabled':'')+'>'+MI('expand_less')+'</button><button type="button" data-nav-action="down" data-nav-id="'+id+'" aria-label="Move down" '+(!canDown?'disabled':'')+'>'+MI('expand_more')+'</button></div>':'')+'</div>';
       }).join('')+'</div>';
     }
-    picker.innerHTML='<div class="nav-quick"><label for="quickPage">Page</label><select id="quickPage">'+pageList().map(function(p){return '<option value="'+esc(p[0])+'" '+(p[0]===S.rv.page?'selected':'')+'>'+esc(p[1])+'</option>';}).join('')+'</select></div>'+html;
-    $('#quickPage').addEventListener('change',function(){setPage(this.value);pickerLevel='sections';renderPicker();});
+    picker.innerHTML=html;
     picker.querySelectorAll('.native-page-preview').forEach(function(preview){
       preview.querySelectorAll('[id],[data-sid]').forEach(function(n){n.removeAttribute('id');n.removeAttribute('data-sid');});
       preview.firstElementChild.style.transform='scale('+(preview.clientWidth/1100)+')';
@@ -395,7 +394,7 @@
   }
   function renderPreview() {
     var host = $('#siteHost'); if (!host) return;
-    if (setupPending()) { host.innerHTML = NS.renderSite(store.site, S.rv.page, {prop:S.rv.prop}); return; }
+    if (setupPending()) { host.innerHTML = NS.renderSite(store.site, S.rv.page, {prop:S.rv.prop}); var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy || F().step==='name'); return; }
     host.innerHTML = NS.renderSite(store.site, S.rv.page, { selected: S.rv.selected, refining: S.rv.refining, prop: S.rv.prop });
     var hdr = host.querySelector('.s-hdr'); if (hdr && S.rv.selected === '__header') hdr.classList.add('is-selected');
     if (S.changed) {
@@ -564,6 +563,7 @@
   /* ── Chat del Review ──────────────────────────────────────────────── */
   function renderMsgs() {
     var box = $('#msgs'); if (!box) return;
+    var inline = $('#inlineChoices'); if(inline) inline.remove();
     var existing = box.querySelectorAll('.msg');
     if (existing.length > S.msgs.length) { box.replaceChildren(); existing = []; }
     var oldUndo = box.querySelector('[data-undo]'); if (oldUndo && existing.length < S.msgs.length) oldUndo.parentNode.remove();
@@ -594,6 +594,7 @@
   function renderCtx() {
     var c = $('#ctx'); if (!c) return;
     if (setupPending()) return renderSetupCtx(c);
+    var jp = $('#journeyProgress'); if(jp) jp.hidden=true; var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
     c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
       '<div class="sugs" aria-label="Suggestions">' + (S.busy || S.pending ? [] : suggestions(sec).slice(0,3)).map(function (s) { var label = typeof s === 'string' ? s : s[0], prompt = typeof s === 'string' ? s : s[1]; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(prompt) + '">' + esc(label) + '</button>'; }).join('') + '</div>';
@@ -1352,10 +1353,10 @@
     ];
   }
   function askDomain() {
-    setupAsk('domain', 'Choose your website address. Hosting is not connected in this demo, so you can continue without waiting for DNS.', [['Use a free address','Use a free address'],['Connect my domain','Connect my domain'],['Do it later','Do it later']]);
+    setupAsk('domain', 'Your profile and properties are ready. Let’s give your website an address. You can use a platform address, connect your own domain, or decide later. Hosting is not connected in this demo; DNS won’t block your setup.', [['Use a free address','Use a free address'],['Connect my domain','Connect my domain'],['Do it later','Do it later']]);
   }
   function askSummary() {
-    setupAsk('summary', { t: 'Here’s what I’ll use to create your website:', steps: summarySteps() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
+    setupAsk('summary', { t: 'Your website is ready to be assembled. Let’s review your choices before building:', steps: summarySteps() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
   }
 
   function siteContext() {
@@ -1478,12 +1479,15 @@
 
   function renderSetupCtx(c) {
     var f = F(), cur = SETUP_STEPS.filter(function (x) { return !f.done[x[0]]; })[0], n = SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length;
-    var progress = '<div class="setup-progress" role="group" aria-label="Setup progress"><div class="setup-progress__top"><strong>Website setup</strong><span>' + n + ' of ' + SETUP_STEPS.length + ' completed</span></div><div class="setup-progress__track">' +
+    var progress = '<div class="setup-progress" role="group" aria-label="Setup progress"><div class="setup-progress__top"><strong>Your website journey</strong><span>' + n + ' of ' + SETUP_STEPS.length + ' completed</span></div><div class="setup-progress__track">' +
       SETUP_STEPS.map(function (x) { return '<i class="' + (f.done[x[0]] ? 'is-done' : cur && x[0] === cur[0] ? 'is-current' : '') + '"></i>'; }).join('') +
       '</div><div class="setup-progress__step">' + (f.step === 'generating' ? 'Creating your website' : cur ? cur[1] : 'Ready') + '</div></div>';
     var opts = (S.busy || !f.options.length) ? '' : '<div class="sugs" aria-label="Suggested replies">' + f.options.map(function (o) { return '<button type="button" class="sug setup-choice" data-prompt="' + esc(o[1]) + '"><span class="choice-radio" aria-hidden="true"></span><span>' + esc(o[0]) + '</span><span class="choice-arrow" aria-hidden="true">›</span></button>'; }).join('') + '</div>';
-    c.innerHTML = progress + (opts ? '<div class="choice-caption">Choose an option or type your answer</div>' : '') + opts;
-    c.onclick = function (e) { var b = e.target.closest('[data-prompt]'); if (b) { b.classList.add('is-chosen'); sendChat(b.dataset.prompt); } };
+    var jp = $('#journeyProgress'); if(jp){jp.hidden=false; jp.innerHTML=progress;}
+    c.innerHTML=''; c.onclick=null;
+    var old=$('#inlineChoices'); if(old) old.remove();
+    var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices); log.scrollTop=log.scrollHeight;}
+    var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy || f.step==='name');
     var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';
   }
   function pendingPreview() {

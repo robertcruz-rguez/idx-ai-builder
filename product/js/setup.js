@@ -19,6 +19,8 @@
   var st;
   try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) { st = null; }
   if (!st || st.v !== 1) st = fresh();
+  if (st.mode && st.mode !== 'assistant') st.mode = 'assistant';
+  if (st.lastMode && st.lastMode !== 'assistant') st.lastMode = 'assistant';
   function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast('Your browser storage is full. Try a smaller photo.'); } }
   function change(fn) { fn(st); if (st.launch.published) st.launch.dirty = true; save(); }
 
@@ -412,7 +414,7 @@
     function startHtml() {
     var resume = st.mode === null && (st.done.brokerage || st.chat.length || st.brokerage.id);
     return topHtml(false) + '<main class="start2"><div class="start2__in"><p class="eyebrow">IDXBoost Website</p><h1>Your real estate website, ready in minutes.</h1><p class="lead">We use your brokerage, your profile, your MLS and the listings you choose. You confirm, we set it up.</p>' +
-      (resume ? '<div class="resume"><div><b>Continue where you left off</b><span>' + (st.launch.published ? 'Launched \u00b7 ' : '') + STEPS[idx(st.step)][1] + ' \u00b7 ' + Object.keys(st.done).length + ' of 5 steps done</span></div><div class="acts"><button type="button" class="btn" data-act="reset">Start over</button><button type="button" class="btn btn--primary" data-act="start" data-v="assistant">Continue</button></div></div>' : '') +
+      (resume ? '<div class="resume"><div><b>Continue where you left off</b><span>' + (st.launch.published ? 'Launched \u00b7 ' : '') + STEPS[idx(st.step)][1] + ' \u00b7 ' + Object.keys(st.done).length + ' setup sections completed</span></div><div class="acts"><button type="button" class="btn" data-act="reset">Start over</button><button type="button" class="btn btn--primary" data-act="start" data-v="assistant">Continue</button></div></div>' : '') +
       '<div class="entry"><button type="button" class="entry__card" data-act="start" data-v="assistant"><span class="entry__ico">' + I('arrow') + '</span><b>Launch your site</b><span>You have your brokerage, MLS ID and listings ready. Answer a few quick questions and we’ll prepare your site.</span><small>About 5 minutes</small></button>' +
       '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Help me create my site</b><span>Start a guided conversation. We’ll find your office, profile and listings, then prepare your website.</span><small>Guided conversation</small></button></div>' +
       '<p class="fine">Brokerage, agent and MLS lookups are simulated in this prototype. Sample listings are not real properties.</p></div></main>';

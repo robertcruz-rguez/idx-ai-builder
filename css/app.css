@@ -1095,3 +1095,22 @@ body{background:#f5f7fa;color:var(--idx-ink)}
 #app .nav-quick select{width:100%;padding:10px;border:1px solid #d9dfe6;border-radius:9px;background:white;color:#243143}
 #app .native-section{min-height:48px;border-radius:9px}
 @media(max-width:760px){#app .rv.onboarding-focus{padding:8px}#app .onboarding-focus .as{height:calc(100dvh - 90px)}}
+
+/* Conversation refinement, scoped to editor chrome */
+#app .rv .as__head{padding:18px 20px;gap:12px}
+#app .rv .as__msgs{padding:20px 16px;scroll-behavior:smooth}
+#app .rv .msg{line-height:1.55;border-radius:14px;max-width:94%;overflow-wrap:anywhere}
+#app .rv .msg--a{padding:14px 16px;background:#f5f7fa;color:#243143;border:0;box-shadow:none}
+#app .rv .msg--u{padding:10px 14px;border-radius:14px 14px 4px 14px}
+#app .rv .msg__plan{padding-left:20px;margin:12px 0 0;display:grid;gap:7px}
+#app .rv .as__ctx{padding:12px 16px}
+#app .rv .setup-progress{border:0;background:#f5f7fa;border-radius:12px;padding:12px}
+#app .rv .choice-caption{font-size:11px;color:#64748b;margin:12px 0 6px}
+#app .rv .sugs:has(.setup-choice){display:grid;grid-template-columns:1fr;gap:7px}
+#app .rv .setup-choice{display:flex;align-items:center;gap:10px;text-align:left;white-space:normal;min-height:44px;padding:10px 12px;border:1px solid #dce3eb;border-radius:10px;background:#fff;color:#243143;box-shadow:none}
+#app .rv .setup-choice:hover,#app .rv .setup-choice:focus-visible{border-color:#64748b;background:#f5f7fa}
+#app .rv .choice-radio{width:16px;height:16px;border:1.5px solid #94a3b8;border-radius:50%;flex:none}
+#app .rv .choice-arrow{margin-left:auto;color:#64748b;font-size:20px}
+#app .rv .as__composer{padding:12px 16px 16px}
+#app .rv .composer{border-radius:14px}
+#app .rv .pv-pending{max-width:420px;margin:auto;text-align:center}

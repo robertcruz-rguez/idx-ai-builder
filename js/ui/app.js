@@ -291,7 +291,7 @@
     return store.site.pages.map(function (p) { return [p.kind, p.title, p.system]; }).concat(S.rv.page === 'property' ? [['property', 'Property detail', true]] : []);
   }
   function renderReview() {
-    app.innerHTML = '<main class="screen rv' + (setupPending() ? ' onboarding-focus' : '') + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
+    app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
       '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
       '<div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
@@ -1481,9 +1481,9 @@
     var progress = '<div class="setup-progress" role="group" aria-label="Setup progress"><div class="setup-progress__top"><strong>Website setup</strong><span>' + n + ' of ' + SETUP_STEPS.length + ' completed</span></div><div class="setup-progress__track">' +
       SETUP_STEPS.map(function (x) { return '<i class="' + (f.done[x[0]] ? 'is-done' : cur && x[0] === cur[0] ? 'is-current' : '') + '"></i>'; }).join('') +
       '</div><div class="setup-progress__step">' + (f.step === 'generating' ? 'Creating your website' : cur ? cur[1] : 'Ready') + '</div></div>';
-    var opts = (S.busy || !f.options.length) ? '' : '<div class="sugs" aria-label="Suggested replies">' + f.options.map(function (o) { return '<button type="button" class="sug" data-prompt="' + esc(o[1]) + '">' + esc(o[0]) + '</button>'; }).join('') + '</div>';
-    c.innerHTML = progress + opts;
-    c.onclick = function (e) { var b = e.target.closest('[data-prompt]'); if (b) sendChat(b.dataset.prompt); };
+    var opts = (S.busy || !f.options.length) ? '' : '<div class="sugs" aria-label="Suggested replies">' + f.options.map(function (o) { return '<button type="button" class="sug setup-choice" data-prompt="' + esc(o[1]) + '"><span class="choice-radio" aria-hidden="true"></span><span>' + esc(o[0]) + '</span><span class="choice-arrow" aria-hidden="true">›</span></button>'; }).join('') + '</div>';
+    c.innerHTML = progress + (opts ? '<div class="choice-caption">Choose an option or type your answer</div>' : '') + opts;
+    c.onclick = function (e) { var b = e.target.closest('[data-prompt]'); if (b) { b.classList.add('is-chosen'); sendChat(b.dataset.prompt); } };
     var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';
   }
   function pendingPreview() {

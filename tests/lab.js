@@ -105,7 +105,19 @@ const sizes = (args.filter(a => /\dx\d/.test(a)).length ? args.filter(a => /\dx\
         await shot('01-business');
         await next();
         ok('Recommends a template from the profile', await p.locator('.tpl [data-act=tpl-pick][data-v=nocturno]').count() === 1 && (await p.textContent('.ai-note')).includes('Nocturno'));
-        await click('.ai-note [data-act=tpl-pick]');
+        await click('[data-act=chat-open]');
+        await p.waitForTimeout(400);
+        ok('Continue in chat opens without repeating answered questions', await p.locator('#drawer').count() === 1 && (await st()).chatStep === 'template');
+        await p.fill('#chatIn', 'Use your suggestion');
+        await p.keyboard.press('Enter');
+        await p.waitForTimeout(500);
+        ok('A choice made in the chat updates the wizard state', (await st()).template === 'nocturno' && (await st()).chatStep === 'brand');
+        await shot('01c-chat');
+        await click('[data-act=chat-close]');
+        await p.waitForTimeout(300);
+        ok('Back to wizard continues at the same point', (await st()).step === 'brand' && await p.locator('#drawer').count() === 0);
+        await click('[data-act=goto][data-v=template]');
+        if (await p.locator('.ai-note [data-act=tpl-pick]').count()) await click('.ai-note [data-act=tpl-pick]');
       } else {
         ok('Starts with the template, no profile questions', (await st()).step === 'template');
         ok('Continue is blocked until a template is picked', await p.locator('[data-act=next]').isDisabled());

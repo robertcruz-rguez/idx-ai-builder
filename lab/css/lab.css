@@ -316,3 +316,5 @@ details.mix .fld{margin-top:10px}
 .m__w .tpl__shot{height:170px}
 .m__w .tpl__meta span:last-child{display:none}
 @media (max-width:760px){.top .lbl{display:none}.top__right .btn--ai{padding:0 9px}.m__w .tpl__acts{flex-wrap:wrap}.m__w .tpl__acts .btn{flex:1}.m__w .tpls{grid-template-columns:1fr!important}.m__w .tpl__shot{height:200px}.foot .only-mobile{margin-left:auto}}
+@media (max-width:1320px){.top__title{display:none}.steps li:not(.is-current) .lbl{display:none}}
+@media (max-width:860px) and (min-width:761px){.top__right .btn--ai .lbl{display:none}}

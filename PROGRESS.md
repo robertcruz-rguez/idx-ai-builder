@@ -1,24 +1,30 @@
 # PROGRESS — Website Creation Prototype Lab
 
 ## Completado
-- Fase 1: Prototype Lab en `/` (4 modelos al mismo nivel, estado por modelo, Continuar/Abrir). Original en `/original/` (`<base href="../">`). Pestaña "LAB" (volver / reiniciar) en todos los modelos.
-- Fase 2: base compartida `lab/js` — `catalog.js` (catálogo real del CMS), `core.js` (estado, persistencia `idx-lab:<modelo>:v1`, buildSite con Home por template, estilo compuesto, contenido simulado sin datos inventados, setup), `app.js` (pasos, preview, editor de contenido por formularios, Help me write, setup con flujos, publicación, dashboard), `chat.js` (motor de conversación).
-- Fase 3: `/wizard/` completo sin IA: template → marca → páginas → datos → contenido → setup y publicación → dashboard.
-- Fase 4: `/assisted/` con recomendaciones en cada paso, Help me write, guía de setup y "Continue in chat" con estado compartido.
-- Fase 5: `/conversational/` chat-first con componentes visuales en la conversación, edición de respuestas previas, editor de contenido superpuesto y setup en el chat.
-- `view/?m=<modelo>` muestra la versión publicada (snapshot), navegable; los borradores posteriores no aparecen.
-- Renderer compartido: menú hamburguesa del sitio ahora funcional en mobile.
+- Prototype Lab en `/` con los 4 modelos al mismo nivel (estado, Abrir/Continuar). Pestaña "LAB" en cada modelo (volver, reiniciar).
+- 01 Original (`/original/`): onboarding revisado (especialidades validadas, Team como forma de trabajo, New developments sin componente no integrado), Website setup con Domain y Publish, estado publicado y sitio publicado navegable.
+- Base compartida `lab/js` (catálogo real del CMS, estado, buildSite, contenido simulado, setup, publicación, dashboard, motor de chat).
+- 02 Guided Wizard, 03 AI-Assisted Wizard (recomendaciones, Help me write, guía de setup, Continue in chat) y 04 Conversational Setup: recorridos completos hasta publicación y dashboard.
+- `view/?m=<modelo>`: versión publicada navegable (menú mobile funcional).
+- Documentación: `docs/14-prototype-lab.md` (decisiones, imágenes, evaluación, recomendación). Comparación visual: `docs/lab/four-models-1440.png`.
 
-## Pruebas (Playwright)
-- tests/lab.js: 1440x900, 768x1024 y 390x844 — wizard 27/27·27/27·28/28, assisted 32/32·32/32·33/33, conversational 21/21·21/21·22/22.
-- tests/flow.js (original): 1440x900 80/80, 390x844 76/76.
+## Pruebas (última ejecución completa, Playwright)
+| Suite | 1920×1080 | 1440×900 | 1366×768 | 768×1024 | 390×844 |
+|---|---|---|---|---|---|
+| lab · wizard | 27/27 | 27/27 | 27/27 | 27/27 | 28/28 |
+| lab · assisted | 35/35 | 35/35 | 35/35 | 35/35 | 36/36 |
+| lab · conversational | 21/21 | 21/21 | 21/21 | 21/21 | 22/22 |
+| flow (original) | 84/84 | 84/84 | 84/84 | 84/84 | 80/80 |
+| scenarios (original) | — | 39/39 | — | — | 39/39 |
+- Además: sin superposiciones ni scroll horizontal entre 800 y 1320 px (comprobación puntual).
 
-## Pendiente
-- Evolución del modelo original (onboarding validado, setup + publicación + dashboard compartidos, responsive).
-- QA en 1920x1080 y 1366x768, capturas comparativas, evaluación final.
+## Problemas conocidos / limitaciones
+- Sin fotografía autorizada: biblioteca ilustrada marcada como muestra + subida de fotos propias.
+- IA, cPanel, IDX, DNS, SSL, hosting y publicación son simulados.
+- En el conversacional, el preview queda vacío hasta elegir template.
 
-## Problemas conocidos
-- Sin fotografía autorizada: biblioteca ilustrada + subida de fotos propias.
+## Publicación
+- Ver `git log -1`. GitHub Pages verificado tras el push.
 
 ## Siguiente tarea concreta
-- Original: revisar preguntas (especialidades/audiencias del catálogo), conectar "Save draft" al setup y publicación compartidos.
+- Validar con producto los puntos de docs/14 §8.

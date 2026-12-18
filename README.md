@@ -1,3 +1,28 @@
+# IDXBoost — Website Creation Prototype Lab
+
+Prototipo estático (GitHub Pages) con cuatro modelos de creación de sitios, comparables entre sí:
+
+| Modelo | Ruta |
+|---|---|
+| Prototype Lab (menú interno) | `/` |
+| 01 Original AI Website Builder | `/original/` |
+| 02 Guided Wizard | `/wizard/` |
+| 03 AI-Assisted Wizard | `/assisted/` |
+| 04 Conversational Setup | `/conversational/` |
+| Sitio publicado | `/view/?m=<modelo>` |
+
+Detalle, decisiones, evaluación y QA: `docs/14-prototype-lab.md`. Estado: `PROGRESS.md`. Continuidad: `HANDOFF.md`.
+
+Pruebas (Windows, PowerShell):
+
+```
+npm i -D playwright
+node tests\lab.js 1440x900 390x844
+node tests\flow.js 1440x900
+```
+
+---
+
 # IDXBoost — Build it with AI (prototipo navegable)
 
 Abrí `index.html` en Chrome. Funciona con `file://` y no necesita servidor, dependencias ni red: las fuentes son locales.

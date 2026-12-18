@@ -430,7 +430,7 @@
     return h + footHtml(idx('template') > 0, st.template ? esc(L.byKey(L.TEMPLATES, st.template).name) + ' selected' : 'Pick a template to continue', '<button type="button" class="btn btn--primary" data-act="next"' + (st.template ? '' : ' disabled') + '>Continue' + I('arrow') + '</button>');
   };
   VIEWS.brand = function () {
-    var h = '<div class="step"><div class="panel"><div><h1>Make it yours</h1><p class="lead">' + (AI ? 'Choose the personality of your brand. It sets the voice of your texts, the type and the photo direction.' : 'Pick a style for your ' + esc(L.byKey(L.TEMPLATES, st.template).name) + ' template, or mix your own.') + '</p></div>';
+    var h = '<div class="step"><div class="panel"><div><h1>Make it yours</h1><p class="lead">' + (AI ? 'Choose the personality of your brand. It sets the voice of your texts, the type and the photo direction.' : 'Your ' + esc(L.byKey(L.TEMPLATES, st.template).name) + ' template is ready to use. Keep its look or personalize the details.') + '</p></div>';
     if (AI) h += G.personality();
     if (AI && st.personality) { var rs = A.recStyle(), cs = st.style || L.byKey(L.TEMPLATES, st.template).style; if (rs !== cs) h += '<div class="ai-note">' + I('sparkles') + '<div><p>For a ' + esc(st.personality) + ' brand, <b>' + esc(L.byKey(L.STYLES, rs).name) + '</b> fits better than the template default.</p><div class="ai-note__acts"><button type="button" class="link" data-act="style" data-v="' + rs + '">Use ' + esc(L.byKey(L.STYLES, rs).name) + '</button></div></div></div>'; }
     h += (AI?G.styles():'<details class="brand-advanced"><summary>Customize template colors, fonts and buttons</summary>'+G.styles()+'</details>') + G.identity() + '</div>' + stageHtml({ note: 'Live preview' }) + '</div>';
@@ -438,19 +438,19 @@
   };
   VIEWS.pages = function () {
     var rec = AI ? A.recPages() : null, diff = rec && Object.keys(rec).some(function (k) { return !!rec[k] !== !!st.pages[k]; });
-    var h = '<div class="step"><div class="panel"><div><h1>Choose your pages</h1><p class="lead">Selected pages are created and added to your menu. You can add or remove them later.</p></div>';
+    var h = '<div class="step"><div class="panel"><div><h1>Choose your pages</h1><p class="lead">Start with the pages your clients need. Your navigation updates as you make changes.</p></div>';
     if (diff) h += '<div class="ai-note">' + I('sparkles') + '<div><p>' + (rec.sold ? 'You work with sellers, so a Sold Properties page helps show results.' : 'For your goal, Home, About, Contact and your IDX search are enough to start.') + '</p><div class="ai-note__acts"><button type="button" class="link" data-act="pages-rec">Apply suggestion</button></div></div></div>';
     h += G.pages() + '</div>' + stageHtml({ note: 'Switch pages to preview them' }) + '</div>';
     var n = Object.keys(st.pages).filter(function (k) { return st.pages[k]; }).length;
     return h + footHtml(true, n + ' pages', '<button type="button" class="btn btn--primary" data-act="next">Continue' + I('arrow') + '</button>');
   };
   VIEWS.details = function () {
-    var h = '<div class="step"><div class="panel"><div><h1>Check your details</h1><p class="lead">They fill the header, footer, contact sections and every text with your name. Changes here update your site, not cPanel.</p></div>' + G.details() + '</div>' + stageHtml({ note: 'Header, footer and contact update live' }) + '</div>';
+    var h = '<div class="step"><div class="panel"><div><h1>Check your details</h1><p class="lead">Review the information already available in your profile. Changes apply to this website only.</p></div>' + G.details() + '</div>' + stageHtml({ note: 'Header, footer and contact update live' }) + '</div>';
     return h + footHtml(true, '', '<button type="button" class="btn btn--primary" data-act="next">' + (AI ? 'Write my texts' : 'Continue') + I('arrow') + '</button>');
   };
   VIEWS.content = function () {
     var miss = L.missing(st);
-    var h = '<div class="step"><div class="panel"><div><h1>Review your content</h1><p class="lead">' + (AI ? 'Your texts were written from your profile and brand voice. Edit any field, or use Help me write for alternatives.' : 'Texts come with your template, already using your name and market. Edit any field; the preview updates as you type.') + '</p></div>';
+    var h = '<div class="step"><div class="panel"><div><h1>Review your content</h1><p class="lead">' + (AI ? 'Your texts were written from your profile and brand voice. Edit any field, or use Help me write for alternatives.' : 'Your template includes starter content. Review what matters now and refine the rest later.') + '</p></div>';
     if (!AI && miss.length) h += '<p class="wizard-note">Review sample content before publishing. Optional sections can be completed later.</p>';
     if (AI && miss.length) h += '<div class="ai-note">' + I('sparkles') + '<div><p><b>Still sample:</b> ' + esc(miss.map(function (m) { return m.label.toLowerCase(); }).join('; ')) + '. You can publish now and add them later.</p>' + (miss.some(function (m) { return m.key === 'photo'; }) ? '<div class="ai-note__acts"><button type="button" class="link" data-act="goto" data-v="details">Add your photo</button></div>' : '') + '</div></div>';
     h += G.content() + '</div>' + stageHtml({ note: 'Click a section in the preview to edit it' }) + '</div>';
@@ -458,7 +458,7 @@
   };
   VIEWS.setup = function () {
     var g = AI ? A.guide() : null;
-    var h = '<div class="step--wide"><div class="wrap" style="max-width:820px"><div class="headline"><div><h1>Set up your site</h1><p>Each task opens what it needs. Required tasks must be done before publishing; the rest can wait.</p></div></div>';
+    var h = '<div class="step--wide"><div class="wrap" style="max-width:820px"><div class="headline"><div><h1>Set up your site</h1><p>Review the launch checklist. Complete required items and leave optional settings for later.</p></div></div>';
     if (g) h += '<div class="ai-note" style="margin-bottom:14px">' + I('sparkles') + '<div><p>' + esc(g[0]) + '</p>' + (g[1] ? '<div class="ai-note__acts"><button type="button" class="link" data-act="task" data-v="' + g[1] + '" data-force="1">' + esc(g[2]) + '</button></div>' : '') + '</div></div>';
     h += G.tasks() + '<div class="box" style="margin-top:18px;padding:16px">' + G.publish() + '</div></div></div>';
     return h + footHtml(true, st.publish.status === 'published' ? 'Published ' + new Date(st.publish.at).toLocaleString() : 'Draft · not published', st.publish.status === 'published' ? '<button type="button" class="btn btn--primary" data-act="goto" data-v="dashboard">Go to dashboard' + I('arrow') + '</button>' : '');
@@ -506,6 +506,7 @@
     if (!VIEWS[v]) v = STEPS[0][0];
     document.getElementById('app').innerHTML = topHtml() + '<main class="app" id="main">' + VIEWS[v]() + '</main>';
     if (ui.preview) { var sp = $('.step'); if (sp) sp.classList.add('show-preview'); }
+    var panel=$('.panel');if(panel){var intro=panel.firstElementChild;if(intro){intro.classList.add('editorial-intro');var kicker=document.createElement('div');kicker.className='editorial-kicker';kicker.textContent='STEP '+(idx(v)+1)+' OF '+STEPS.length+' · '+STEPS[idx(v)][1];intro.prepend(kicker);}}
     if(lastPaintedStep!==v){var main=$('#main');if(main)main.classList.add('wizard-arrival');lastPaintedStep=v;}
     paintPreview(); paintMinis(); renderAssist();
     if (A.afterRender) A.afterRender();

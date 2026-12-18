@@ -43,7 +43,7 @@
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
     var k = b.getAttribute('data-bar');
-    if(k==='home'){if(S.busy){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
+    if(k==='home'){if(S.visualHandoff){if(S.publication&&S.publication.running)return;window.parent.postMessage({type:'idx-visual-exit'},location.origin);return;}if(S.busy){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
     else if (k === 'create') openConfirm();
@@ -347,6 +347,7 @@
       if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); return; }
       if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
     syncAIButton();
+    if(S.visualHandoff){$('#rv').classList.add('is-visual-handoff');$('#aiPanel').setAttribute('aria-label','Section editor');$('#aiPanel .as__head').hidden=true;$('#msgs').hidden=true;$('#ctx').hidden=true;$('#rvComposer').hidden=true;}
     $('#pageToggle').addEventListener('click', function () { togglePicker($('#pagePicker').hidden); });
     $('#pagePicker').addEventListener('click', function (e) {
       var t = e.target.closest('[data-page]'), section = e.target.closest('[data-nav-section]');
@@ -1617,5 +1618,6 @@
   
   /* API de prueba (Playwright): estado legible sin tocar la UI. */
   window.__idx = { S: S, store: store, go: go, QS: QS };
+  window.addEventListener('message',function(e){if(e.origin!==location.origin||e.source!==window.parent||!e.data||e.data.type!=='idx-visual-open'||!e.data.site)return;store.load(e.data.site);S.answers=store.site.answers;S.msgs=[];S.visualHandoff=true;templateWorkspace();});
   go('start');
 })(window.IDXAI = window.IDXAI || {});

@@ -7,3 +7,9 @@
 .labbar__back::before{content:"\2190";margin-right:6px}
 @media (prefers-reduced-motion:reduce){.labbar{transition:none}}
 @media print{.labbar{display:none}}
+@media (max-width:760px){
+  .labbar{right:auto;left:0;top:42%;border-radius:0 6px 6px 0;max-width:22px;opacity:.85}
+  .labbar::before{padding:10px 5px;font-size:9px}
+  .labbar:hover,.labbar:focus-within{max-width:340px;opacity:1}
+  .labbar__name{display:none}
+}

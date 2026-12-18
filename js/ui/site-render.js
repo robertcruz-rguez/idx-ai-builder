@@ -199,7 +199,7 @@
       '<div class="s-wrap s-nav"><span class="s-logo">' + esc(p.name) + '<small>Real Estate</small></span><nav class="s-nav__links" aria-label="Site preview navigation">' +
       site.navigation.filter(function (n) { return n.visible; }).map(function (n) {
         return '<a data-nav="' + n.page + '" class="' + (n.page === page ? 'on' : '') + '">' + esc(n.label) + '</a>';
-      }).join('') + '</nav><span class="s-burger" aria-hidden="true"><i></i><i></i><i></i></span></div></header>';
+      }).join('') + '</nav><button type="button" class="s-burger" data-burger aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button></div></header>';
   }
   function footer(site, preset) {
     var p = site.profile;
@@ -222,6 +222,11 @@
     return '<div class="site" data-layout="' + NS.PRESET_META[preset].layout + '" data-preset="' + preset + '" style="' + NS.presetVars(preset) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<div class="s-main">' + body + '</div>' + footer(site, preset) + '</div>';
   };
 
+  if (typeof document !== 'undefined') document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-burger]'); if (!b) return;
+    var h = b.closest('.s-hdr'); if (!h) return;
+    var open = !h.classList.contains('is-menu'); h.classList.toggle('is-menu', open); b.setAttribute('aria-expanded', String(open));
+  });
   NS.roleLabel = function (role) {
     return ({ hero: 'Hero', 'hero-agent': 'Hero', listings: 'Listings', 'property-search': 'Quick Search', neighborhoods: 'Neighborhoods', 'about-teaser': 'Agent profile', about: 'Agent profile', stats: 'Stats', testimonials: 'Testimonials', 'home-valuation': 'Home valuation form', cta: 'Call to action', 'page-header': 'Page header', 'contact-form': 'Contact form', 'contact-info': 'Agent contact', faqs: 'FAQs', mortgage: 'Mortgage Calculator', 'map-search': 'Map Search', developments: 'New development', featured: 'Featured property', campaign: 'Campaign hero', 'property-detail': 'Property Detail', navigation: 'Navigation' })[role] || role;
   };

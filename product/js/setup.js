@@ -293,7 +293,7 @@
     var b = st.brokerage, ag = st.agent, l = st.listings;
     switch (a) {
       case 'start': st.mode = 'assistant'; ui.chatOpen = true; if (!st.chat.length) say(ASK.brokerage(), 'brokerage'); save(); return render();
-      case 'mode': st.mode = v; if (v === 'assistant') say(st.chat.length ? 'I\u2019m here. We\u2019re on ' + STEPS[idx(st.step)][1].toLowerCase() + '. ' + ASK[st.step]() : ASK[st.step](), st.step); save(); return render();
+      case 'mode': st.mode = 'assistant'; ui.chatOpen = true; if (!st.chat.length) say(ASK.brokerage(), 'brokerage'); save(); return render();
       case 'exit': save(); st.mode = null; ui.preview = false; ui.chatOpen = true; return render();
       case 'buddy-toggle': ui.chatOpen = !ui.chatOpen; return render();
       case 'reset': localStorage.removeItem(KEY); st = fresh(); ui.preview = false; return render();
@@ -528,6 +528,13 @@
   });
   document.addEventListener('click', function (e) { if (e.target.closest('#chatSend')) { var ta = $('#chatIn'), v = ta.value.trim(); if (!v || ui.busy) return; ta.value = ''; syncSend(); interpret(v); } });
   window.addEventListener('resize', function () { paintMinis(); });
+  document.addEventListener('pointermove', function (e) {
+    if (e.pointerType && e.pointerType !== 'mouse') return;
+    document.querySelectorAll('.buddy-mark .buddy-pupil').forEach(function (p) {
+      var r = p.ownerSVGElement.getBoundingClientRect(), dx = (e.clientX - (r.left + r.width / 2)) / Math.max(1, r.width / 2), dy = (e.clientY - (r.top + r.height / 2)) / Math.max(1, r.height / 2);
+      p.style.transform = 'translate(' + Math.max(-1, Math.min(1, dx)) * 1.1 + 'px,' + Math.max(-1, Math.min(1, dy)) * 1.1 + 'px)';
+    });
+  });
 
   NS.SETUP = { st: function () { return st; }, buildSite: buildSite, listingIds: listingIds, render: render };
   render();

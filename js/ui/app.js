@@ -383,8 +383,8 @@
   }
   function renderTabs() {
     var pending = !!(S.setupFlow && !S.setupFlow.generated), p = pageList().find(function(p){return p[0]===S.rv.page;});
-    $('#pageCurrent').textContent = pending ? 'Preview' : p ? p[1] : 'Home';
-    $('#pageToggle').disabled = pending;
+    $('#pageCurrent').textContent = p ? p[1] : 'Home';
+    $('#pageToggle').disabled = false;
   }
   document.addEventListener('pointerdown',function(e){var p=$('#pagePicker');if(p&&!p.hidden&&!e.target.closest('.page-nav'))togglePicker(false);});
   function curSection() {
@@ -395,7 +395,7 @@
   }
   function renderPreview() {
     var host = $('#siteHost'); if (!host) return;
-    if (S.setupFlow && !S.setupFlow.generated) { host.innerHTML = pendingPreview(); placeOverlay(); return; }
+    if (setupPending()) { host.innerHTML = NS.renderSite(store.site, S.rv.page, {prop:S.rv.prop}); return; }
     host.innerHTML = NS.renderSite(store.site, S.rv.page, { selected: S.rv.selected, refining: S.rv.refining, prop: S.rv.prop });
     var hdr = host.querySelector('.s-hdr'); if (hdr && S.rv.selected === '__header') hdr.classList.add('is-selected');
     if (S.changed) {

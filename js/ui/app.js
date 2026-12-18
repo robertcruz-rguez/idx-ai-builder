@@ -31,9 +31,9 @@
     if (S.screen === 'review') {
       acts = '<button type="button" class="btn btn--ghost btn--icon" data-bar="undo" aria-label="Undo"' + (store.past.length ? '' : ' disabled') + '>' + I('undo') + '</button>' +
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
-        '<button type="button" class="btn bar-setup" data-bar="setup" aria-label="Website setup">' + I('settings') + '<span>Website setup</span></button>' +
+        '<button type="button" class="btn btn--ghost btn--icon bar-setup" data-bar="setup" aria-label="Website settings" title="Website settings">' + I('settings') + '</button>' +
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
-        '<button type="button" class="btn" data-bar="domain">Domain · ' + (store.site.settings.customDomain ? 'DNS pending' : 'Not connected') + '</button>' + '<button type="button" class="btn" data-bar="create">Save draft</button><button type="button" class="btn btn--primary" data-bar="publish">Publish</button>';
+        '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn" data-bar="create">Save draft</button><button type="button" class="btn btn--primary publish-primary" data-bar="publish">'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
     }
@@ -570,6 +570,7 @@
     box.querySelectorAll('.msg__acts[data-plan]').forEach(function (a) { if (!S.pending || S.pending.id !== a.getAttribute('data-plan')) a.remove(); });
     S.msgs.slice(existing.length).forEach(function(m,i){
       var node = document.createElement('div'); node.className = 'msg msg--'+m.r+(m.fresh?' is-new':'')+(m.sep?' msg--sep':''); node.textContent=m.t;
+      if(m.task){var task=document.createElement('div');task.className='task-progress';task.dataset.taskId=m.task.id;task.innerHTML=taskMarkup(m.task);node.appendChild(task);}
       if (m.steps) { var ol = document.createElement('ol'); ol.className = 'msg__plan'; m.steps.forEach(function (st) { var li = document.createElement('li'); li.textContent = st; ol.appendChild(li); }); node.appendChild(ol); }
       if (m.note) { var nt = document.createElement('p'); nt.className = 'msg__note'; nt.textContent = m.note; node.appendChild(nt); }
       if (m.img) { var im = document.createElement('img'); im.className = 'msg__img'; im.alt = m.r === 'u' ? 'Uploaded photo' : 'Headshot on file'; im.src = m.img; node.appendChild(im); }
@@ -579,7 +580,7 @@
     });
     box.scrollTop = box.scrollHeight;
   }
-  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null }; }), setup: S.setupFlow || null }; store.save(); }
+  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, task:m.task || null }; }), setup: S.setupFlow || null }; store.save(); }
   function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); persistChat(); }
   function suggestions(sec) {
     var r = sec && sec.role, site = store.site;
@@ -596,7 +597,7 @@
     if (setupPending()) return renderSetupCtx(c);
     var jp = $('#journeyProgress'); if(jp) jp.hidden=true; var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
-    c.innerHTML = '<div class="journey-actions"><button class="sug" data-prompt="Website setup">Website setup</button><button class="sug launch-action" data-prompt="Publish demo website">Publish demo website</button></div>' + (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
+    c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
       '<div class="sugs" aria-label="Suggestions">' + (S.busy || S.pending ? [] : suggestions(sec).slice(0,3)).map(function (s) { var label = typeof s === 'string' ? s : s[0], prompt = typeof s === 'string' ? s : s[1]; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(prompt) + '">' + esc(label) + '</button>'; }).join('') + '</div>';
     c.onclick = function (e) {
       if (e.target.closest('[data-desel]')) { S.rv.selected = null; S.rv.pop = null; renderPreview(); renderCtx(); return; }
@@ -1141,23 +1142,35 @@
     var d=extensionDialog('Preview','<div class="cms-preview-site" inert>'+NS.renderSite(store.site,S.rv.page,{prop:S.rv.prop})+'</div>','cms-preview-dialog');
   }
 
-  function launchDemo() {
-    if (S.busy) return;
-    if (setupPending()) {say('Let’s finish your profile and website choices before publishing.');renderCtx();return;}
-    if (S.screen !== 'review') go('review');
-    focusAI();
-    say('Your website is ready for a simulated launch. I’ll walk through every publication stage. No real DNS, hosting or SSL changes will be made.');
-    thinking(true);
-    var stages=['Validate website and pages','Verify DNS (simulation)','Provision hosting (simulation)','Issue SSL certificate (simulation)','Deploy website (simulation)','Verify published website (simulation)'], n=0;
-    var frame=$('#frame'); if(frame)frame.classList.add('ai-building');
-    function next(){
-      if(n===stages.length){
-        thinking(false); if(frame)frame.classList.remove('ai-building');
-        try{store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');}catch(e){}
-        say('Your demo website has been published successfully in this simulation. All six stages are complete. Your actual website is not live on a public domain.',{note:'Demo only · No external deployment was performed.'});renderBar();renderCtx();return;
-      }
-      setStatus(stages[n]);setTimeout(function(){say('✓ '+stages[n]+' — complete');n++;next();},NS.reducedMotion?100:700);
-    }next();
+  function publicationState(){
+    if(S.publication && S.publication.running)return 'Publishing';
+    if(store.site.meta.status==='demo-published')return S.publishedSnapshot && S.publishedSnapshot!==JSON.stringify(store.site)?'Unpublished changes':'Published (demo)';
+    return 'Draft';
+  }
+  function taskMarkup(t){
+    return '<div class="task-head"><strong>'+esc(t.title)+'</strong><span>'+t.n+' / '+t.items.length+'</span></div><div class="task-track"><i style="width:'+Math.round(t.n/t.items.length*100)+'%"></i></div>'+t.items.map(function(x,j){return '<div class="task-row '+(j<t.n?'task-done':j===t.n&&!t.failed?'task-active':'')+'"><span class="task-check">'+(j<t.n?'✓':j===t.n&&!t.failed?'◌':'○')+'</span><span>'+esc(x)+'</span></div>';}).join('')+(t.failed?'<p>Operation failed. Please retry.</p>':t.n===t.items.length?'<p class="task-success">Complete'+(t.demo?' · Simulation':'')+'</p>':'');
+  }
+  function updateTask(t){
+    document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);});persistChat();
+  }
+  function launchDemo(){
+    if(setupPending()){extensionDialog('Finish website setup','<p>Complete the guided profile and website choices before publishing.</p><button class="btn btn--primary" data-ext-close>Continue setup</button>');return;}
+    if(S.publication && S.publication.running){showPublication(S.publication);return;}
+    if(S.busy)return;
+    var t={id:'publish-'+Date.now(),title:'Publishing your website',n:0,items:['Validate website and pages','Verify DNS','Provision hosting','Issue SSL certificate','Deploy website','Verify published website'],demo:true,running:false};
+    if(publicationState()==='Published (demo)'){t.n=t.items.length;showPublication(t);return;}
+    showPublication(t);
+  }
+  function showPublication(t){
+    var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>');
+    d.node.querySelector('[data-launch]').onclick=function(){
+      this.disabled=true;t.running=true;S.publication=t;renderBar();
+      addMsg({r:'a',t:'Let’s get your website ready to go live.',task:t});
+      function next(){
+        if(t.n===t.items.length){t.running=false;try{store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');}catch(e){} S.publishedSnapshot=JSON.stringify(store.site);say('Your demo website is published. All publication stages are complete.',{note:'Simulation only. No public domain was deployed.'});renderBar();updateTask(t);return;}
+        setTimeout(function(){t.n++;updateTask(t);next();},NS.reducedMotion?100:650);
+      }next();
+    };
   }
   function openConfirm() {
     var site = store.site, opener = document.activeElement;
@@ -1397,24 +1410,24 @@
       ['Preparing the preview', function () { site.settings.siteName = ctx.profile.name; site.settings.customDomain = f.domain || ''; store.load(site); }]
     ];
     var doneOps = [], i = 0;
-    f.step = 'generating'; f.options = []; thinking(true);
+    f.step = 'generating'; f.options = []; var task={id:'build-'+Date.now(),title:'Building your website',n:0,items:ops.map(function(o){return o[0];})}; addMsg({r:'a',t:'I’m putting your website together.',task:task}); thinking(true);
     function step() {
       if (i === ops.length) {
         thinking(false);
         f.generated = true; f.done.confirm = true; f.step = 'complete'; f.options = [];
         S.rv.page = 'home'; S.rv.selected = null; S.rv.pop = null;
-        addMsg({ r: 'a', t: 'Your website draft is ready.', steps: doneOps.map(function (x) { return x + ' ✓'; }) });
+        addMsg({ r: 'a', t: 'Your website draft is ready. Review it, then use Publish in the header to launch.' });
         say('You can ask me to change text, sections or how listings are displayed. Colors, fonts and the logo come from ' + b.name + ' and stay locked. Nothing is published.');
         go('review');
         return;
       }
       setStatus(ops[i][0] + '…');
       try { ops[i][1](); } catch (err) {
-        thinking(false);
+        task.failed=true;updateTask(task);thinking(false);
         return setupAsk('generate-error', 'Something went wrong while “' + ops[i][0].toLowerCase() + '”: ' + err.message + ' Your answers are saved.', [['Try again', 'Build my website'], ['Review my answers', 'Review my answers']]);
       }
-      doneOps.push(ops[i][0]); i++;
-      requestAnimationFrame(function () { requestAnimationFrame(step); });
+      doneOps.push(ops[i][0]); i++; task.n=i;updateTask(task);
+      setTimeout(step,NS.reducedMotion?0:350);
     }
     step();
   }
@@ -1506,7 +1519,7 @@
     var jp = $('#journeyProgress'); if(jp){jp.hidden=false; jp.innerHTML=progress;}
     c.innerHTML=''; c.onclick=null;
     var old=$('#inlineChoices'); if(old) old.remove();
-    c.innerHTML='<button class="sug setup-shortcut" data-prompt="Website setup">Website setup ↗</button>'; c.onclick=function(){go('setup');};
+    
     var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices); log.scrollTop=log.scrollHeight;}
     var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy || f.step==='name');
     var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';

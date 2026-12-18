@@ -1216,7 +1216,17 @@
       ]); return;
     }
     if(step==='listings'){
-      f.listingsSource=text; f.completed.listings=true;
+      f.listingsSource=text;
+      if(/search by filters/i.test(text)){
+        thinking(false); setupQuestion('listingFilters','What kind of properties and price range should I focus on? You can answer naturally, for example: condos under $700,000.',[]); $('#rvInput').placeholder='Describe your property search…'; return;
+      }
+      f.completed.listings=true;
+      thinking(false); setupQuestion('personality','How should your brand come across to potential clients?',[
+        ['Professional','Professional'],['Approachable','Warm'],['Premium','Luxury'],['Bold and modern','Bold']
+      ]); return;
+    }
+    if(step==='listingFilters'){
+      f.listingsFilters=text; f.completed.listings=true;
       thinking(false); setupQuestion('personality','How should your brand come across to potential clients?',[
         ['Professional','Professional'],['Approachable','Warm'],['Premium','Luxury'],['Bold and modern','Bold']
       ]); return;

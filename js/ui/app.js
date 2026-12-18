@@ -292,7 +292,7 @@
   }
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
-      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
+      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>IDX Guide</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">' + I('panel') + '</button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
@@ -606,6 +606,7 @@
     $('#rvInput').placeholder = S.ask ? S.ask.placeholder : sec ? 'Tell me what to change in ' + NS.roleLabel(sec.role) : 'What do you want your site to do?';
   }
   function syncSend() {
+    if(window.IDXGuide)window.IDXGuide.mount();
     var inp = $('#rvInput'), send = $('#rvSend'), c = $('#rvComposer'); if (!inp || !send) return;
     var ready = !S.busy && inp.value.trim().length > 0;
     send.disabled = !ready; c.classList.toggle('has-text', ready);
@@ -613,7 +614,7 @@
   function thinking(on) {
     var c = $('#rvComposer'); if (c) c.classList.toggle('is-thinking', on);
     var d = $('#aiDot'); if (d) d.classList.toggle('is-busy', on);
-    S.busy = on; renderCtx();
+    S.busy = on; if(window.IDXGuide)window.IDXGuide.setState(on?'thinking':'idle'); renderCtx();
     var box = $('#msgs'), status = $('#aiThinking');
     if (on && box && !status) { status = document.createElement('div'); status.id='aiThinking'; status.className='ai-thinking'; status.setAttribute('role','status'); status.innerHTML='<span class="ai-thinking__text">'+esc(S.aiStatus||'Thinking')+'</span>'; box.appendChild(status); box.scrollTop=box.scrollHeight; }
     if (!on && status) status.remove();
@@ -1164,6 +1165,7 @@
     if($('#siteHost')){$('#siteHost').setAttribute('tabindex','-1');$('#siteHost').focus({preventScroll:true});}
   });
   function updateTask(t){
+    if(window.IDXGuide&&t.n===t.items.length&&!t.failed)window.IDXGuide.setState('success');
     document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);});persistChat();
   }
   function launchDemo(){

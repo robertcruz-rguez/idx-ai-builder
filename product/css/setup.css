@@ -193,3 +193,6 @@
 .chat-attach{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--gray);cursor:pointer}
 .chat-attach:hover{border-color:var(--blue);color:var(--blue)}
 .chat-attach svg{width:17px;height:17px}
+
+/* Minimized assistant stays in the chat column instead of jumping over the preview. */
+.setup2>.buddy-launcher--panel{position:relative;right:auto;bottom:auto;grid-column:1;grid-row:1;align-self:start;justify-self:start;margin:20px 16px;z-index:3}

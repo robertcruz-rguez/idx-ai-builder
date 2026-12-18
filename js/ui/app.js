@@ -1159,7 +1159,7 @@
     ];
     var i=0;
     function next(){
-      if(i<stages.length){setSetupStatus(stages[i][0]);setTimeout(next,NS.reducedMotion?90:stages[i++][1]);return;}
+      if(i<stages.length){setSetupStatus(stages[i][0]);var delay=stages[i][1];i++;setTimeout(next,NS.reducedMotion?90:delay);return;}
       store.load(NS.compose(a));
       S.setupFlow.completed.personality=true;
       S.setupFlow.step='complete'; S.setupFlow.options=[['Review home page','Show me the home page'],['View listings','Show me the listings'],['Review pages','What pages are included?']];
@@ -1248,7 +1248,7 @@
     var c=$('#ctx');if(!c)return;
     if(!S.setupFlow){return;}
     var f=S.setupFlow, idx=setupSteps.findIndex(function(x){return x[0]===f.step;});
-    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of 6 completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,6).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===f.step?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
+    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of 7 completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,7).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===f.step?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
     var opts=(S.busy||!f.options.length)?'':'<div class="sugs" aria-label="Suggested replies">'+f.options.map(function(o){return '<button type="button" class="sug" data-prompt="'+esc(o[1])+'">'+esc(o[0])+'</button>';}).join('')+'</div>';
     c.innerHTML=progress+opts;
     c.onclick=function(e){var b=e.target.closest('[data-prompt]');if(b)sendChat(b.dataset.prompt);};

@@ -650,7 +650,7 @@
     var d = $('#aiDot'); if (d) d.classList.toggle('is-busy', on);
     S.busy = on; renderCtx();
     var box = $('#msgs'), status = $('#aiThinking');
-    if (on && box && !status) { status = document.createElement('div'); status.id='aiThinking'; status.className='ai-thinking'; status.setAttribute('role','status'); status.innerHTML='<span class="ai-thinking__mark" aria-hidden="true">'+I('sparkles')+'</span><span class="ai-thinking__text">'+esc(S.aiStatus||'Thinking')+'</span>'; box.appendChild(status); box.scrollTop=box.scrollHeight; }
+    if (on && box && !status) { status = document.createElement('div'); status.id='aiThinking'; status.className='ai-thinking'; status.setAttribute('role','status'); status.innerHTML='<span class="ai-thinking__text">'+esc(S.aiStatus||'Thinking')+'</span>'; box.appendChild(status); box.scrollTop=box.scrollHeight; }
     if (!on && status) status.remove();
     if (!on) S.aiStatus = null;
     syncSend();

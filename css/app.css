@@ -703,3 +703,39 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
   .bar.is-review .steps{display:none!important}
   .rv .as__ctx{margin-top:0}
 }
+
+
+/* Product chrome refinement: remove hard outlines and divider rules. */
+:root{
+  --radius:14px;
+  --radius-sm:12px;
+  --idx-line:transparent;
+  --input:transparent;
+  --idx-shadow:0 8px 28px rgba(31,42,58,.06);
+}
+.bar{border:0!important;box-shadow:0 2px 16px rgba(31,42,58,.035)!important}
+.bar__product{border-left:0!important;padding-left:0!important}
+.steps li+li::before{display:none!important}
+.btn{border:0!important;box-shadow:none}
+.btn:hover{border:0!important}
+.seg{border:0!important;background:#f1f4f7;border-radius:12px}
+.seg button+button{border-left:0!important}
+.pick{border:0!important;border-radius:20px;background:#fff;box-shadow:0 8px 28px rgba(31,42,58,.06);transition:transform .18s ease,box-shadow .18s ease}
+.pick:hover{border:0!important;transform:translateY(-2px);box-shadow:0 14px 34px rgba(31,42,58,.10)}
+.achip,.opt,.choice,.gcard,.scard{border:0!important;box-shadow:0 4px 16px rgba(31,42,58,.045)}
+.composer,.rv .composer{border:0!important;box-shadow:0 5px 22px rgba(31,42,58,.07)!important;background:#fff}
+.composer:focus-within,.rv .composer:focus-within{border:0!important;box-shadow:0 0 0 3px rgba(21,126,220,.09),0 6px 22px rgba(31,42,58,.07)!important}
+.composer::before{display:none!important}
+.rv{gap:16px!important;padding:16px!important;background:#f4f6f9!important}
+.rv .as{border:0!important;border-radius:20px!important;box-shadow:0 8px 30px rgba(31,42,58,.055)!important}
+.rv .as__head{border:0!important}
+.rv .msg--a,.rv .msg--u{border:0!important}
+.rv .sug{border:0!important;box-shadow:0 4px 14px rgba(31,42,58,.05)}
+.rv .sug:hover{border:0!important}
+.rv .pv__bar{border:0!important;box-shadow:0 5px 20px rgba(31,42,58,.045)!important}
+.rv .page-toggle,.rv .page-picker{border:0!important;box-shadow:0 8px 26px rgba(31,42,58,.07)!important}
+.rv .dev-seg{border:0!important}
+.rv .setup-progress{border:0!important;background:#fff;box-shadow:0 4px 16px rgba(31,42,58,.045)}
+.rv .frame{border:0!important;box-shadow:0 12px 34px rgba(35,48,66,.09)!important}
+.rv .as__head h2{font-weight:650}
+@media(max-width:760px){.rv{padding:0!important;gap:0!important}.rv .as{border-radius:18px 18px 0 0!important}.rv .pv__bar{border-radius:14px!important}}

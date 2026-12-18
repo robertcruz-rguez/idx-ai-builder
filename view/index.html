@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Published site — IDXBoost Prototype Lab</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/site.css">
+<style>
+html,body{margin:0;background:#fff}
+.frame{container-type:inline-size;container-name:site;width:100%}
+.frame a[data-nav]{cursor:pointer}
+.pub-note{position:fixed;left:12px;bottom:12px;z-index:50;background:#1b2230;color:#cfd6df;font:500 12px/1.4 'Open Sans',system-ui,sans-serif;padding:8px 12px;border-radius:6px;max-width:calc(100% - 24px);box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.pub-note a{color:#9cc9f3}
+.pub-empty{font:14px/1.5 'Open Sans',system-ui,sans-serif;color:#2b3547;max-width:520px;margin:80px auto;padding:0 20px;text-align:center}
+</style>
+</head>
+<body>
+<div class="frame" id="frame"></div>
+<script src="js/engine/data.js"></script>
+<script src="js/engine/provider.js"></script>
+<script src="js/engine/site-engine.js"></script>
+<script src="js/ui/site-render.js"></script>
+<script src="js/ui/icons.js"></script>
+<script src="js/ui/editor.js"></script>
+<script src="lab/js/catalog.js"></script>
+<script src="lab/js/core.js"></script>
+<script>
+(function (NS) {
+  var L = NS.LAB, q = new URLSearchParams(location.search), m = q.get('m'), page = q.get('p') || 'home', f = document.getElementById('frame');
+  var NAMES = { wizard: '02 Guided Wizard', assisted: '03 AI-Assisted Wizard', conversational: '04 Conversational Setup', original: '01 Original AI Website Builder' };
+  var raw = null, s = null;
+  try { raw = localStorage.getItem(m === 'original' ? 'idx-ai-builder:v1' : 'idx-lab:' + m + ':v1'); s = raw && JSON.parse(raw); } catch (e) {}
+  var snap = null;
+  if (m === 'original') snap = s && s.published ? s.published : null;
+  else snap = s && s.publish && s.publish.status === 'published' ? s.publish.snapshot : null;
+  if (!snap) { document.body.innerHTML = '<div class="pub-empty"><h1 style="font:600 22px Montserrat,sans-serif">Nothing published yet</h1><p>This model (' + (NAMES[m] || m) + ') has not published a site in this browser. Publish it from Set up your site.</p><p><a href="./">Back to website setup</a></p></div>'; return; }
+  function paint() {
+    var site;
+    if (m === 'original') site = snap.site;
+    else { snap.model = 'view'; site = L.buildSite(snap); }
+    if (!site.pages.some(function (p) { return p.kind === page; })) page = 'home';
+    f.innerHTML = NS.renderSite(site, page, {});
+    if (m !== 'original') L.decorate(f, snap);
+    document.title = (site.settings && site.settings.seoTitle) || 'Published site';
+  }
+  f.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-nav]'); if (!a) return;
+    e.preventDefault(); page = a.getAttribute('data-nav'); paint(); window.scrollTo(0, 0); try { history.replaceState(null, '', '?m=' + m + '&p=' + page); } catch (err) {}
+  });
+  paint();
+  var url = m === 'original' ? (snap.url || '') : s.publish.url;
+  var n = document.createElement('div'); n.className = 'pub-note';
+  n.innerHTML = 'Published version · simulated at ' + url + ' · ' + (NAMES[m] || '') + ' · <a href="' + (m === 'original' ? 'original/' : m + '/') + '">Back to the builder</a>';
+  document.body.appendChild(n);
+})(window.IDXAI);
+</script>
+</body>
+</html>

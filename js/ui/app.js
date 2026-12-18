@@ -1105,10 +1105,7 @@
 
 
   /* ── Conversational website setup (prototype flow; directory/MLS remain simulated) ── */
-  var setupSteps = [
-    ['brokerage','Brokerage'],['agent','Agent profile'],['focus','Business focus'],
-    ['clients','Clients'],['market','Market'],['listings','Listings'],['personality','Brand personality'],['complete','Website']
-  ];
+  var setupSteps = [['brokerage','Brokerage'],['agent','Agent profile'],['market','Market'],['listings','Listings'],['complete','Website']];
   var baseThinking = thinking;
   thinking = function(on) {
     baseThinking(on);
@@ -1127,18 +1124,31 @@
     renderCtx();
   }
   function startGuidedSetup(mode) {
-    S.answers = {fullName:'',mainMarket:'',focus:[],clients:[],goal:'buyer-leads',tone:'professional',style:'bahia',why:''};
+    /* One genuinely missing detail only. The rest comes from the existing demo profile
+       and sensible defaults; no five-question wizard is shown. */
+    S.answers = {
+      fullName: NS.AGENT.name,
+      mainMarket: NS.AGENT.city,
+      focus: ['luxury', 'waterfront'],
+      clients: ['buyers', 'sellers'],
+      goal: 'buyer-leads',
+      tone: 'professional',
+      style: 'bahia',
+      why: ''
+    };
     S.pick = {};
-    S.setupFlow = {mode:mode,step:'brokerage',options:[],completed:{},brokerage:'',agent:'',listingsSource:''};
+    S.setupFlow = {
+      mode: mode, step: 'brokerage', options: [], completed: {
+        agent: true, market: true, listings: true
+      }, brokerage: '', agent: NS.AGENT.name, listingsSource: 'Brokerage listings (sample)'
+    };
     S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
     S.rv = {page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,refining:null,prop:0,gen:false};
-    store.load(NS.compose({fullName:NS.AGENT.name,mainMarket:NS.AGENT.city,focus:['residential'],clients:['buyers'],goal:'buyer-leads',tone:'professional',style:'bahia',why:''}));
+    store.load(NS.compose(S.answers));
     go('review');
     $('#rv').classList.add('workspace-welcome');
-    addMsg({r:'a',t:mode==='launch'
-      ? 'Let’s get your website ready. I’ll use your brokerage identity and guide you through the details that are missing. You can review the result on the right as we go.'
-      : 'I’ll guide you through setting up your real estate website. We’ll confirm your brokerage, professional profile and listings, then prepare a website using an existing design.'});
-    setupQuestion('brokerage','First, what is the name of your brokerage?',[]);
+    addMsg({r:'a',t:'I’ll use the professional profile and market already present in this demo, and keep the existing website structure. I only need one detail to start: which brokerage is this site for?'});
+    setupQuestion('brokerage','What is the name of your brokerage?',[]);
     $('#rvInput').placeholder='Enter your brokerage name…';
     $('#rvInput').focus({preventScroll:true});
   }
@@ -1172,80 +1182,29 @@
     next();
   }
   function handleSetupAnswer(raw) {
-    var text=(raw||'').trim(); if(!text||S.busy)return;
+    var text = (raw || '').trim();
+    if (!text || S.busy) return;
     $('#rv').classList.remove('workspace-welcome');
-    $('#rvInput').value=''; autoGrow($('#rvInput')); syncSend();
+    $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
     addMsg({r:'u',t:text});
-    var f=S.setupFlow, step=f.step;
-    thinking(true);
-    var wait=NS.reducedMotion?100:650;
-    if(step==='brokerage'){
-      setSetupStatus('Checking brokerage details…');
-      setTimeout(function(){
-        f.brokerage=text; f.completed.brokerage=true; thinking(false);
-        addMsg({r:'a',t:'I’ve captured “'+text+'” as your brokerage. The brokerage directory is not connected in this prototype, so this is not a verified match.'});
-        setupQuestion('agent','What name should I use to identify your professional profile?',[]);
-        $('#rvInput').placeholder='Your professional name…';
-      },wait); return;
-    }
-    if(step==='agent'){
-      setSetupStatus('Looking for your professional profile…');
-      setTimeout(function(){
-        S.answers.fullName=text; f.agent=text; f.completed.agent=true; thinking(false);
-        addMsg({r:'a',t:'Got it. I’ve added '+text+' as the agent name for this setup. Live agent-directory matching is not connected yet.'});
-        setupQuestion('focus','What is your primary focus in real estate?',FOCUS_OPTS.map(function(o){return [o.t,o.k];}));
-      },wait); return;
-    }
-    if(step==='focus'){
-      var focusOpt=FOCUS_OPTS.filter(function(o){return o.k===text||o.t.toLowerCase()===text.toLowerCase();})[0];
-      if(!focusOpt){thinking(false);addMsg({r:'a',t:'Choose the area that best describes your business, or type one of the suggested options.'});renderCtx();return;}
-      S.pick.focus=focusOpt.k; S.answers.focus=focusOpt.v.slice(); f.completed.focus=true;
-      thinking(false); setupQuestion('clients','Who do you mostly work with?',CLIENT_OPTS.map(function(o){return [o.t,o.k];})); return;
-    }
-    if(step==='clients'){
-      var clientOpt=CLIENT_OPTS.filter(function(o){return o.k===text||o.t.toLowerCase()===text.toLowerCase();})[0];
-      if(!clientOpt){thinking(false);addMsg({r:'a',t:'Choose the client group that best describes your work.'});renderCtx();return;}
-      S.pick.clients=clientOpt.k; S.answers.clients=clientOpt.v.slice(); f.completed.clients=true;
-      thinking(false); setupQuestion('market','Which city or market should your website focus on?',[]); $('#rvInput').placeholder='Enter a city or market…'; return;
-    }
-    if(step==='market'){
-      if(text.length<2){thinking(false);addMsg({r:'a',t:'Please enter a city or market name so I can configure the website context.'});return;}
-      S.answers.mainMarket=text.replace(/[.!?]+$/,''); f.completed.market=true;
-      thinking(false); setupQuestion('listings','Which listings would you like to feature?',[
-        ['My listings','My own listings'],['Brokerage listings','Listings from my brokerage'],['Search by filters','Listings based on search filters']
-      ]); return;
-    }
-    if(step==='listings'){
-      f.listingsSource=text;
-      if(/search by filters/i.test(text)){
-        thinking(false); setupQuestion('listingFilters','What kind of properties and price range should I focus on? You can answer naturally, for example: condos under $700,000.',[]); $('#rvInput').placeholder='Describe your property search…'; return;
-      }
-      f.completed.listings=true;
-      thinking(false); setupQuestion('personality','How should your brand come across to potential clients?',[
-        ['Professional','Professional'],['Approachable','Warm'],['Premium','Luxury'],['Bold and modern','Bold']
-      ]); return;
-    }
-    if(step==='listingFilters'){
-      f.listingsFilters=text; f.completed.listings=true;
-      thinking(false); setupQuestion('personality','How should your brand come across to potential clients?',[
-        ['Professional','Professional'],['Approachable','Warm'],['Premium','Luxury'],['Bold and modern','Bold']
-      ]); return;
-    }
-    if(step==='personality'){
-      var tones={Professional:'professional',Approachable:'warm',Premium:'luxury','Bold and modern':'bold'};
-      S.answers.tone=tones[text]||text.toLowerCase();
-      if(['professional','warm','luxury','bold'].indexOf(S.answers.tone)<0){thinking(false);addMsg({r:'a',t:'Choose the brand personality that feels closest to your business.'});renderCtx();return;}
-      f.completed.personality=true; thinking(false); finishSetup(); return;
-    }
-    if(step==='complete'){
+    var f = S.setupFlow;
+    if (f.step !== 'brokerage') {
       thinking(false);
-      var low=text.toLowerCase();
-      if(/listing/.test(low)){setPage('exclusive');addMsg({r:'a',t:'Here is the listings page in your website preview. The properties shown are sample content until a real MLS feed is connected.'});return;}
-      if(/home/.test(low)){setPage('home');addMsg({r:'a',t:'Here is your home page preview.'});return;}
-      if(/page/.test(low)){addMsg({r:'a',t:'Your draft includes the main website pages and the standard real-estate search/listings pages. Use the page selector above the preview to switch between them.'});return;}
-      addMsg({r:'a',t:'This phase focuses on guided website setup and review. Content editing and AI-powered changes are outside the scope of this version.'});return;
+      addMsg({r:'a',t:'Your website draft is ready to review. You can ask me to show a page or explain how the setup is organized.'});
+      return;
     }
-    thinking(false);
+    if (text.length < 2) {
+      addMsg({r:'a',t:'Please enter the brokerage name so I can label this website setup.'});
+      return;
+    }
+    thinking(true);
+    setSetupStatus('Checking the setup…');
+    setTimeout(function () {
+      f.brokerage = text;
+      f.completed.brokerage = true;
+      addMsg({r:'a',t:'Thanks. I’ve added '+text+' as the brokerage name. I’m using the existing demo profile and default website settings rather than asking you to repeat details that are already available.'});
+      finishSetup();
+    }, NS.reducedMotion ? 80 : 450);
   }
   var previousSendChat=sendChat;
   sendChat=function(text){
@@ -1259,7 +1218,7 @@
     var c=$('#ctx');if(!c)return;
     if(!S.setupFlow){return;}
     var f=S.setupFlow, activeStep=f.step==='listingFilters'?'listings':f.step, idx=setupSteps.findIndex(function(x){return x[0]===activeStep;});
-    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of 7 completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,7).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===activeStep?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
+    var progress='<div class="setup-progress"><div class="setup-progress__top"><strong>Website setup</strong><span>'+Math.max(0,setupSteps.filter(function(x){return !!f.completed[x[0]];}).length)+' of '+(setupSteps.length-1)+' completed</span></div><div class="setup-progress__track">'+setupSteps.slice(0,setupSteps.length-1).map(function(x){return '<i class="'+(f.completed[x[0]]?'is-done':x[0]===activeStep?'is-current':'')+'"></i>';}).join('')+'</div><div class="setup-progress__step">'+(idx>=0?setupSteps[idx][1]:'Preparing your website')+'</div></div>';
     var opts=(S.busy||!f.options.length)?'':'<div class="sugs" aria-label="Suggested replies">'+f.options.map(function(o){return '<button type="button" class="sug" data-prompt="'+esc(o[1])+'">'+esc(o[0])+'</button>';}).join('')+'</div>';
     c.innerHTML=progress+opts;
     c.onclick=function(e){var b=e.target.closest('[data-prompt]');if(b)sendChat(b.dataset.prompt);};

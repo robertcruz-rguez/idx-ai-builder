@@ -43,6 +43,7 @@
   NS.homesFor = function (filter) {
     var idx = NS.HOMES.map(function (h, i) { return i; });
     if (!filter) return idx;
+    if (filter.ids) return filter.ids.filter(function (i) { return NS.HOMES[i]; });
     var out = idx.filter(function (i) {
       var h = NS.HOMES[i];
       if (filter.minPrice && h.price < filter.minPrice) return false;

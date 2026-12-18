@@ -31,20 +31,25 @@ html,body{margin:0;background:#fff}
 <script>
 (function (NS) {
   var L = NS.LAB, q = new URLSearchParams(location.search), m = q.get('m'), page = q.get('p') || 'home', f = document.getElementById('frame');
-  var NAMES = { wizard: '02 Guided Wizard', assisted: '03 AI-Assisted Wizard', conversational: '04 Conversational Setup', original: '01 Original AI Website Builder' };
+  var NAMES = { setup: 'IDXBoost Website setup', wizard: '02 Guided Wizard', assisted: '03 AI-Assisted Wizard', conversational: '04 Conversational Setup', original: '01 Original AI Website Builder' };
   var raw = null, s = null;
-  try { raw = localStorage.getItem(m === 'original' ? 'idx-ai-builder:v1' : 'idx-lab:' + m + ':v1'); s = raw && JSON.parse(raw); } catch (e) {}
+  try { raw = localStorage.getItem(m === 'setup' ? 'idx-setup:v1' : m === 'original' ? 'idx-ai-builder:v1' : 'idx-lab:' + m + ':v1'); s = raw && JSON.parse(raw); } catch (e) {}
   var snap = null;
-  if (m === 'original') snap = s && s.published ? s.published : null;
+  if (m === 'setup') snap = s && s.launch && s.launch.published ? s.launch.published : null;
+  else if (m === 'original') snap = s && s.published ? s.published : null;
   else snap = s && s.publish && s.publish.status === 'published' ? s.publish.snapshot : null;
   if (!snap) { document.body.innerHTML = '<div class="pub-empty"><h1 style="font:600 22px Montserrat,sans-serif">Nothing published yet</h1><p>This model (' + (NAMES[m] || m) + ') has not published a site in this browser. Publish it from Set up your site.</p><p><a href="./">Back to the Prototype Lab</a></p></div>'; return; }
   function paint() {
     var site;
-    if (m === 'original') site = snap.site;
+    if (m === 'setup' && snap.preset) { NS.PRESET_DATA[snap.preset.key] = snap.preset.data; NS.PRESET_META[snap.preset.key] = snap.preset.meta; }
+    if (m === 'original' || m === 'setup') site = snap.site;
     else { snap.model = 'view'; site = L.buildSite(snap); }
     if (!site.pages.some(function (p) { return p.kind === page; })) page = 'home';
     f.innerHTML = NS.renderSite(site, page, {});
-    if (m !== 'original') L.decorate(f, snap);
+    if (m === 'setup') {
+      L.decorate(f, { profile: { logo: snap.logoBranding ? snap.logo : null, logoLight: snap.logoBranding ? snap.logoLight : null, photo: snap.photo, name: site.profile.name, logoText: site.profile.name } });
+      if (snap.brokerage) { f.querySelectorAll('.s-logo small').forEach(function (x) { if (!snap.logoBranding || !snap.logo) x.textContent = snap.brokerage.name; }); f.querySelectorAll('.s-legal').forEach(function (x) { x.insertAdjacentHTML('afterbegin', snap.brokerage.name + ' \u00b7 ' + snap.brokerage.address + '<br>'); }); }
+    } else if (m !== 'original') L.decorate(f, snap);
     document.title = (site.settings && site.settings.seoTitle) || 'Published site';
   }
   f.addEventListener('click', function (e) {
@@ -52,9 +57,9 @@ html,body{margin:0;background:#fff}
     e.preventDefault(); page = a.getAttribute('data-nav'); paint(); window.scrollTo(0, 0); try { history.replaceState(null, '', '?m=' + m + '&p=' + page); } catch (err) {}
   });
   paint();
-  var url = m === 'original' ? (snap.url || '') : s.publish.url;
+  var url = m === 'original' || m === 'setup' ? (snap.url || '') : s.publish.url;
   var n = document.createElement('div'); n.className = 'pub-note';
-  n.innerHTML = 'Published version · simulated at ' + url + ' · ' + (NAMES[m] || '') + ' · <a href="' + (m === 'original' ? 'original/' : m + '/') + '">Back to the builder</a>';
+  n.innerHTML = 'Published version · simulated at ' + url + ' · ' + (NAMES[m] || '') + ' · <a href="' + (m === 'setup' ? './' : m === 'original' ? 'original/' : m + '/') + '">' + (m === 'setup' ? 'Back to website setup' : 'Back to the builder') + '</a>';
   document.body.appendChild(n);
 })(window.IDXAI);
 </script>

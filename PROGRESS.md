@@ -1,30 +1,27 @@
-# PROGRESS — Website Creation Prototype Lab
+# PROGRESS — IDXBoost Website setup
 
-## Completado
-- Prototype Lab en `/` con los 4 modelos al mismo nivel (estado, Abrir/Continuar). Pestaña "LAB" en cada modelo (volver, reiniciar).
-- 01 Original (`/original/`): onboarding revisado (especialidades validadas, Team como forma de trabajo, New developments sin componente no integrado), Website setup con Domain y Publish, estado publicado y sitio publicado navegable.
-- Base compartida `lab/js` (catálogo real del CMS, estado, buildSite, contenido simulado, setup, publicación, dashboard, motor de chat).
-- 02 Guided Wizard, 03 AI-Assisted Wizard (recomendaciones, Help me write, guía de setup, Continue in chat) y 04 Conversational Setup: recorridos completos hasta publicación y dashboard.
-- `view/?m=<modelo>`: versión publicada navegable (menú mobile funcional).
-- Documentación: `docs/14-prototype-lab.md` (decisiones, imágenes, evaluación, recomendación). Comparación visual: `docs/lab/four-models-1440.png`.
+## Dirección vigente
+Asistente de configuración (CTO, dic 2026). El alcance de cuatro modelos se detuvo; su estado está en la rama `checkpoint/prototype-lab-4-models`.
 
-## Pruebas (última ejecución completa, Playwright)
+## Completado y probado
+- Inicio con dos entradas: Launch your site (recorrido directo) y Help me create my site (asistente conversacional directo).
+- Cinco etapas con progreso en el encabezado, retroceso sin reiniciar y cambio entre conversación y formularios conservando el estado.
+- Brokerage: búsqueda con resultados múltiples, confirmación con branding, carga manual validada.
+- Agent profile: búsqueda con homónimos, confirmación, validación, foto, carga manual con MLS ID.
+- Listings: propios, de la brokerage o búsqueda (texto libre o filtros), sin resultados inventados, preferencias de visualización.
+- Website: template recomendado (catálogo real), branding de brokerage, páginas, contenido inicial editable con sugerencias.
+- Preview & launch: preview completo navegable (desktop/tablet/mobile), dominio gratuito o propio con verificación simulada, lanzamiento simulado, sitio publicado en `view/?m=setup`, cambios sin publicar.
+
+## Pruebas (Playwright, última ejecución)
 | Suite | 1920×1080 | 1440×900 | 1366×768 | 768×1024 | 390×844 |
 |---|---|---|---|---|---|
-| lab · wizard | 27/27 | 27/27 | 27/27 | 27/27 | 28/28 |
-| lab · assisted | 35/35 | 35/35 | 35/35 | 35/35 | 36/36 |
-| lab · conversational | 21/21 | 21/21 | 21/21 | 21/21 | 22/22 |
-| flow (original) | 84/84 | 84/84 | 84/84 | 84/84 | 80/80 |
-| scenarios (original) | — | 39/39 | — | — | 39/39 |
-- Además: sin superposiciones ni scroll horizontal entre 800 y 1320 px (comprobación puntual).
+| tests/setup.js (producto) | 45/45 | 45/45 | 45/45 | 45/45 | 46/46 |
+- Regresión de rutas anteriores a 1440×900: lab wizard 27/27, assisted 35/35, conversational 21/21, flow original 84/84.
 
-## Problemas conocidos / limitaciones
-- Sin fotografía autorizada: biblioteca ilustrada marcada como muestra + subida de fotos propias.
-- IA, cPanel, IDX, DNS, SSL, hosting y publicación son simulados.
-- En el conversacional, el preview queda vacío hasta elegir template.
-
-## Publicación
-- Ver `git log -1`. GitHub Pages verificado tras el push.
+## Limitaciones conocidas
+- Directorios y feed MLS simulados (datos ficticios, 8 propiedades de muestra).
+- Sin fotografía autorizada: ilustraciones de muestra + subida de foto del agente y logo.
+- Contenido editable limitado a titular y texto de About (por diseño: configuración, no edición).
 
 ## Siguiente tarea concreta
-- Validar con producto los puntos de docs/14 §8.
+- Validar con producto los puntos de docs/15 ("A validar").

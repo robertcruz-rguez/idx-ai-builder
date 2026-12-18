@@ -73,6 +73,7 @@
     var pal = L.PALETTES[s.palette][1];
     p.palette = { darkest: pal[0], dark: pal[1], accent: pal[2], light: pal[3], lightest: pal[4] };
     if (st.accent && /^#[0-9a-f]{6}$/i.test(st.accent)) p.palette.accent = st.accent;
+    if (st.brandDark && /^#[0-9a-f]{6}$/i.test(st.brandDark)) { p.palette.darkest = st.brandDark; }
     var fp = L.FONT_PACKS[s.font];
     p.heading = { font: fp[1][0], weight: fp[1][1], lineHeight: 1.15 };
     p.paragraph = { font: fp[2][0], weight: fp[2][1], lineHeight: 1.6 };
@@ -81,7 +82,7 @@
     p.button = { fill: bp[1], radius: Math.min(bp[2], 999), size: 'm' };
     p.page = { colorScheme: s.dark ? 'darkest' : 'lightest' };
     p.colorSchemes = clone(NS.PRESET_DATA[s.dark ? 'nocturno' : 'bahia'].colorSchemes);
-    if (contrast(p.palette.accent, p.palette.lightest) < 3) { p.colorSchemes.lightest.button = 'darkest'; p.colorSchemes.light.button = 'darkest'; p.colorSchemes.lightest.link = 'dark'; }
+    if (!s.dark && contrast(p.palette.accent, p.palette.lightest) < 3) { p.colorSchemes.lightest.button = 'darkest'; p.colorSchemes.light.button = 'darkest'; p.colorSchemes.lightest.link = 'dark'; }
     NS.PRESET_DATA[key] = p;
     NS.PRESET_META[key] = { name: t.name, tags: t.tags, colors: s.palette, layout: t.layout, buttons: s.button };
     return key;
@@ -147,7 +148,9 @@
     if (!root) return;
     var lg = root.querySelectorAll('.s-logo');
     lg.forEach(function (el) {
-      if (st.profile.logo) el.innerHTML = '<img src="' + st.profile.logo + '" alt="' + L.esc(st.profile.name) + '" style="max-height:40px;width:auto;display:block">';
+      var src = st.profile.logo;
+      if (src && st.profile.logoLight) { var bg = getComputedStyle(el.closest('.s-hdr,.s-ftr') || el).backgroundColor.match(/\d+/g); if (bg && (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) < 140) src = st.profile.logoLight; }
+      if (src) el.innerHTML = '<img src="' + src + '" alt="' + L.esc(st.profile.name) + '" style="max-height:40px;width:auto;display:block">';
       else if (st.profile.logoText && st.profile.logoText !== st.profile.name) el.firstChild && (el.firstChild.nodeValue = st.profile.logoText);
     });
     if (st.profile.photo) root.querySelectorAll('.s-portrait').forEach(function (el) { el.style.backgroundImage = 'url(' + st.profile.photo + ')'; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center'; el.innerHTML = ''; });

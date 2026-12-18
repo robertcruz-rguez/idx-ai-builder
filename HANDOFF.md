@@ -2,28 +2,24 @@
 
 Repo estático (GitHub Pages, base `/idx-ai-builder/`). Sin backend ni IA real.
 
-## Estructura
-- `/index.html` — Prototype Lab (menú interno, `lab/css/menu.css`).
-- `/original/` — modelo 01, el prototipo previo intacto (`js/engine`, `js/ui`, `css/`). Usa `<base href="../">`.
-- `/wizard/`, `/assisted/`, `/conversational/` — modelos 02–04 sobre una base compartida en `lab/js` y `lab/css`.
-- `lab/js/labbar.js` — pestaña lateral "LAB" (volver / reiniciar) en los 4 modelos.
+## Dirección vigente (CTO, dic 2026)
+Asistente de configuración de sitios inmobiliarios: entrevista guiada → el sistema configura → el agente confirma → lanzamiento. Sin editor visual, sin IA constructora libre, sin selector de modelos. Ver `docs/15-website-setup.md`.
 
-## Decisiones vigentes
-- Catálogo real de `agent-site-cms/packages/catalog`: 4 site templates (Bahía · Individual agent, Nocturno · Luxury, Palma · Team, Skyline · Pre-construction & condos), 12 paletas, font packs, button packs, tags Luxury/Classic/Friendly/Modern/Minimal = personalidad de marca.
-- Solo font packs con fuentes locales (editorial, classic, modern, clean, gallery, studio).
-- Páginas: Home (obligatoria), About, Contact, Search, Exclusive Listings, Sold Properties. Neighborhoods, Blog y Home Valuation = "Coming soon" (referencia de producto).
-- Sin fotografía autorizada disponible: biblioteca ilustrada curada (`NS.SCENES`) + subida de imágenes propias.
-- No se inventan testimonios, premios, cifras ni años de experiencia.
+## Estructura del producto
+- `/index.html` — producto (inicio con dos entradas + espacio de configuración).
+- `product/js/directory.js` — proveedores simulados: brokerages, agentes, feed MLS (solo `NS.HOMES`, 8 muestras).
+- `product/js/setup.js` — estado (`localStorage` `idx-setup:v1`), etapas, componentes `W.*` compartidos por conversación y recorrido directo, intérprete de texto libre, preview, publicación (snapshot con preset en `launch.published`).
+- `product/css/setup.css` — sobre `lab/css/lab.css` (tokens y componentes base).
+- Reutiliza `js/engine/*`, `js/ui/site-render.js`, `lab/js/catalog.js` y `lab/js/core.js` (`buildSite`, `registerPreset` con `accent`/`brandDark`, `suggest`, `decorate` con `logoLight`).
+- `view/?m=setup` — sitio publicado.
+
+## Material de la dirección anterior
+- Rama `checkpoint/prototype-lab-4-models` (estado completo de los cuatro modelos).
+- Rutas `/original/`, `/wizard/`, `/assisted/`, `/conversational/` siguen en `main` sin enlaces; su código (`js/ui/app.js`, `lab/js/app.js`, `lab/js/chat.js`) es material, no producto.
 
 ## Pruebas
-- `node tests/flow.js <WxH>` y `node tests/scenarios.js <WxH>` (original). Requieren Playwright; `CHROME` para la ruta del navegador.
+- `node tests/setup.js <WxH>...` (producto). Las suites `tests/lab.js` y `tests/flow.js` cubren las rutas anteriores.
 
-## Modelos nuevos (02–04)
-- `lab/js/app.js`: controlador compartido (pasos, `G.*` componentes reutilizados también por el chat, setup, publicación, dashboard). `A.customRender` permite al conversacional usar su layout.
-- `lab/js/chat.js`: motor de conversación (pasos `business, goal, template, brand, pages, details, content, setup`), interpretación de texto libre, edición de respuestas (`chat-edit-step`), panel "Continue in chat" del asistido y layout conversacional.
-- Estado por modelo en `idx-lab:<modelo>:v1`; publicación = snapshot en `publish.snapshot`, leído por `view/`.
-- Original: publicación en `store.published` y `store.pub` (dominio), persistidos en `idx-ai-builder:v1`.
-
-## Próximos pasos posibles
-- Validar con producto el catálogo de páginas y las audiencias (ver docs/14 §8).
-- Sustituir la biblioteca ilustrada por fotografía con licencia cuando exista.
+## Próximos pasos
+- Validar con producto los puntos de docs/15 §"A validar".
+- Sustituir los proveedores simulados por las fuentes reales cuando existan (mismas funciones: `searchBrokerages`, `searchAgents`, `searchListings`).

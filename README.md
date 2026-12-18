@@ -1,27 +1,20 @@
-# IDXBoost — Website Creation Prototype Lab
+# IDXBoost — Website setup
 
-Prototipo estático (GitHub Pages) con cuatro modelos de creación de sitios, comparables entre sí:
+**Your real estate website, ready in minutes.** Prototipo estático (GitHub Pages) de un asistente de configuración de sitios para agentes de IDXBoost: dos entradas (*Launch your site* y *Help me create my site*), cinco etapas (Brokerage, Agent profile, Listings, Website, Preview & launch), vista previa navegable y lanzamiento simulado.
 
-| Modelo | Ruta |
-|---|---|
-| Prototype Lab (menú interno) | `/` |
-| 01 Original AI Website Builder | `/original/` |
-| 02 Guided Wizard | `/wizard/` |
-| 03 AI-Assisted Wizard | `/assisted/` |
-| 04 Conversational Setup | `/conversational/` |
-| Sitio publicado | `/view/?m=<modelo>` |
-
-Detalle, decisiones, evaluación y QA: `docs/14-prototype-lab.md`. Estado: `PROGRESS.md`. Continuidad: `HANDOFF.md`.
+- Producto: `/` · sitio publicado: `/view/?m=setup`
+- Detalle y decisiones: `docs/15-website-setup.md` · estado: `PROGRESS.md` · continuidad: `HANDOFF.md`
+- Dirección anterior (cuatro modelos): rama `checkpoint/prototype-lab-4-models`; sus rutas siguen en el repo como material reutilizable, sin enlaces.
 
 Pruebas (Windows, PowerShell):
 
 ```
 npm i -D playwright
-node tests\lab.js 1440x900 390x844
-node tests\flow.js 1440x900
+node tests\setup.js 1440x900 390x844
 ```
 
 ---
+
 
 # IDXBoost — Build it with AI (prototipo navegable)
 

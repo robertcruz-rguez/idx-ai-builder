@@ -1,0 +1,2 @@
+# Friendly navigation
+Grid with live renderer thumbnails, compact 54px section cards, circular move buttons using existing CMS icon outlines, smooth section navigation and opacity-only page changes. No engine changes. Original runtime styled-components rules are still missing; hover, sizing and shadows are approximations, not pixel-identical. Smaller cards are intentional. Browser tests attempted but blocked by missing Node Playwright. No new screenshots.

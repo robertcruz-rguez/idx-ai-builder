@@ -1,0 +1,2 @@
+# Extension Base — Compact AI
+Based on Extension Base Lightning. Review only: global Ask AI toggles the existing chat, secondary header removed, contextual AI opens the same composer directly, up to three suggestions, hidden while processing and general suggestions hidden after first user message. No engine changes. Tests updated for new interaction; Node syntax checks passed. Browser tests could not start: playwright module missing. Native CMS fidelity remains unverified. Existing test results are historical, not new evidence.

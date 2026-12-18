@@ -34,7 +34,7 @@
         '<button type="button" class="btn bar-setup" data-bar="setup" aria-label="Website setup">' + I('settings') + '<span>Website setup</span></button>' +
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="theme" aria-label="Edit theme" title="Edit theme">' + I('palette') + '</button>' +
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
-        '<button type="button" class="btn btn--primary" data-bar="create">Save draft</button>';
+        '<button type="button" class="btn btn--primary" data-bar="create">' + pubLabel() + '</button>';
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + I('back') + 'Back to preview</button>';
     }
@@ -46,7 +46,7 @@
     var k = b.getAttribute('data-bar');
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
-    else if (k === 'create') openConfirm();
+    else if (k === 'create') { go('setup'); renderSetup('sp'); }
     else if (k === 'theme') openTheme();
     else if (k === 'preview') openPreview();
     else if (k === 'ai') { if (S.rv.collapsed) focusAI(); else { S.rv.collapsed = true; S.rv.chatOpen = false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } }
@@ -75,7 +75,7 @@
     var k = b.getAttribute('data-start');
     if (k === 'ai') { S.q = 0; go('personalize'); }
     else if (k === 'template') toast('The template path keeps the current production flow. It is not part of this prototype.');
-    else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; go('review'); }
+    else if (k === 'resume') { store.site = S.draft.site; store.published = S.draft.published || null; store.pub = S.draft.pub || null; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; go('review'); }
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
   });
 
@@ -85,11 +85,11 @@
   function goalTitle(k) { return GOAL_TITLE[k] || labelOf(NS.GOALS, k); }
   /* Opciones de negocio traducidas a los valores reales de schemas.ts (FOCUS, CLIENTS). */
   var FOCUS_OPTS = [
-    { k: 'luxury', icon: 'gem', t: 'Luxury real estate', d: 'High-end and waterfront homes', v: ['luxury', 'waterfront'] },
-    { k: 'residential', icon: 'home', t: 'Residential homes', d: 'Families and first-time buyers', v: ['first-time-buyers'] },
-    { k: 'condos', icon: 'building', t: 'Condos & investment', d: 'Condos, rentals and investors', v: ['condos', 'investors'] },
-    { k: 'developments', icon: 'crane', t: 'New developments', d: 'Pre-construction projects', v: ['pre-construction'] },
-    { k: 'team', icon: 'users', t: 'Real estate team', d: 'A team site with several agents', v: ['team'] }
+    { k: 'luxury', icon: 'gem', t: 'Luxury homes', d: 'High-end homes and estates', v: ['luxury'] },
+    { k: 'waterfront', icon: 'globe', t: 'Waterfront', d: 'Homes and condos on the water', v: ['waterfront'] },
+    { k: 'residential', icon: 'home', t: 'Residential homes', d: 'Single-family homes', v: [] },
+    { k: 'condos', icon: 'building', t: 'Condos', d: 'Condos and investment units', v: ['condos', 'investors'] },
+    { k: 'developments', icon: 'crane', t: 'New developments', d: 'Shapes your texts \u00b7 development pages not available yet', v: ['pre-construction'] }
   ];
   var CLIENT_OPTS = [
     { k: 'buyers', icon: 'key', t: 'Buyers', d: 'People looking for a home', v: ['buyers'] },
@@ -99,7 +99,7 @@
   ];
   var QS = [
     { id: 'market', type: 'market', title: function () { return 'Where do you mainly work?'; }, hint: 'Your name, contact and IDX filters already come from cPanel.', chip: function (a) { return a.mainMarket; } },
-    { id: 'focus', type: 'choice', opts: FOCUS_OPTS, key: 'focus', title: function () { return 'What\u2019s your primary focus?'; }, hint: 'Pick the one that best describes your business.', chip: function () { return pickTitle(FOCUS_OPTS, S.pick.focus); } },
+    { id: 'focus', type: 'choice', opts: FOCUS_OPTS, key: 'focus', title: function () { return 'What do you mainly sell?'; }, hint: 'Pick your main specialty. You can mention others later.', chip: function () { return pickTitle(FOCUS_OPTS, S.pick.focus); } },
     { id: 'clients', type: 'choice', opts: CLIENT_OPTS, key: 'clients', title: function () { return 'Who do you mostly work with?'; }, chip: function () { return pickTitle(CLIENT_OPTS, S.pick.clients); } },
     { id: 'goal', type: 'goal', title: function () { return 'What should your website do first?'; }, hint: 'This decides which sections lead your home page.', chip: function (a) { return goalTitle(a.goal); } },
     { id: 'style', type: 'style', title: function () { return 'How should your brand feel?'; }, hint: 'Each direction sets the look, the layout and the voice of your texts.', chip: function (a) { return NS.PRESET_META[a.style].name + ' style'; } }
@@ -148,6 +148,7 @@
         radio('data-other', other, 'Other area\u2026', 'opt') + '</div>' +
         '<div class="other" id="otherBox"' + (other ? '' : ' hidden') + '><label class="sr-only" for="otherInput">Your main area</label><input id="otherInput" type="text" maxlength="60" placeholder="City or area, e.g. Coral Gables" value="' + (other ? esc(a.mainMarket) : '') + '"><button type="button" class="btn btn--primary" data-other-ok>Use this area</button></div>';
     } else if (q.type === 'choice') {
+      if (q.id === 'focus') html += '<div class="seg seg--txt team-seg" role="group" aria-label="How do you work"><button type="button" data-team="0" aria-pressed="' + !a.team + '">Individual agent</button><button type="button" data-team="1" aria-pressed="' + !!a.team + '">Team</button></div>';
       html += '<div class="choices' + (q.opts.length === 4 ? ' choices--4' : '') + '" role="radiogroup" aria-labelledby="qTitle">' + q.opts.map(function (o) {
         return radio('data-pick="' + o.k + '"', S.pick[q.id] === o.k, '<span class="choice__ico">' + I(o.icon) + '</span><strong>' + esc(o.t) + '</strong><span>' + esc(o.d) + '</span>', 'choice');
       }).join('') + '</div>';
@@ -200,6 +201,7 @@
   }
   function onQClick(e) {
     var q = QS[S.q], t;
+    if ((t = e.target.closest('[data-team]'))) { S.answers.team = t.getAttribute('data-team') === '1'; t.parentNode.querySelectorAll('[data-team]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === t)); }); return; }
     if (e.target.closest('[data-other]')) {
       $('#otherBox').hidden = false;
       $('#q').querySelectorAll('[role=radio]').forEach(function (b) { b.setAttribute('aria-checked', String(b.hasAttribute('data-other'))); });
@@ -235,7 +237,7 @@
   function ck() { return '<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><circle class="ring" cx="12" cy="12" r="10.5"/><circle class="arc" cx="12" cy="12" r="10.5"/><circle class="fill" cx="12" cy="12" r="12"/><path d="M7.5 12.3l3 3 6-6.3"/></svg>'; }
   function renderPreparing() {
     var site = NS.compose(S.answers);
-    store.load(site);
+    store.load(site); store.published = null; store.pub = { domain: { mode: 'free', name: '', status: 'done', attempts: 0, error: null } };
     S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: false, refining: null, prop: 0 }; S.pending = null; S.returning = false;
     var pagesTxt = 'Home, About and Contact \u00b7 header and footer';
     app.innerHTML = '<main class="screen prep"><div class="prep__in" role="status" aria-live="polite">' +
@@ -1025,23 +1027,78 @@
   window.addEventListener('resize', function () { if (S.screen === 'review') placeOverlay(); });
 
   /* ── Website setup (vista independiente) ──────────────────────────── */
-  function renderSetup() {
-    var st = store.site.settings, p = store.site.profile;
-    app.innerHTML = '<main class="screen setup"><nav class="setup__nav" aria-label="Setup sections"><button type="button" aria-current="true" data-go="g">General</button><button type="button" data-go="a">Agent info</button><button type="button" data-go="s">SEO</button><button type="button" data-go="i">Integrations</button></nav>' +
+  function pubLabel() { if (!store.published) return 'Publish'; return siteChanged() ? 'Publish changes' : 'Published'; }
+  function siteChanged() { return !!store.published && JSON.stringify(store.site) !== JSON.stringify(store.published.site); }
+  function siteUrl() { var d = (store.pub || {}).domain || {}; return 'https://' + (d.mode === 'own' && d.status === 'done' ? d.name : (store.site.settings.subdomain || 'my-site') + '.idxboost.site'); }
+  function pubChecks() {
+    var st = store.site.settings, d = ((store.pub || {}).domain) || { mode: 'free', status: 'done' };
+    return [
+      ['Site name', (st.siteName || '').trim().length >= 2, 'Add a site name in General.', 'g'],
+      ['Search title', (st.seoTitle || '').trim().length >= 10, 'Write a title of at least 10 characters in SEO.', 's'],
+      ['Search description', (st.seoDescription || '').trim().length >= 50, 'Write a description of at least 50 characters in SEO.', 's'],
+      ['Agent info from cPanel', !!(store.site.profile.email && store.site.profile.phone), 'Complete your contact details in cPanel.', 'a'],
+      ['Domain', d.mode === 'free' || d.status === 'done', 'Finish connecting your domain, or publish on the free address.', 'd']
+    ];
+  }
+  function renderSetup(target) {
+    if (!store.pub) store.pub = { domain: { mode: 'free', name: '', status: 'done', attempts: 0, error: null } };
+    var st = store.site.settings, p = store.site.profile, d = store.pub.domain, checks = pubChecks(), blockers = checks.filter(function (c) { return !c[1]; });
+    var sub = (st.subdomain || 'my-site') + '.idxboost.site';
+    var dom = '<section id="sd"><h2>Domain</h2><div class="opt-rows" role="radiogroup" aria-label="Domain">' +
+      '<label class="opt-row"><input type="radio" name="dm" data-dm="free"' + (d.mode === 'free' ? ' checked' : '') + '><span><b>Free address</b><small>' + esc(sub) + ' \u00b7 you can connect a domain later</small></span></label>' +
+      '<label class="opt-row"><input type="radio" name="dm" data-dm="own"' + (d.mode === 'own' ? ' checked' : '') + '><span><b>A domain I own</b><small>Point it to your site with two DNS records</small></span></label></div>' +
+      (d.mode === 'own' ? '<label class="fld"><span>Your domain</span><span style="display:flex;gap:8px"><input type="text" id="domIn" value="' + esc(d.name) + '" placeholder="janeriverahomes.com" autocapitalize="off" spellcheck="false"><button type="button" class="btn" data-dom-check' + (d.status === 'progress' ? ' disabled' : '') + '>' + (d.status === 'progress' ? 'Checking\u2026' : d.attempts ? 'Check again' : 'Check connection') + '</button></span></label>' +
+        (d.error ? '<div class="note note--err" role="alert">' + esc(d.error) + '</div>' : '') +
+        (d.attempts && d.status !== 'done' ? '<div class="note">Add these records where you bought the domain, then check again:<br><code>A @ 76.76.21.21</code> \u00b7 <code>CNAME www sites.idxboost.site</code></div>' : '') +
+        (d.status === 'done' ? '<div class="note note--ok">' + esc(d.name) + ' points to your site. HTTPS is issued when you publish.</div>' : '') : '') + '<p class="muted" style="margin:0;font-size:12px">Simulated check. No DNS lookup is made.</p></section>';
+    var pub = store.published, changed = siteChanged();
+    var pubSec = '<section id="sp"><h2>Publish</h2><ul class="pub-checks">' + checks.map(function (c) { return '<li class="' + (c[1] ? 'ok' : 'no') + '">' + I(c[1] ? 'check' : 'x') + '<span><b>' + esc(c[0]) + '</b>' + (c[1] ? '' : ' \u00b7 <button type="button" class="linkbtn" data-go-sec="' + c[3] + '">' + esc(c[2]) + '</button>') + '</span></li>'; }).join('') +
+      '<li class="ok">' + I('check') + '<span><b>HTTPS certificate</b> \u00b7 issued automatically for ' + esc(siteUrl().replace('https://', '')) + '</span></li></ul>' +
+      (pub ? '<div class="note' + (changed ? '' : ' note--ok') + '">' + (changed ? 'You have changes that are not live yet. Visitors see the version published ' : 'Live since ') + esc(new Date(pub.at).toLocaleString()) + ' at ' + esc(pub.url) + ' (simulated). <a href="view/?m=original" target="_blank" rel="noopener">View live site</a></div>' : '') +
+      '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button type="button" class="btn btn--primary" data-publish' + (blockers.length || (pub && !changed) ? ' disabled' : '') + '>' + (pub ? (changed ? 'Publish changes' : 'Published') : 'Publish site') + '</button><span class="muted" style="font-size:12.5px">' + (blockers.length ? blockers.length + ' item' + (blockers.length > 1 ? 's' : '') + ' to complete' : 'Goes live at ' + esc(siteUrl()) + ' (simulated)') + '</span></div></section>';
+    app.innerHTML = '<main class="screen setup"><nav class="setup__nav" aria-label="Setup sections"><button type="button" aria-current="true" data-go="g">General</button><button type="button" data-go="a">Agent info</button><button type="button" data-go="s">SEO</button><button type="button" data-go="i">Integrations</button><button type="button" data-go="d">Domain</button><button type="button" data-go="p">Publish</button></nav>' +
       '<div class="setup__main" id="setupMain"><h1 style="font-size:22px;margin-bottom:18px">Website setup</h1>' +
       '<section id="sg"><h2>General</h2><label class="fld"><span>Site name</span><input type="text" data-set="siteName" maxlength="60" value="' + esc(st.siteName) + '"></label>' +
-      '<label class="fld"><span>Site address</span><input type="text" data-set="subdomain" maxlength="40" value="' + esc(st.subdomain) + '"><small>The final domain is assigned when you publish. You can connect your own domain later.</small></label></section>' +
+      '<label class="fld"><span>Free address</span><input type="text" data-set="subdomain" maxlength="40" value="' + esc(st.subdomain) + '"><small>' + esc(sub) + '</small></label></section>' +
       '<section id="sa"><h2>Agent info</h2><dl class="ro"><dt>Name</dt><dd>' + esc(p.name) + '</dd><dt>Phone</dt><dd>' + esc(p.phone) + '</dd><dt>Email</dt><dd>' + esc(p.email) + '</dd><dt>Office</dt><dd>' + esc(p.office) + '</dd></dl><div class="note">From your cPanel profile (sample profile in this prototype). Edit it in cPanel or per site from the Agent profile section.</div></section>' +
-      '<section id="ss"><h2>SEO</h2><label class="fld"><span>Home page title</span><input type="text" data-set="seoTitle" maxlength="60" value="' + esc(st.seoTitle) + '"><small>Up to 60 characters.</small></label><label class="fld"><span>Description</span><textarea data-set="seoDescription" maxlength="160">' + esc(st.seoDescription) + '</textarea><small>Up to 160 characters.</small></label></section>' +
-      '<section id="si"><h2>Integrations</h2><dl class="ro"><dt>Google Maps</dt><dd>Not configured in cPanel</dd><dt>reCAPTCHA</dt><dd>Not configured in cPanel</dd><dt>IDX search</dt><dd>Main filter from cPanel</dd></dl><label class="fld"><span>Google Tag Manager ID</span><input type="text" data-set="gtmId" maxlength="20" placeholder="GTM-XXXXXXX" value="' + esc(st.gtmId) + '"></label></section></div></main>';
+      '<section id="ss"><h2>SEO</h2><label class="fld"><span>Home page title</span><input type="text" data-set="seoTitle" maxlength="60" value="' + esc(st.seoTitle) + '"><small>10 to 60 characters.</small></label><label class="fld"><span>Description</span><textarea data-set="seoDescription" maxlength="160">' + esc(st.seoDescription) + '</textarea><small>50 to 160 characters. Required to publish.</small></label><button type="button" class="btn" data-seo-ai style="align-self:flex-start">' + I('sparkles') + 'Suggest with AI</button></section>' +
+      '<section id="si"><h2>Integrations</h2><dl class="ro"><dt>Google Maps</dt><dd>Not configured in cPanel</dd><dt>reCAPTCHA</dt><dd>Not configured in cPanel</dd><dt>IDX search</dt><dd>Main filter from cPanel</dd></dl><label class="fld"><span>Google Tag Manager ID</span><input type="text" data-set="gtmId" maxlength="20" placeholder="GTM-XXXXXXX" value="' + esc(st.gtmId) + '"><small>Optional.</small></label></section>' +
+      dom + pubSec + '</div></main>';
     var main = $('#setupMain');
-    main.addEventListener('change', function (e) { var k = e.target.getAttribute('data-set'); if (!k) return; var o = {}; o[k] = e.target.value; apply({ type: 'setSettings', values: o }, 'Setup: ' + k); });
+    main.addEventListener('change', function (e) {
+      var k = e.target.getAttribute('data-set');
+      if (k) { var o = {}; o[k] = e.target.value; apply({ type: 'setSettings', values: o }, 'Setup: ' + k); return renderSetup(e.target.closest('section').id); }
+      var dm = e.target.getAttribute('data-dm');
+      if (dm) { store.pub.domain.mode = dm; store.pub.domain.error = null; if (dm === 'free') store.pub.domain.status = 'done'; else if (store.pub.domain.attempts < 2 || !store.pub.domain.name) store.pub.domain.status = 'pending'; store.save(); renderSetup('sd'); }
+    });
+    main.addEventListener('click', function (e) {
+      var b;
+      if ((b = e.target.closest('[data-go-sec]'))) { $('#s' + b.getAttribute('data-go-sec')).scrollIntoView({ block: 'start' }); var f = $('#s' + b.getAttribute('data-go-sec') + ' input, #s' + b.getAttribute('data-go-sec') + ' textarea'); if (f) f.focus({ preventScroll: true }); return; }
+      if (e.target.closest('[data-seo-ai]')) { var a = store.site.answers, desc = (store.site.profile.name + ' helps ' + ((a.clients || []).join(' and ') || 'buyers and sellers') + ' with ' + (a.focus && a.focus.length ? a.focus.slice(0, 2).join(' and ').replace(/-/g, ' ') : 'homes') + ' in ' + a.mainMarket + '. Search homes for sale and get local advice.').slice(0, 160); apply({ type: 'setSettings', values: { seoDescription: desc } }, 'Setup: SEO description'); return renderSetup('ss'); }
+      if (e.target.closest('[data-dom-check]')) {
+        var d = store.pub.domain, v = ($('#domIn').value || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        if (!/^(?!-)[a-z0-9-]{1,63}(\.[a-z0-9-]{1,63})*\.[a-z]{2,}$/.test(v)) { d.name = v; d.error = 'Enter a domain like janeriverahomes.com, without spaces.'; store.save(); return renderSetup('sd'); }
+        d.name = v; d.status = 'progress'; d.error = null; renderSetup('sd');
+        setTimeout(function () { d.attempts = (d.attempts || 0) + 1; if (d.attempts < 2) { d.status = 'error'; d.error = 'We couldn\u2019t find the records for ' + v + ' yet. If you just added them, wait a few minutes and check again.'; } else { d.status = 'done'; d.error = null; } store.save(); renderSetup('sd'); }, NS.reducedMotion ? 100 : 900);
+        return;
+      }
+      if ((b = e.target.closest('[data-publish]'))) {
+        b.disabled = true; b.textContent = 'Publishing\u2026';
+        setTimeout(function () {
+          store.published = { site: JSON.parse(JSON.stringify(store.site)), at: Date.now(), url: siteUrl() };
+          try { store.apply({ type: 'setMeta', values: { status: 'published' } }, 'Publish'); } catch (err) { /* nada */ }
+          store.published.site = JSON.parse(JSON.stringify(store.site));
+          store.save(); renderBar(); renderSetup('sp'); toast('Your site is published (simulated).'); announce('Site published (simulated).');
+        }, NS.reducedMotion ? 100 : 1200);
+      }
+    });
     document.querySelector('.setup__nav').addEventListener('click', function (e) {
       var b = e.target.closest('[data-go]'); if (!b) return;
       this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-current', String(x === b)); });
       $('#s' + b.getAttribute('data-go')).scrollIntoView({ block: 'start', behavior: NS.reducedMotion ? 'auto' : 'smooth' });
     });
-    $('#setupMain h1').setAttribute('tabindex', '-1'); $('#setupMain h1').focus();
+    if (target) { var tg = $('#' + target); if (tg) { tg.scrollIntoView({ block: 'start' }); var nb = document.querySelector('.setup__nav [data-go="' + target.slice(1) + '"]'); if (nb) document.querySelectorAll('.setup__nav button').forEach(function (x) { x.setAttribute('aria-current', String(x === nb)); }); } }
+    else { $('#setupMain h1').setAttribute('tabindex', '-1'); $('#setupMain h1').focus(); }
   }
 
   /* ── Confirmación final (parte de Review) ─────────────────────────── */

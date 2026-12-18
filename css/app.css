@@ -572,3 +572,15 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
 .ai-thinking>span.ai-thinking__text{font-size:13px;font-weight:500;color:transparent;background:linear-gradient(90deg,#8a96a3 0%,#8a96a3 38%,#ef3d4e 50%,#ae2865 56%,#8a96a3 68%,#8a96a3 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;animation:ai-shimmer 1.8s linear infinite}
 @keyframes ai-shimmer{from{background-position:100% 0}to{background-position:0 0}}
 @media(prefers-reduced-motion:reduce){.ai-thinking>span.ai-thinking__text{animation:none;color:#657384;background:none}.rv .composer #rvSend{transition:none}}
+.team-seg{margin-top:-6px}
+.setup .opt-rows{display:flex;flex-direction:column;gap:8px}
+.setup .opt-row{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--idx-line);border-radius:6px;padding:10px 12px;cursor:pointer;background:#fff}
+.setup .opt-row:has(input:checked){border-color:var(--idx-blue);background:#fbfdff}
+.setup .opt-row b{display:block;font-size:13px}.setup .opt-row small{font-size:12px;color:var(--idx-gray-500)}
+.setup .fld input{flex:1}
+.note--err{background:#fdecea;color:#7d241b}.note--ok{background:#e8f5ee;color:#155f35}
+.pub-checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
+.pub-checks li{display:flex;gap:8px;align-items:flex-start}
+.pub-checks svg{width:16px;height:16px;flex:none;margin-top:2px}
+.pub-checks .ok svg{color:#1f8a4c}.pub-checks .no svg{color:#c0392b}
+.setup code{font-size:12px;background:#fff;border:1px solid var(--idx-line);border-radius:3px;padding:1px 4px}

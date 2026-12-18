@@ -61,7 +61,7 @@ async function run(W, H, browser) {
   times.push(await timed('[data-pick=luxury]', 3));
   await noScroll('clients');
   times.push(await timed('[data-pick=both]', 4));
-  ok('Choices map to schema values', await p.evaluate(() => { const a = window.__idx.S.answers; return a.focus.join() === 'luxury,waterfront' && a.clients.join() === 'buyers,sellers'; }));
+  ok('Choices map to schema values', await p.evaluate(() => { const a = window.__idx.S.answers; return a.focus.join() === 'luxury' && a.clients.join() === 'buyers,sellers'; }));
   await noScroll('goal');
   ok('Recipe cards: 3 goals with suggestion', (await p.locator('.gcard').count()) === 3 && (await p.locator('.gcard .opt__tag').count()) === 1);
   ok('Goal cards show concise business benefits', (await p.locator('.gcard .gcard__benefit').count()) === 3 && (await p.locator('.gcard__photo img').count()) === 3);
@@ -242,15 +242,23 @@ async function run(W, H, browser) {
     await p.click('[data-bar=back]');
     ok('Setup closes back to Review', (await p.locator('.frame').count()) === 1);
   }
-  // Confirmación
+  // Publicación
   await p.click('[data-bar=create]');
-  await p.waitForSelector('.dlg');
-  await shot('18-confirm');
-  await p.click('[data-dlg=ok]');
-  await p.waitForSelector('.done');
-  ok('Final confirmation inside Review', (await p.evaluate(() => window.__idx.store.site.meta.status)) === 'draft-created');
-  await shot('19-confirmed');
-  await p.click('[data-dlg=cancel]');
+  await p.waitForSelector('#sp');
+  ok('Publish opens Website setup at the Publish section', (await p.locator('#sp [data-publish]').count()) === 1);
+  ok('Publishing is blocked until the SEO description exists', await p.locator('#sp [data-publish]').isDisabled());
+  await shot('18-publish-checks');
+  await p.click('[data-seo-ai]');
+  await p.click('#sp [data-publish]');
+  await p.waitForFunction(() => document.querySelector('#sp [data-publish]') && document.querySelector('#sp [data-publish]').textContent === 'Published', null, { timeout: 5000 });
+  ok('Site published (simulated) and stored', await p.evaluate(() => { const d = JSON.parse(localStorage.getItem('idx-ai-builder:v1')); return !!(d.published && d.published.site && d.published.url); }));
+  await shot('19-published');
+  await p.click('[data-bar=back]');
+  ok('Review shows the published state', (await p.textContent('#bar [data-bar=create]')) === 'Published');
+  const live = await ctx.newPage();
+  await live.goto(URL.replace('original/index.html', 'view/index.html') + '?m=original');
+  ok('Published original site opens', (await live.locator('#frame [data-nav]').count()) > 2);
+  await live.close();
   ok('Review: all controls labeled', (await unlabeled()).length === 0, (await unlabeled()).join(' | '));
   ok('Review: no horizontal overflow at end', (await overflowX()) <= 0, await overflowX());
   ok('No console errors', errs.length === 0, errs.join(' | '));

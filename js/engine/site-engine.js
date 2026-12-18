@@ -38,7 +38,7 @@
   /* Estilo y tono fusionados en el onboarding: cada Style Preset aporta su tono (schemas.ts TONES). */
   NS.STYLE_TONE = { bahia: 'professional', nocturno: 'luxury', palma: 'warm', skyline: 'bold' };
   /* Filtros de muestra para la vista previa. Listings no tiene filtros en cms-elements: propuesta de producto. */
-  NS.FOCUS_FILTER = { luxury: { minPrice: 1000000 }, condos: { type: 'Condominium' }, residential: { type: 'house' }, developments: { type: 'Condominium' } };
+  NS.FOCUS_FILTER = { luxury: { minPrice: 1000000 }, waterfront: { waterfront: true }, condos: { type: 'Condominium' }, residential: { type: 'house' }, developments: { type: 'Condominium' } };
   NS.WATERFRONT_HOMES = [0, 1, 3, 4, 5, 7];
   NS.homesFor = function (filter) {
     var idx = NS.HOMES.map(function (h, i) { return i; });
@@ -69,7 +69,7 @@
       case 'hero': case 'hero-agent':
         s.section = role === 'hero-agent' ? 'hero-agent-intro' : 'hero-full-image';
         s.content = copy(role); s.content.image = { kind: 'sample', index: NS.SCENE_FOR[answers.focusKey] != null ? NS.SCENE_FOR[answers.focusKey] : (goal === 'win-listings' ? 2 : 4) };
-        if (answers.focusKey === 'team') s.content.eyebrow = answers.fullName + ' & Team \u00b7 ' + answers.mainMarket;
+        if (answers.team || answers.focusKey === 'team') s.content.eyebrow = answers.fullName + ' & Team \u00b7 ' + answers.mainMarket;
         if (answers.clients.indexOf('international') >= 0) {
           s.content.subheadline = 'Buying from abroad? Explore ' + answers.mainMarket + ' homes, tour them virtually and close with a local guide on your side.';
           if (!s.content.search) s.content.ctaLabel = 'Schedule a virtual tour';
@@ -86,7 +86,7 @@
         s.styles = { scheme: 'lightest', columns: { desktop: 4, tablet: 2, mobile: 1 }, gap: 14 };
         if (!sold && NS.FOCUS_FILTER[answers.focusKey]) {
           s.content.filter = clone(NS.FOCUS_FILTER[answers.focusKey]);
-          s.content.title = ({ luxury: 'Luxury properties', condos: 'Featured condos', residential: 'Homes for sale', developments: 'New condos' })[answers.focusKey];
+          s.content.title = ({ luxury: 'Luxury properties', waterfront: 'Waterfront properties', condos: 'Featured condos', residential: 'Homes for sale', developments: 'New condos' })[answers.focusKey];
         }
         break;
       case 'property-search':
@@ -186,7 +186,6 @@
       var roles = recipe.pages[p].filter(function (r) { return r !== 'testimonials' && r !== 'press' && r !== 'video'; });
       if (p === 'home') {
         var at = function (role) { var i = roles.indexOf('cta'); roles.splice(i < 0 ? roles.length : i, 0, role); };
-        if (answers.focusKey === 'developments') roles.splice(1, 0, 'developments');
         if ((answers.clients.indexOf('sellers') >= 0) && roles.indexOf('home-valuation') < 0) at('home-valuation');
         if (answers.clients.indexOf('international') >= 0) at('faqs-international');
       }
@@ -335,7 +334,7 @@
     this.emit({ type: 'redo', label: e.label }); return e.label;
   };
   Store.prototype.save = function () {
-    try { localStorage.setItem(KEY, JSON.stringify({ site: this.site, past: this.past.slice(-20), future: this.future, session: this.session || null })); } catch (e) { /* almacenamiento no disponible */ }
+    try { localStorage.setItem(KEY, JSON.stringify({ site: this.site, past: this.past.slice(-20), future: this.future, session: this.session || null, published: this.published || null, pub: this.pub || null })); } catch (e) { /* almacenamiento no disponible */ }
   };
   Store.restore = function () {
     try { var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }

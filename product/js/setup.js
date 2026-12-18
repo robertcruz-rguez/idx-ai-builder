@@ -220,27 +220,27 @@
     }
     if (s === 'brokerage') {
       if (st.brokerage.manualDraft) return '';
-      if (st.brokerage.results && st.brokerage.results.length) {
+      if (B()) {
+        add('Yes, this is my brokerage', 'bk-confirm', null, true);
+        add('Choose another brokerage', 'bk-change');
+      } else if (st.brokerage.results && st.brokerage.results.length) {
         st.brokerage.results.forEach(function (id) {
           var b = D.brokerage(id);
           add(b.name + ' · ' + b.city + ', ' + b.state, 'bk-pick', id, false);
         });
-      } else if (B()) {
-        add('Yes, this is my brokerage', 'bk-confirm', null, true);
-        add('Choose another brokerage', 'bk-change');
       } else {
         add('My brokerage is not listed', 'bk-manual');
       }
     } else if (s === 'agent') {
       if (st.agent.manualPending) return '';
-      if (st.agent.results && st.agent.results.length) {
+      if (A()) {
+        add('Yes, that’s me', 'ag-confirm', null, true);
+        add('That’s not me', 'ag-change');
+      } else if (st.agent.results && st.agent.results.length) {
         st.agent.results.forEach(function (id) {
           var a = D.AGENTS.filter(function (x) { return x.id === id; })[0], b = a && D.brokerage(a.brokerage);
           if (a) add(a.name + ' · ' + (b ? b.name : 'MLS ' + a.mlsId), 'ag-pick', id);
         });
-      } else if (A()) {
-        add('Yes, that’s me', 'ag-confirm', null, true);
-        add('That’s not me', 'ag-change');
       } else {
         add('I can’t find my profile', 'ag-manual');
       }
@@ -269,7 +269,11 @@
       return '<div class="m m--a"><p>' + esc(m.t) + '</p>' + (isLast && !ui.busy && m.w === st.step ? chatChoices() : '') + '</div>';
     }).join('') + (ui.busy ? '<div class="m m--a"><p class="thinking" role="status">' + esc(ui.busy) + '</p></div>' : '');
   }
-  function placeholder() { return ({ brokerage: 'Enter your brokerage name…', agent: 'Enter your full name…', listings: 'Describe the listings you want…', website: 'Ask me to adjust your profile or content…', launch: 'Enter your domain or ask me to launch…' })[st.step]; }
+  function placeholder() {
+    if (st.step === 'brokerage' && st.brokerage.manualDraft) return 'Office name | address | phone…';
+    if (st.step === 'agent' && st.agent.manualPending) return 'MLS ID | phone | email…';
+    return ({ brokerage: 'Enter your brokerage name…', agent: 'Enter your full name…', listings: 'Describe the listings you want…', website: 'Ask me to update your profile or content…', launch: 'Enter your domain or ask me to launch…' })[st.step];
+  }
 
   function interpret(t) {
     var low = t.toLowerCase().trim(), yes = /^(yes|yep|yeah|ok|okay|sure|correct|that'?s (me|it|right)|looks good|go ahead|confirm|use (it|this|these))\b/.test(low);

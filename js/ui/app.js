@@ -128,7 +128,7 @@
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
     if (k === 'ai') startAssistant();
-    else if (k === 'template') window.location.href = 'wizard/?v=r21';
+    else if (k === 'template') window.location.href = 'wizard/?v=r22';
     else if (k === 'resume') resumeSetup();
     else if (k === 'resume-template') resumeTemplate();
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }

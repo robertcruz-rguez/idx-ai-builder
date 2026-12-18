@@ -189,3 +189,7 @@
   .setup2>.chat .chat__comp{padding:10px 12px 12px}
 }
 @media(prefers-reduced-motion:reduce){.chat-choice{transition:none}.chat-choice:hover{transform:none}}
+
+.chat-attach{width:34px;height:34px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--gray);cursor:pointer}
+.chat-attach:hover{border-color:var(--blue);color:var(--blue)}
+.chat-attach svg{width:17px;height:17px}

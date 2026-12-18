@@ -272,6 +272,33 @@
   function interpret(t) {
     var low = t.toLowerCase().trim(), yes = /^(yes|yep|yeah|ok|okay|sure|correct|that'?s (me|it|right)|looks good|go ahead|confirm|use (it|this|these))\b/.test(low);
     you(t);
+    if (st.step === 'brokerage' && st.brokerage.manualDraft) {
+      var officeParts = t.split('|').map(function (x) { return x.trim(); });
+      if (officeParts.length < 3 || officeParts[0].length < 2 || officeParts[1].length < 8 || !phoneOk(officeParts[2])) {
+        say('I need all three details to continue: office name | street address | phone number. Please send them separated by |.', 'brokerage');
+        return render();
+      }
+      change(function (s) {
+        s.brokerage.manual = { id: 'manual', name: officeParts[0], address: officeParts[1], phone: officeParts[2], web: '', city: (officeParts[1].split(',')[1] || '').trim(), brand: { dark: '#2B3547', accent: '#157EDC' }, logo: null, listings: [] };
+        s.brokerage.manualDraft = false;
+      });
+      say('Thanks. I’ve added ' + officeParts[0] + ' as your brokerage. Is this correct?', 'brokerage');
+      return render();
+    }
+    if (st.step === 'agent' && st.agent.manualPending) {
+      var agentParts = t.split('|').map(function (x) { return x.trim(); });
+      var fullName = st.agent.query || '';
+      if (agentParts.length < 3 || !/^\w{4,12}$/.test(agentParts[0]) || !phoneOk(agentParts[1]) || !emailOk(agentParts[2])) {
+        say('Please send your MLS ID | phone number | email address. I need all three to connect your listings.', 'agent');
+        return render();
+      }
+      change(function (s) {
+        s.agent.manual = { name: fullName, mlsId: agentParts[0], title: agentParts[3] || 'Real Estate Agent', phone: agentParts[1], email: agentParts[2], listings: [] };
+        s.agent.manualPending = false;
+      });
+      say('I’ve prepared your profile for ' + fullName + '. Please confirm these details.', 'agent');
+      return render();
+    }
     if (st.step === 'brokerage') {
       var b = st.brokerage;
       if (B() && yes) return act('bk-confirm');
@@ -366,7 +393,7 @@
       }
       case 'bk-pick': change(function (s) { s.brokerage.id = v; s.brokerage.manual = null; s.brokerage.editing = false; }); if (st.mode === 'assistant') { var pb = D.brokerage(v); you(pb.name); say('Got it: ' + pb.name + ', ' + pb.address + '. I can use its logo and colors on your site. Is this your office?', 'brokerage'); } return render();
       case 'bk-change': change(function (s) { s.brokerage.id = null; s.brokerage.manual = null; s.brokerage.editing = false; }); return render();
-      case 'bk-manual': change(function (s) { s.brokerage.editing = true; }); if (st.mode === 'assistant') say('No problem. Enter your office details. Your logo and colors are optional.', 'brokerage'); return render();
+      case 'bk-manual': change(function (s) { s.brokerage.editing = false; s.brokerage.manualDraft = true; s.brokerage.manual = null; s.brokerage.id = null; }); if (st.mode === 'assistant') say('No problem. Send your office details in one message using this format: office name | street address | phone number. I’ll use those details to identify your brokerage.', 'brokerage'); return render();
       case 'bk-search-again': change(function (s) { s.brokerage.editing = false; s.brokerage.manual = null; }); return render();
       case 'bk-save': {
         var f = {}; document.querySelectorAll('[data-f]').forEach(function (i) { f[i.getAttribute('data-f')] = i.value.trim(); });
@@ -397,7 +424,7 @@
         if (st.mode === 'assistant') { var pa = A(); you(pa.name + ' \u00b7 MLS ' + pa.mlsId); say('Here\u2019s your profile from the directory. Check your contact details and add a photo if you have one.', 'agent'); }
         return render();
       case 'ag-change': change(function (s) { s.agent.id = null; s.agent.manual = null; s.agent.editingSearch = false; }); if (st.mode === 'assistant') say('Okay. Search with a different name, or enter your details.', 'agent'); return render();
-      case 'ag-manual': change(function (s) { s.agent.manual = { name: s.agent.query && s.agent.query.split(/\s+/).length > 1 ? s.agent.query : '', mlsId: '', title: 'Realtor\u00ae', phone: '', email: ACCOUNT.email, listings: [] }; s.agent.id = null; s.agent.editingSearch = false; }); if (st.mode === 'assistant') say('Enter your details. Your MLS ID lets me show your listings.', 'agent'); return render();
+      case 'ag-manual': change(function (s) { s.agent.manualPending = true; s.agent.manual = null; s.agent.id = null; s.agent.editingSearch = false; }); if (st.mode === 'assistant') say('I couldn’t find a matching profile. Send your MLS ID, phone and email in one message, separated by |. I’ll keep your name as ' + (ag.query || 'the name you provided') + '.', 'agent'); return render();
       case 'ag-edit': change(function (s) { s.agent.editing = true; }); return render();
       case 'ag-confirm': {
         readAgentFields(); ag.tried = true; var errs = agentErrors();

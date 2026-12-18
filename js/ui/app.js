@@ -1225,7 +1225,7 @@
   };
   renderPicker=function(){
     var picker=$('#pagePicker');if(!picker)return;
-    picker.innerHTML='<div class="page-picker__head"><strong>Your pages</strong><button type="button" class="nav-close" data-picker-close aria-label="Close">'+MI('close')+'</button></div><div class="page-picker__list">'+pageList().map(function(p){var active=p[0]===S.rv.page;return '<button type="button" class="page-picker__item" data-page="'+esc(p[0])+'" aria-current="'+(active?'page':'false')+'"><span class="page-picker__item-icon" aria-hidden="true">'+MI('file')+'</span><span class="page-picker__item-name">'+esc(p[1])+'</span><span class="page-picker__item-state">'+(active?MI('check'):'')+'</span></button>';}).join('')+'</div>';
+    picker.innerHTML='<div class="page-picker__head"><strong>Your pages</strong><button type="button" class="nav-close" data-picker-close aria-label="Close">'+MI('close')+'</button></div><div class="page-picker__list">'+pageList().map(function(p){var active=p[0]===S.rv.page;return '<button type="button" class="page-picker__item" data-page="'+esc(p[0])+'" aria-current="'+(active?'page':'false')+'"><span class="page-picker__item-icon" aria-hidden="true"></span><span class="page-picker__item-name">'+esc(p[1])+'</span><span class="page-picker__item-state">'+(active?MI('check'):'')+'</span></button>';}).join('')+'</div>';
     picker.querySelectorAll('[data-page]').forEach(function(b){b.addEventListener('click',function(){setPage(b.dataset.page);togglePicker(false);});});
     var close=picker.querySelector('[data-picker-close]');if(close)close.addEventListener('click',function(){togglePicker(false,true);});
   };

@@ -1046,17 +1046,66 @@
   window.addEventListener('resize', function () { if (S.screen === 'review') placeOverlay(); });
 
   /* ── Website setup (vista independiente) ──────────────────────────── */
+  var DNS_RECORDS = [['A', '@', '192.0.2.10'], ['CNAME', 'www', 'sites.idxboost-demo.example']];
+  function normDomain(v) { return String(v || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/[\/?#].*$/, '').replace(/^www\./, '').replace(/\.$/, ''); }
+  function validDomain(d) { return /^(?=.{4,253}$)([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(d); }
+  function domainSection(st) {
+    var d = st.customDomain || '';
+    return '<section id="sd"><h2>Domain &amp; publishing</h2>' +
+      '<dl class="ro"><dt>Platform address</dt><dd>' + esc(st.subdomain) + ' · assigned when hosting is connected</dd></dl>' +
+      '<label class="fld"><span>Your own domain</span><input type="text" data-domain maxlength="80" placeholder="janerivera.com" value="' + esc(d) + '"><small id="domainErr" class="fld-err" role="alert"></small><small>Optional. Add the records below at your domain provider, then check them.</small></label>' +
+      (d ? '<div class="dns-wrap"><table class="dns"><thead><tr><th>Type</th><th>Name</th><th>Value</th><th>Status</th></tr></thead><tbody>' +
+        DNS_RECORDS.map(function (r, i) { return '<tr><td>' + r[0] + '</td><td>' + (r[1] === '@' ? esc(d) : r[1] + '.' + esc(d)) + '</td><td><code>' + r[2] + '</code></td><td id="dns' + i + '" class="dns__st">Not checked</td></tr>'; }).join('') +
+        '</tbody></table></div><div class="dns__acts"><button type="button" class="btn" data-dns-check>Check DNS</button><span class="muted" id="dnsWhen" role="status"></span></div>' : '') +
+      '<dl class="ro"><dt>Hosting</dt><dd>Not connected in this prototype</dd><dt>SSL certificate</dt><dd>Not checked · needs the hosting connection</dd></dl>' +
+      '<div class="note">The record values are demo placeholders. “Check DNS” runs a real public lookup, so it shows what your domain has today.</div>' +
+      '<div class="dns__acts"><button type="button" class="btn btn--primary" disabled>Publish</button><span class="muted">Publishing turns on when hosting is connected. Nothing is published from this prototype.</span></div></section>';
+  }
+  function checkDns() {
+    var d = store.site.settings.customDomain; if (!d) return;
+    var btn = $('[data-dns-check]'), when = $('#dnsWhen');
+    btn.disabled = true; btn.textContent = 'Checking…'; when.textContent = '';
+    Promise.all(DNS_RECORDS.map(function (r, i) {
+      var name = r[1] === '@' ? d : r[1] + '.' + d, cell = $('#dns' + i);
+      cell.className = 'dns__st'; cell.textContent = 'Checking…';
+      return fetch('https://dns.google/resolve?name=' + encodeURIComponent(name) + '&type=' + r[0], { headers: { accept: 'application/dns-json' } })
+        .then(function (res) { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+        .then(function (j) {
+          var found = (j.Answer || []).filter(function (a) { return a.type === (r[0] === 'A' ? 1 : 5); }).map(function (a) { return a.data.replace(/\.$/, ''); });
+          if (j.Status === 3) { cell.textContent = 'Domain not found'; cell.classList.add('is-bad'); return; }
+          if (!found.length) { cell.textContent = 'No ' + r[0] + ' record yet'; cell.classList.add('is-wait'); return; }
+          if (found.indexOf(r[2]) >= 0) { cell.textContent = 'Matches'; cell.classList.add('is-ok'); return; }
+          cell.textContent = 'Points to ' + found.join(', '); cell.classList.add('is-bad');
+        })
+        .catch(function () { cell.textContent = 'Couldn’t reach the DNS service'; cell.classList.add('is-bad'); });
+    })).then(function () {
+      btn.disabled = false; btn.textContent = 'Check DNS';
+      when.textContent = 'Checked ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' via Google Public DNS';
+    });
+  }
   function renderSetup() {
     var st = store.site.settings, p = store.site.profile;
-    app.innerHTML = '<main class="screen setup"><nav class="setup__nav" aria-label="Setup sections"><button type="button" aria-current="true" data-go="g">General</button><button type="button" data-go="a">Agent info</button><button type="button" data-go="s">SEO</button><button type="button" data-go="i">Integrations</button></nav>' +
+    app.innerHTML = '<main class="screen setup"><nav class="setup__nav" aria-label="Setup sections"><button type="button" aria-current="true" data-go="g">General</button><button type="button" data-go="d">Domain &amp; publishing</button><button type="button" data-go="a">Agent info</button><button type="button" data-go="s">SEO</button><button type="button" data-go="i">Integrations</button></nav>' +
       '<div class="setup__main" id="setupMain"><h1 style="font-size:22px;margin-bottom:18px">Website setup</h1>' +
       '<section id="sg"><h2>General</h2><label class="fld"><span>Site name</span><input type="text" data-set="siteName" maxlength="60" value="' + esc(st.siteName) + '"></label>' +
       '<label class="fld"><span>Site address</span><input type="text" data-set="subdomain" maxlength="40" value="' + esc(st.subdomain) + '"><small>The final domain is assigned when you publish. You can connect your own domain later.</small></label></section>' +
+      domainSection(st) +
       '<section id="sa"><h2>Agent info</h2><dl class="ro"><dt>Name</dt><dd>' + esc(p.name) + '</dd><dt>Phone</dt><dd>' + esc(p.phone) + '</dd><dt>Email</dt><dd>' + esc(p.email) + '</dd><dt>Office</dt><dd>' + esc(p.office) + '</dd></dl><div class="note">' + (p.source === 'directory' ? 'From the brokerage directory' : 'Entered during setup') + ' (demo data in this prototype). Ask the assistant to update your phone or email.</div></section>' +
       '<section id="ss"><h2>SEO</h2><label class="fld"><span>Home page title</span><input type="text" data-set="seoTitle" maxlength="60" value="' + esc(st.seoTitle) + '"><small>Up to 60 characters.</small></label><label class="fld"><span>Description</span><textarea data-set="seoDescription" maxlength="160">' + esc(st.seoDescription) + '</textarea><small>Up to 160 characters.</small></label></section>' +
       '<section id="si"><h2>Integrations</h2><dl class="ro"><dt>Google Maps</dt><dd>Not connected in this prototype</dd><dt>reCAPTCHA</dt><dd>Not connected in this prototype</dd><dt>Listings</dt><dd>' + esc(store.site.listingSource ? store.site.listingSource.label + ' (demo MLS data)' : 'Not selected') + '</dd></dl><label class="fld"><span>Google Tag Manager ID</span><input type="text" data-set="gtmId" maxlength="20" placeholder="GTM-XXXXXXX" value="' + esc(st.gtmId) + '"></label></section></div></main>';
     var main = $('#setupMain');
-    main.addEventListener('change', function (e) { var k = e.target.getAttribute('data-set'); if (!k) return; var o = {}; o[k] = e.target.value; apply({ type: 'setSettings', values: o }, 'Setup: ' + k); });
+    main.addEventListener('click', function (e) { if (e.target.closest('[data-dns-check]')) checkDns(); });
+    main.addEventListener('change', function (e) {
+      if (e.target.hasAttribute('data-domain')) {
+        var d = normDomain(e.target.value), err = $('#domainErr');
+        if (d && !validDomain(d)) { err.textContent = 'Enter a domain like janerivera.com, without http:// or paths.'; return; }
+        err.textContent = '';
+        apply({ type: 'setSettings', values: { customDomain: d } }, 'Setup: custom domain');
+        $('#sd').outerHTML = domainSection(store.site.settings);
+        return;
+      }
+    });
+    main.addEventListener('change', function (e) { if (e.target.hasAttribute('data-domain')) return; var k = e.target.getAttribute('data-set'); if (!k) return; var o = {}; o[k] = e.target.value; apply({ type: 'setSettings', values: o }, 'Setup: ' + k); });
     document.querySelector('.setup__nav').addEventListener('click', function (e) {
       var b = e.target.closest('[data-go]'); if (!b) return;
       this.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-current', String(x === b)); });
@@ -1435,15 +1484,6 @@
     return true;
   }
 
-  /* This phase is a setup workspace, not a visual editor. Keep the site preview read-only. */
-  onSiteClick=function(){};
-  placeOverlay=function(){var ov=$('#ov');if(ov)ov.innerHTML='';var dock=$('#editDock');if(dock){dock.hidden=true;dock.innerHTML='';}};
-  renderPicker=function(){
-    var picker=$('#pagePicker');if(!picker)return;
-    picker.innerHTML='<div class="page-picker__head"><strong>Your pages</strong><button type="button" class="nav-close" data-picker-close aria-label="Close">'+MI('close')+'</button></div><div class="page-picker__list">'+pageList().map(function(p){var active=p[0]===S.rv.page;return '<button type="button" class="page-picker__item" data-page="'+esc(p[0])+'" aria-current="'+(active?'page':'false')+'"><span class="page-picker__item-icon" aria-hidden="true"></span><span class="page-picker__item-name">'+esc(p[1])+'</span><span class="page-picker__item-state">'+(active?MI('check'):'')+'</span></button>';}).join('')+'</div>';
-    picker.querySelectorAll('[data-page]').forEach(function(b){b.addEventListener('click',function(){setPage(b.dataset.page);togglePicker(false);});});
-    var close=picker.querySelector('[data-picker-close]');if(close)close.addEventListener('click',function(){togglePicker(false,true);});
-  };
   /* Slightly softer product chrome: fewer rules, rounder surfaces, restrained elevation. */
   
   /* API de prueba (Playwright): estado legible sin tocar la UI. */

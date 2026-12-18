@@ -213,14 +213,61 @@
   };
   function say(t, w) { st.chat.push({ r: 'a', t: t, w: w || null }); if (st.chat.length > 80) st.chat.splice(0, st.chat.length - 80); save(); }
   function you(t, step) { st.chat.push({ r: 'u', t: t, step: step || null }); save(); }
+  function chatChoices() {
+    var s = st.step, out = [];
+    function add(label, act, value, primary) {
+      out.push('<button type="button" class="chat-choice' + (primary ? ' chat-choice--primary' : '') + '" data-act="' + act + '"' + (value != null ? ' data-v="' + esc(String(value)) + '"' : '') + '>' + esc(label) + '</button>');
+    }
+    if (s === 'brokerage') {
+      if (st.brokerage.results && st.brokerage.results.length) {
+        st.brokerage.results.forEach(function (id) {
+          var b = D.brokerage(id);
+          add(b.name + ' · ' + b.city + ', ' + b.state, 'bk-pick', id, false);
+        });
+      } else if (B()) {
+        add('Yes, this is my brokerage', 'bk-confirm', null, true);
+        add('Choose another brokerage', 'bk-change');
+      } else {
+        add('My brokerage is not listed', 'bk-manual');
+      }
+    } else if (s === 'agent') {
+      if (st.agent.results && st.agent.results.length) {
+        st.agent.results.forEach(function (id) {
+          var a = D.AGENTS.filter(function (x) { return x.id === id; })[0], b = a && D.brokerage(a.brokerage);
+          if (a) add(a.name + ' · ' + (b ? b.name : 'MLS ' + a.mlsId), 'ag-pick', id);
+        });
+      } else if (A()) {
+        add('Yes, that’s me', 'ag-confirm', null, true);
+        add('That’s not me', 'ag-change');
+      } else {
+        add('I can’t find my profile', 'ag-manual');
+      }
+    } else if (s === 'listings') {
+      if (!st.listings.source) {
+        add('My own listings', 'ls-src', 'own');
+        add('My brokerage’s listings', 'ls-src', 'brokerage');
+        add('Listings from a search', 'ls-src', 'search');
+      } else {
+        add('Confirm these listings', 'ls-confirm', null, true);
+        add('Change listing selection', 'ls-reset');
+      }
+    } else if (s === 'website') {
+      add('Use the recommended setup', 'ws-confirm', null, true);
+    } else if (s === 'launch') {
+      add('Use my free IDXBoost domain', 'dm', 'free');
+      add('I have my own domain', 'dm', 'own');
+      if (st.launch.domain.mode === 'free' || st.launch.domain.status === 'done') add('Launch my website', 'publish', null, true);
+    }
+    return out.length ? '<div class="m__w chat-choices" aria-label="Suggested responses">' + out.join('') + '</div>' : '';
+  }
   function chatHtml() {
-    var lastW = -1; st.chat.forEach(function (m, i) { if (m.w) lastW = i; });
     return st.chat.map(function (m, i) {
       if (m.r === 'u') return '<div class="m m--u">' + (m.step ? '<button type="button" data-act="goto" data-v="' + m.step + '" aria-label="Change: ' + esc(m.t) + '" title="Change this">' + esc(m.t) + '</button>' : esc(m.t)) + '</div>';
-      return '<div class="m m--a"><p>' + esc(m.t) + '</p>' + (i === lastW && !ui.busy && m.w === st.step ? '<div class="m__w">' + W[m.w]() + '</div>' : '') + '</div>';
+      var isLast = i === st.chat.length - 1;
+      return '<div class="m m--a"><p>' + esc(m.t) + '</p>' + (isLast && !ui.busy && m.w === st.step ? chatChoices() : '') + '</div>';
     }).join('') + (ui.busy ? '<div class="m m--a"><p class="thinking" role="status">' + esc(ui.busy) + '</p></div>' : '');
   }
-  function placeholder() { return ({ brokerage: 'Type your office name', agent: 'Your name, or “that’s me”', listings: 'e.g. condos in Miami under 1.5M', website: 'e.g. use Nocturno, or “looks good”', launch: 'e.g. launch it, or janeriverahomes.com' })[st.step]; }
+  function placeholder() { return ({ brokerage: 'Enter your brokerage name…', agent: 'Enter your full name…', listings: 'Describe the listings you want…', website: 'Ask me to adjust your profile or content…', launch: 'Enter your domain or ask me to launch…' })[st.step]; }
 
   function interpret(t) {
     var low = t.toLowerCase().trim(), yes = /^(yes|yep|yeah|ok|okay|sure|correct|that'?s (me|it|right)|looks good|go ahead|confirm|use (it|this|these))\b/.test(low);
@@ -358,7 +405,7 @@
         ag.editing = false; var ca = A(); return advance('agent', ca.name + ' \u00b7 MLS ' + ca.mlsId);
       }
       case 'ag-photo-rm': change(function (s) { s.agent.photo = null; }); return render();
-      case 'ls-src': change(function (s) { s.listings.source = v; }); if (st.mode === 'assistant' && !el) { var n = listingIds().length; say(v === 'search' ? 'Which area and type of property? You can also set a price range.' : 'I found ' + n + ' active listing' + (n === 1 ? '' : 's') + ' in the feed. Choose how to show them, then confirm.', 'listings'); } return render();
+      case 'ls-src': change(function (s) { s.listings.source = v; }); if (st.mode === 'assistant') { var n = listingIds().length; say(v === 'search' ? 'Tell me the city, property type and any price or bedroom filters you want. For example: condos in Miami under $1.5M.' : 'I found ' + n + ' active listing' + (n === 1 ? '' : 's') + ' in the feed. Review the selection and confirm when you’re ready.', 'listings'); } return render();
       case 'ls-confirm': return advance('listings', ({ own: 'My own listings', brokerage: 'Brokerage listings', search: 'Search' + (l.search.city ? ' in ' + l.search.city : '') })[l.source] + ' \u00b7 ' + listingIds().length + ' listings');
       case 'ws-tpl': change(function (s) { s.website.template = v; }); return render();
       case 'ws-page': change(function (s) { s.website.pages[v] = el.checked; }); return render();
@@ -416,7 +463,7 @@
     return topHtml(false) + '<main class="start2"><div class="start2__in"><p class="eyebrow">IDXBoost Website</p><h1>Your real estate website, ready in minutes.</h1><p class="lead">We use your brokerage, your profile, your MLS and the listings you choose. You confirm, we set it up.</p>' +
       (resume ? '<div class="resume"><div><b>Continue where you left off</b><span>' + (st.launch.published ? 'Launched \u00b7 ' : '') + STEPS[idx(st.step)][1] + ' \u00b7 ' + Object.keys(st.done).length + ' setup sections completed</span></div><div class="acts"><button type="button" class="btn" data-act="reset">Start over</button><button type="button" class="btn btn--primary" data-act="start" data-v="assistant">Continue</button></div></div>' : '') +
       '<div class="entry"><button type="button" class="entry__card" data-act="start" data-v="assistant"><span class="entry__ico">' + I('arrow') + '</span><b>Launch your site</b><span>You have your brokerage, MLS ID and listings ready. Answer a few quick questions and we’ll prepare your site.</span><small>About 5 minutes</small></button>' +
-      '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Help me create my site</b><span>Start a guided conversation. We’ll find your office, profile and listings, then prepare your website.</span><small>Guided conversation</small></button></div>' +
+      '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Build by AI</b><span>Let your brokerage’s AI assistant guide your setup, find your profile and listings, and prepare your website.</span><small>Guided conversation</small></button></div>' +
       '<p class="fine">Brokerage, agent and MLS lookups are simulated in this prototype. Sample listings are not real properties.</p></div></main>';
   }
   function stageHtml() {

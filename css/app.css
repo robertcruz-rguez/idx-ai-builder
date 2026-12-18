@@ -1084,3 +1084,4 @@ body{background:#f5f7fa;color:var(--idx-ink)}
 .dns__acts{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .fld-err{color:#b4232c}
 .fld-err:empty{display:none}
+#app .start .pick.start__resume{min-height:0;padding:16px 18px;border-radius:15px}

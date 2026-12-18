@@ -63,7 +63,7 @@
   function renderStart() {
     var d = S.draft && S.draft.site;
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
-      '<div><p class="muted" style="margin:0">Welcome, ' + esc(NS.AGENT.firstName) + '</p><h1>Let\u2019s create your website</h1><p class="muted" style="margin:8px 0 0">Your name, photo, contact and IDX filters come from your cPanel profile. You can change everything later.</p></div>' +
+      '<div><p class="muted" style="margin:0">Welcome</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage identity, professional profile and listings will guide the setup. You can review the result before launch.</p></div>' +
       (d ? '<div class="pick" style="width:100%;flex-direction:row;align-items:center;justify-content:space-between;border-color:var(--idx-blue);background:var(--accent)"><div><strong>Continue where you left off</strong><small style="display:block">With AI \u00b7 ' + esc(goalTitle(d.meta.recipe)) + ' \u00b7 ' + esc(NS.PRESET_META[d.meta.stylePreset].name) + '</small></div><div style="display:flex;gap:8px"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>' : '') +
       '<div class="start__cards">' +
       '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="pick__ico"><span class="pick__glyph pick__glyph--ai" aria-hidden="true">\u2726</span></span><strong>Launch your site</strong><span class="muted">Start with your brokerage and agent details. Your assistant will guide the setup.</span><small>Guided setup · website preview</small></button>' +
@@ -75,7 +75,7 @@
     var k = b.getAttribute('data-start');
     if (k === 'ai') startGuidedSetup('launch');
     else if (k === 'template') startGuidedSetup('help');
-    else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; go('review'); }
+    else if (k === 'resume') { store.site = S.draft.site; store.past = S.draft.past || []; store.future = S.draft.future || []; S.answers = store.site.answers; S.msgs = (S.draft.session && S.draft.session.msgs || []).map(function (m) { return { r: m.r, t: m.t }; }); S.msgs.push({ r: 'a', t: 'Welcome back. Your draft is as you left it. Here are a few ways to keep it working for your business.', sep: true }); S.returning = true; S.setupFlow = {mode:'resume',step:'complete',options:[['Review home page','Show me the home page'],['View listings','Show me the listings'],['Review pages','What pages are included?']],completed:{brokerage:true,agent:true,focus:true,clients:true,market:true,listings:true,personality:true}}; go('review'); }
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
   });
 

@@ -43,7 +43,7 @@
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
     var k = b.getAttribute('data-bar');
-    if(k==='home'){if(S.visualHandoff){if(S.publication&&S.publication.running)return;window.parent.postMessage({type:'idx-visual-exit'},location.origin);return;}if(S.busy){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
+    if(k==='home'){if(S.busy || (S.publication&&S.publication.running)){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
     else if (k === 'create') openConfirm();
@@ -96,6 +96,39 @@
       d.node.querySelector('[data-template-confirm]').onclick=function(){d.close();openTemplate(k);};
     };
   }
+  function startVisual(){
+    S.visualGuide={step:0};S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;S.msgs=[];
+    S.answers=templateAnswers(Object.keys(NS.PRESET_META)[0]);store.load(NS.compose(S.answers));
+    S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,touched:true,refining:null,prop:0,gen:false};
+    go('review');
+  }
+  function visualGuide(){
+    var g=S.visualGuide, c=$('#ctx');if(!g||!c)return;
+    var names=['Template','Brand','Pages','Profile','Review'], p=store.site.profile, site=store.site;
+    var body='';
+    if(g.step===0||g.step===1){
+      body='<div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><strong>'+esc(NS.PRESET_META[k].name)+'</strong><span class="cms-swatches">'+Object.values(NS.PRESET_DATA[k].palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
+      if(g.step===1)body='<p class="muted">Choose a coordinated color and typography style. Your content stays the same.</p>'+body;
+    }else if(g.step===2){
+      body='<p class="muted">Choose which pages appear in your website navigation.</p>'+site.navigation.map(function(n,i){return '<label class="visual-guide-row"><input type="checkbox" data-guide-nav="'+i+'" '+(n.visible!==false?'checked ':'')+(n.page==='home'?'disabled':'')+'><span>'+esc(n.label)+'</span></label>';}).join('');
+    }else if(g.step===3){
+      body='<p class="muted">Review the sample agent profile. Update only what needs to change.</p><div class="visual-profile"><strong>'+esc(p.name)+'</strong><span>'+esc(p.email)+'</span><span>'+esc(p.phone)+'</span></div><button class="btn" data-guide-profile>Edit details</button>';
+    }else{
+      body='<p class="muted">Select any section in the preview to edit it. Review your website, then publish when ready.</p><button class="btn btn--primary publish-primary" data-guide-publish>Publish website '+MI('chevron_right')+'</button><button class="btn" data-guide-settings>Website settings</button>';
+    }
+    c.innerHTML='<div class="visual-guide"><div class="visual-guide-progress" aria-label="Setup progress">'+names.map(function(n,i){return '<button type="button" data-guide-step="'+i+'" class="'+(i===g.step?'is-current':i<g.step?'is-done':'')+'" '+(i===g.step?'aria-current="step"':'')+'><span>'+(i<g.step?MI('check'):i+1)+'</span>'+n+'</button>';}).join('')+'</div><h2>'+['Choose your template','Make it yours','Choose your pages','Is this you?','Review your website'][g.step]+'</h2>'+body+'<div class="visual-guide-actions">'+(g.step?'<button class="btn" data-guide-step="'+(g.step-1)+'">'+MI('chevron_left')+' Back</button>':'')+(g.step<4?'<button class="btn btn--primary publish-primary" data-guide-step="'+(g.step+1)+'">Continue '+MI('chevron_right')+'</button>':'')+'</div></div>';
+    c.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-guide-step')){g.step=Number(b.dataset.guideStep);visualGuide();return;}
+      if(b.dataset.guidePreset){apply({type:'setPreset',preset:b.dataset.guidePreset},'Change website style');return;}
+      if(b.hasAttribute('data-guide-settings'))return go('setup');
+      if(b.hasAttribute('data-guide-publish'))return launchDemo();
+      if(b.hasAttribute('data-guide-profile')){
+        var d=extensionDialog('Edit profile',['name','email','phone'].map(function(k){return '<label class="fld"><span>'+k+'</span><input data-profile-field="'+k+'" value="'+esc(p[k]||'')+'"></label>';}).join('')+'<button class="btn btn--primary publish-primary" data-profile-confirm>Done</button>');
+        d.node.querySelector('[data-profile-confirm]').onclick=function(){var values={};d.node.querySelectorAll('[data-profile-field]').forEach(function(n){values[n.dataset.profileField]=n.value.trim();});if(!values.name||!NS.validField('email',values.email)||!NS.validField('phone',values.phone)){toast('Check your name, email and phone.');return;}if(apply({type:'setProfile',values:values},'Update profile'))d.close();};
+      }
+    };
+    c.onchange=function(e){if(!e.target.hasAttribute('data-guide-nav'))return;var items=site.navigation.map(function(n,i){return Object.assign({},n,i===Number(e.target.dataset.guideNav)?{visible:e.target.checked}:{});});apply({type:'setNavigation',items:items},'Update navigation');};
+  }
   function templateWorkspace(){
     S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;
     S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:true,chatOpen:false,refining:null,prop:0,gen:false};
@@ -128,7 +161,7 @@
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
     if (k === 'ai') startAssistant();
-    else if (k === 'template') window.location.href = 'wizard/';
+    else if (k === 'template') startVisual();
     else if (k === 'resume') resumeSetup();
     else if (k === 'resume-template') resumeTemplate();
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
@@ -335,6 +368,7 @@
       '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
       '<div class="seg dev-seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-dev="' + d + '" aria-pressed="' + (S.rv.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pv__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + S.rv.device + '"><div id="siteHost"></div><div id="ov"></div></div></div></section></main>';
+    if(S.visualGuide){$('#rv').classList.add('is-visual-guide');$('#aiPanel').setAttribute('aria-label','Visual setup');$('#aiPanel .as__head h2').textContent='Website setup';$('#aiDot').innerHTML=MI('layers');$('#asToggle').hidden=true;}
     var inp = $('#rvInput');
     inp.addEventListener('input', function () { autoGrow(inp); syncSend(); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(inp.value); } });
@@ -347,7 +381,6 @@
       if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); return; }
       if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
     syncAIButton();
-    if(S.visualHandoff){$('#rv').classList.add('is-visual-handoff');$('#aiPanel').setAttribute('aria-label','Section editor');$('#aiPanel .as__head').hidden=true;$('#msgs').hidden=true;$('#ctx').hidden=true;$('#rvComposer').hidden=true;}
     $('#pageToggle').addEventListener('click', function () { togglePicker($('#pagePicker').hidden); });
     $('#pagePicker').addEventListener('click', function (e) {
       var t = e.target.closest('[data-page]'), section = e.target.closest('[data-nav-section]');
@@ -645,6 +678,7 @@
   }
   function renderCtx() {
     var c = $('#ctx'); if (!c) return;
+    if(S.visualGuide)return visualGuide();
     if (setupPending()) return renderSetupCtx(c);
     var jp = $('#journeyProgress'); if(jp) jp.hidden=true; var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
@@ -1295,7 +1329,7 @@
   function say(t, extra) { addMsg(Object.assign({ r: 'a', t: t }, extra || {})); }
 
   function startAssistant() {
-    S.templateMode=false;
+    S.visualGuide=null; S.templateMode=false;
     var b = NS.BROKERAGE;
     S.answers = { fullName: 'New agent', mainMarket: b.markets[0], focus: ['luxury', 'waterfront'], clients: ['buyers', 'sellers'], goal: 'buyer-leads', tone: 'professional', style: b.preset, why: '' };
     S.pick = {}; S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
@@ -1618,6 +1652,5 @@
   
   /* API de prueba (Playwright): estado legible sin tocar la UI. */
   window.__idx = { S: S, store: store, go: go, QS: QS };
-  window.addEventListener('message',function(e){if(e.origin!==location.origin||e.source!==window.parent||!e.data||e.data.type!=='idx-visual-open'||!e.data.site)return;store.load(e.data.site);S.answers=store.site.answers;S.msgs=[];S.visualHandoff=true;templateWorkspace();});
-  go('start');
+  if(location.hash==='#visual'){history.replaceState(null,'',location.pathname);startVisual();}else go('start');
 })(window.IDXAI = window.IDXAI || {});

@@ -1,5 +1,7 @@
 (function (NS) {
   var L = NS.LAB, I = NS.icon, esc = L.esc, $ = function (s, r) { return (r || document).querySelector(s); };
+  function MI(k){return (window.CMSIcons||{})[k]||'';}
+  function forwardIcon(){return MI('arrow_back').replace('<svg','<svg style="transform:rotate(180deg)"');}
   var MODEL = document.body.getAttribute('data-model');
   var AI = MODEL !== 'wizard';
   var store = new L.Store(MODEL), st = store.load();
@@ -103,7 +105,7 @@
     var site = L.buildSite(st), pages = site.pages.map(function (p) { return [p.kind, p.title]; });
     if (!pages.some(function (p) { return p[0] === ui.page; })) ui.page = 'home';
     return '<section class="stage" aria-label="Site preview"><div class="stage__bar">' +
-      '<details class="visual-page-picker"><summary>'+esc((pages.find(function(p){return p[0]===ui.page;})||pages[0])[1])+' '+I('down')+'</summary><div class="visual-page-grid">'+pages.map(function(p){return '<button type="button" data-act="ce-page" data-v="'+esc(p[0])+'" aria-pressed="'+(p[0]===ui.page)+'"><span class="page-mini"><i></i><i></i><i></i></span>'+esc(p[1])+'</button>';}).join('')+'</div></details>' +
+      '<div class="page-nav"><button type="button" class="page-toggle" data-wizard="picker" aria-expanded="false" aria-controls="wizardPagePicker"><span class="page-toggle__icon">'+MI('layers')+'</span><strong>'+esc((pages.find(function(p){return p[0]===ui.page;})||pages[0])[1])+'</strong><span>'+MI('expand_more')+'</span></button><div class="page-picker" id="wizardPagePicker" role="dialog" aria-label="Your website pages" hidden><div class="native-nav-head"><strong>All Pages</strong><button type="button" class="nav-close" data-wizard="picker-close" aria-label="Close navigator">'+MI('close')+'</button></div><div class="native-nav-list native-pages">'+pages.map(function(p){return '<div class="native-page-tile"><div class="native-page-preview" aria-hidden="true" inert><div class="native-page-canvas">'+NS.renderSite(site,p[0],{})+'</div></div><button type="button" class="native-page" data-act="ce-page" data-v="'+esc(p[0])+'" aria-current="'+(p[0]===ui.page?'page':'false')+'"><span>'+esc(p[1])+'</span>'+MI(p[0]===ui.page?'check':'chevron_right')+'</button></div>';}).join('')+'</div></div></div>' +
       '<span class="grow"></span>' + (opts.note ? '<span class="hint">' + esc(opts.note) + '</span>' : '') +
       '<div class="seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-act="device" data-v="' + d + '" aria-pressed="' + (ui.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div>' +
       '<button type="button" class="btn btn--sm only-mobile" data-act="hide-preview">Close preview</button>' +
@@ -411,31 +413,31 @@
       var done = A.stepDone(s[0]) && i !== ci, reach = i <= ci || st.visited[s[0]] || STEPS.slice(0, i).every(function (x) { return A.stepDone(x[0]); });
       return '<li class="' + (i === ci ? 'is-current' : done ? 'is-done' : '') + '"><button type="button" data-act="goto" data-v="' + s[0] + '"' + (reach ? '' : ' disabled') + (i === ci ? ' aria-current="step"' : '') + '><span class="n">' + (done ? I('check') : i + 1) + '</span><span class="lbl">' + s[1] + '</span></button></li>';
     }).join('') + '</ol>';
-    return '<header class="top"><div class="top__brand"><button type="button" class="btn btn--ghost wizard-back" data-act="header-back" aria-label="Go back" title="Go back">'+I('back')+'</button><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
+    return '<header class="top"><div class="top__brand"><button type="button" class="btn btn--ghost wizard-back" data-act="header-back" aria-label="Go back" title="Go back">'+MI('arrow_back')+'</button><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">' + (cur === 'dashboard' ? 'Website' : 'Create your website') + '</span></div>' + steps +
       '<div class="top__right">' + (AI && cur !== 'dashboard' && MODEL === 'assisted' ? '<button type="button" class="btn btn--sm btn--ai" data-act="chat-open">' + I('chat') + '<span class="lbl">Continue in chat</span></button>' : '') + '<span class="saved">Saved</span></div></header>';
   }
   function footHtml(back, mid, next) {
-    return '<footer class="foot">' + (back ? '<button type="button" class="btn" data-act="back">' + I('back') + 'Back</button>' : '<span></span>') + '<span class="foot__mid">' + (mid || '') + '</span>' +
+    return '<footer class="foot">' + (back ? '<button type="button" class="btn" data-act="back">' + MI('arrow_back') + 'Back</button>' : '<span></span>') + '<span class="foot__mid">' + (mid || '') + '</span>' +
       '<button type="button" class="btn only-mobile" data-act="show-preview">' + I('eye') + 'Preview</button>' + (next || '') + '</footer>';
   }
   var VIEWS = {};
   VIEWS.business = function () {
     return '<div class="step"><div class="panel"><div><h1>Tell us about your business</h1><p class="lead">Your name, contact and IDX filters already come from cPanel. These answers decide the template, the voice and the pages we suggest.</p></div>' + G.business() + '</div>' + stageHtml({ note: 'Updates as you answer' }) + '</div>' +
-      footHtml(false, 'About a minute', '<button type="button" class="btn btn--primary" data-act="next"' + (A.stepDone('business') ? '' : ' disabled') + '>Continue' + I('arrow') + '</button>');
+      footHtml(false, 'About a minute', '<button type="button" class="btn btn--primary" data-act="next"' + (A.stepDone('business') ? '' : ' disabled') + '>Continue' + forwardIcon() + '</button>');
   };
   VIEWS.template = function () {
     var rec = AI ? A.recTemplate() : null;
     var h = '<div class="step--wide"><div class="wrap"><div class="headline"><div><h1>Choose a template</h1><p>Pick a layout you love. Your details stay with you if you change your mind.</p></div><div class="chips" role="group" aria-label="Filter templates">' + L.TEMPLATE_FILTERS.map(function (f) { return '<button type="button" class="chip" data-act="tpl-filter" data-v="' + f[0] + '" aria-pressed="' + (ui.tplFilter === f[0]) + '">' + f[1] + '</button>'; }).join('') + '</div></div>';
     if (rec) h += '<div class="ai-note" style="margin-bottom:16px">' + I('sparkles') + '<div><p><b>' + esc(L.byKey(L.TEMPLATES, rec[0]).name) + ' fits your business.</b> ' + esc(rec[1]) + '</p>' + (st.template !== rec[0] ? '<div class="ai-note__acts"><button type="button" class="link" data-act="tpl-pick" data-v="' + rec[0] + '">Use ' + esc(L.byKey(L.TEMPLATES, rec[0]).name) + '</button><button type="button" class="link" data-act="tpl-preview" data-v="' + rec[0] + '">Preview it</button></div>' : '') + '</div></div>';
     h += G.templates() + '</div></div>';
-    return h + footHtml(idx('template') > 0, st.template ? esc(L.byKey(L.TEMPLATES, st.template).name) + ' selected' : 'Pick a template to continue', '<button type="button" class="btn btn--primary" data-act="next"' + (st.template ? '' : ' disabled') + '>Continue' + I('arrow') + '</button>');
+    return h + footHtml(idx('template') > 0, st.template ? esc(L.byKey(L.TEMPLATES, st.template).name) + ' selected' : 'Pick a template to continue', '<button type="button" class="btn btn--primary" data-act="next"' + (st.template ? '' : ' disabled') + '>Continue' + forwardIcon() + '</button>');
   };
   VIEWS.brand = function () {
     var h = '<div class="step"><div class="panel"><div><h1>Make it yours</h1><p class="lead">' + (AI ? 'Choose the personality of your brand. It sets the voice of your texts, the type and the photo direction.' : 'Your ' + esc(L.byKey(L.TEMPLATES, st.template).name) + ' template is ready to use. Keep its look or personalize the details.') + '</p></div>';
     if (AI) h += G.personality();
     if (AI && st.personality) { var rs = A.recStyle(), cs = st.style || L.byKey(L.TEMPLATES, st.template).style; if (rs !== cs) h += '<div class="ai-note">' + I('sparkles') + '<div><p>For a ' + esc(st.personality) + ' brand, <b>' + esc(L.byKey(L.STYLES, rs).name) + '</b> fits better than the template default.</p><div class="ai-note__acts"><button type="button" class="link" data-act="style" data-v="' + rs + '">Use ' + esc(L.byKey(L.STYLES, rs).name) + '</button></div></div></div>'; }
     h += G.styles() + G.identity() + '</div>' + stageHtml({ note: 'Live preview' }) + '</div>';
-    return h + footHtml(true, esc(L.byKey(L.TEMPLATES, st.template).name + ' · ' + L.effectiveStyle(st).name), '<button type="button" class="btn btn--primary" data-act="next">Continue' + I('arrow') + '</button>');
+    return h + footHtml(true, esc(L.byKey(L.TEMPLATES, st.template).name + ' · ' + L.effectiveStyle(st).name), '<button type="button" class="btn btn--primary" data-act="next">Continue' + forwardIcon() + '</button>');
   };
   VIEWS.pages = function () {
     var rec = AI ? A.recPages() : null, diff = rec && Object.keys(rec).some(function (k) { return !!rec[k] !== !!st.pages[k]; });
@@ -443,11 +445,11 @@
     if (diff) h += '<div class="ai-note">' + I('sparkles') + '<div><p>' + (rec.sold ? 'You work with sellers, so a Sold Properties page helps show results.' : 'For your goal, Home, About, Contact and your IDX search are enough to start.') + '</p><div class="ai-note__acts"><button type="button" class="link" data-act="pages-rec">Apply suggestion</button></div></div></div>';
     h += G.pages() + '</div>' + stageHtml({ note: 'Switch pages to preview them' }) + '</div>';
     var n = Object.keys(st.pages).filter(function (k) { return st.pages[k]; }).length;
-    return h + footHtml(true, n + ' pages', '<button type="button" class="btn btn--primary" data-act="next">Continue' + I('arrow') + '</button>');
+    return h + footHtml(true, n + ' pages', '<button type="button" class="btn btn--primary" data-act="next">Continue' + forwardIcon() + '</button>');
   };
   VIEWS.details = function () {
     var h = '<div class="step"><div class="panel"><div><h1>Check your details</h1><p class="lead">Review the information already available in your profile. Changes apply to this website only.</p></div>' + G.details() + '</div>' + stageHtml({ note: 'Header, footer and contact update live' }) + '</div>';
-    return h + footHtml(true, '', '<button type="button" class="btn btn--primary" data-act="next">' + (AI ? 'Write my texts' : 'Continue') + I('arrow') + '</button>');
+    return h + footHtml(true, '', '<button type="button" class="btn btn--primary" data-act="next">' + (AI ? 'Write my texts' : 'Continue') + forwardIcon() + '</button>');
   };
   VIEWS.content = function () {
     var miss = L.missing(st);
@@ -455,14 +457,14 @@
     if (!AI && miss.length) h += '<p class="wizard-note">Review sample content before publishing. Optional sections can be completed later.</p>';
     if (AI && miss.length) h += '<div class="ai-note">' + I('sparkles') + '<div><p><b>Still sample:</b> ' + esc(miss.map(function (m) { return m.label.toLowerCase(); }).join('; ')) + '. You can publish now and add them later.</p>' + (miss.some(function (m) { return m.key === 'photo'; }) ? '<div class="ai-note__acts"><button type="button" class="link" data-act="goto" data-v="details">Add your photo</button></div>' : '') + '</div></div>';
     h += G.content() + '</div>' + stageHtml({ note: 'Click a section in the preview to edit it' }) + '</div>';
-    return h + footHtml(true, '', '<button type="button" class="btn btn--primary" data-act="next">Continue to setup' + I('arrow') + '</button>');
+    return h + footHtml(true, '', '<button type="button" class="btn btn--primary" data-act="next">Continue to setup' + forwardIcon() + '</button>');
   };
   VIEWS.setup = function () {
     var g = AI ? A.guide() : null;
     var h = '<div class="step--wide"><div class="wrap" style="max-width:820px"><div class="headline"><div><h1>Set up your site</h1><p>Review the launch checklist. Complete required items and leave optional settings for later.</p></div></div>';
     if (g) h += '<div class="ai-note" style="margin-bottom:14px">' + I('sparkles') + '<div><p>' + esc(g[0]) + '</p>' + (g[1] ? '<div class="ai-note__acts"><button type="button" class="link" data-act="task" data-v="' + g[1] + '" data-force="1">' + esc(g[2]) + '</button></div>' : '') + '</div></div>';
     h += G.tasks() + '<div class="box" style="margin-top:18px;padding:16px">' + G.publish() + '</div></div></div>';
-    return h + footHtml(true, st.publish.status === 'published' ? 'Published ' + new Date(st.publish.at).toLocaleString() : 'Draft · not published', st.publish.status === 'published' ? '<button type="button" class="btn btn--primary" data-act="goto" data-v="dashboard">Go to dashboard' + I('arrow') + '</button>' : '');
+    return h + footHtml(true, st.publish.status === 'published' ? 'Published ' + new Date(st.publish.at).toLocaleString() : 'Draft · not published', st.publish.status === 'published' ? '<button type="button" class="btn btn--primary" data-act="goto" data-v="dashboard">Go to dashboard' + forwardIcon() + '</button>' : '');
   };
   VIEWS.dashboard = function () {
     var p = st.publish, site = L.buildSite(st), tab = ui.dash;
@@ -502,15 +504,16 @@
 
   if(MODEL==='wizard'){
     var originalDetails=G.details, originalContent=G.content, originalPublish=publish;
-    var nextArrow='<span aria-hidden="true">→</span>';
+    var nextArrow=forwardIcon();
     G.pages=function(){var ps=L.PAGES.filter(function(p){return !p.soon;});return '<div class="simple-pages">'+ps.map(function(p){return '<label class="simple-page"><input type="checkbox" data-act="page" data-v="'+esc(p.key)+'" '+(st.pages[p.key]?'checked ':'')+(p.required?'disabled ':'')+'><span>'+esc(p.name)+'</span>'+(p.required?'<small>Included</small>':'')+'<i aria-hidden="true"></i></label>';}).join('')+'</div><p class="hint">'+ps.filter(function(p){return st.pages[p.key];}).length+' pages included</p>';};
     G.details=function(){var p=st.profile,edit=ui.profileEdit||!profileValid(),raw=originalDetails(),cut=raw.indexOf('<div class="group"><h2>Already connected');if(cut>=0)raw=raw.slice(0,cut);raw=raw.replace(/<small>cPanel · [^<]*<\/small>/g,'').replace('<small>Not set in cPanel</small>','').replace('<small>Shown on Home, About and Contact. Initials are shown until you add one.</small>','');return '<div class="profile-review"><div class="profile-summary"><span class="profile-avatar" '+(p.photo?'style="background-image:url('+esc(p.photo)+')"':'')+'>'+(p.photo?'':esc((p.name||'').split(' ').map(function(x){return x[0]||'';}).slice(0,2).join('')))+'</span><div><strong>'+esc(p.name||'Your profile')+'</strong><small>Professional profile</small></div></div><div class="profile-contact">'+esc(p.email||'Email required')+'<br>'+esc(p.phone||'Phone required')+'</div><button class="btn" data-wizard="profile">'+(edit?'Hide details':'Edit details')+'</button></div><div class="profile-edit" '+(edit?'':'hidden')+'>'+raw+'</div>'+(!edit?'<label class="btn">'+I('upload')+(p.photo?'Change photo':'Add photo · Optional')+'<input type="file" accept="image/*" class="sr" data-act="photo-up"></label>':'');};
     G.content=function(opts){return originalContent(opts).replace(/<div class="ce__page"[\s\S]*?<\/div>/,'').replace(/<section class="ce__sec"[^>]*><header>[\s\S]*?<\/header><\/section>/g,'');};
     VIEWS.details=function(){return '<div class="step"><div class="panel"><div><h1>Is this you?</h1><p class="lead">Confirm your professional details.</p></div>'+G.details()+'</div>'+stageHtml()+'</div>'+footHtml(true,'','<button class="btn btn--primary" data-act="next">Continue'+nextArrow+'</button>');};
     VIEWS.content=function(){return '<div class="step"><div class="panel"><div><h1>Make it personal</h1><p class="lead">Edit a section or continue with the starter content.</p></div>'+G.content()+'</div>'+stageHtml()+'</div>'+footHtml(true,'','<button class="btn btn--primary" data-act="next">Continue'+nextArrow+'</button>');};
     VIEWS.setup=function(){var tab=ui.launchTab||'launch',site=L.buildSite(st);var tabs=['launch','domain','settings'].map(function(k){return '<button class="chip" data-wizard="tab" data-v="'+k+'" aria-pressed="'+(tab===k)+'">'+k[0].toUpperCase()+k.slice(1)+'</button>';}).join('');var body=tab==='domain'?G.tasks(['domain']):tab==='settings'?G.tasks(['seo','analytics','idx','ssl']):'<div class="launch-summary"><strong>'+esc(st.profile.name)+'</strong><small>'+site.pages.length+' pages · '+esc(L.byKey(L.TEMPLATES,st.template).name)+'</small><div class="launch-address">'+esc(L.siteUrl(st))+'</div><button class="link" data-wizard="tab" data-v="domain">Change address</button></div>'+(ui.publishing?'<p role="status">'+esc(ui.publishing)+'</p>':'<button class="btn btn--primary launch-button" data-wizard="publish">Publish website'+nextArrow+'</button>')+'<p class="hint">Demo publication. Infrastructure checks are simulated.</p>';return '<div class="step"><div class="panel"><div><h1>Launch your website</h1><p class="lead">Choose your address and publish when ready.</p></div><div class="launch-tabs">'+tabs+'</div>'+body+'</div>'+stageHtml()+'</div>'+footHtml(true,'Draft · Not published','');};
-    document.addEventListener('click',function(e){var b=e.target.closest('[data-wizard]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.dataset.wizard==='profile'){ui.profileEdit=!ui.profileEdit;render();}if(b.dataset.wizard==='tab'){ui.launchTab=b.dataset.v;if(ui.launchTab==='domain')ui.task='domain';render();}if(b.dataset.wizard==='publish'){if(ui.publishing)return;if(!profileValid()){go('details');return;}ui.publishing='Preparing your demo website…';render();setTimeout(function(){set(function(s){if(s.setup.seo.status!=='done')s.setup.seo={status:'done',title:(s.profile.name+' | Real Estate').slice(0,60),description:('Explore real estate listings and contact '+s.profile.name+' for information about buying and selling property.').slice(0,160)};s.setup.ssl={status:'done',for:L.siteUrl(s)};if(L.required(s).indexOf('idx')>=0)s.setup.idx={status:'done'};},{quiet:true});ui.publishing=null;originalPublish();if(L.blockers(st).length){ui.launchTab='settings';render();}},650);}},true);
+    document.addEventListener('click',function(e){var b=e.target.closest('[data-wizard]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.dataset.wizard==='picker'||b.dataset.wizard==='picker-close'){var picker=$('#wizardPagePicker'),trigger=$('.page-toggle');if(!picker)return;picker.hidden=b.dataset.wizard==='picker-close'||!picker.hidden;trigger.setAttribute('aria-expanded',String(!picker.hidden));if(!picker.hidden){picker.querySelectorAll('.native-page-preview').forEach(function(n){n.querySelectorAll('[id],[data-sid]').forEach(function(x){x.removeAttribute('id');x.removeAttribute('data-sid');});n.firstElementChild.style.transform='scale('+(n.clientWidth/1100)+')';});}else trigger.focus();return;}if(b.dataset.wizard==='profile'){ui.profileEdit=!ui.profileEdit;render();}if(b.dataset.wizard==='tab'){ui.launchTab=b.dataset.v;if(ui.launchTab==='domain')ui.task='domain';render();}if(b.dataset.wizard==='publish'){if(ui.publishing)return;if(!profileValid()){go('details');return;}ui.publishing='Preparing your demo website…';render();setTimeout(function(){set(function(s){if(s.setup.seo.status!=='done')s.setup.seo={status:'done',title:(s.profile.name+' | Real Estate').slice(0,60),description:('Explore real estate listings and contact '+s.profile.name+' for information about buying and selling property.').slice(0,160)};s.setup.ssl={status:'done',for:L.siteUrl(s)};if(L.required(s).indexOf('idx')>=0)s.setup.idx={status:'done'};},{quiet:true});ui.publishing=null;originalPublish();if(L.blockers(st).length){ui.launchTab='settings';render();}},650);}},true);
   }
+  document.addEventListener('pointerdown',function(e){var p=$('#wizardPagePicker');if(p&&!p.hidden&&!e.target.closest('.page-nav')){p.hidden=true;$('.page-toggle').setAttribute('aria-expanded','false');}});document.addEventListener('keydown',function(e){var p=$('#wizardPagePicker');if(e.key==='Escape'&&p&&!p.hidden){p.hidden=true;$('.page-toggle').setAttribute('aria-expanded','false');$('.page-toggle').focus();}});
   var lastPaintedStep=null;
   function render() {
     syncBusinessTask();
@@ -522,7 +525,7 @@
     var panel=$('.panel');if(panel){var intro=panel.firstElementChild;if(intro){intro.classList.add('editorial-intro');var kicker=document.createElement('div');kicker.className='editorial-kicker';kicker.textContent='STEP '+(idx(v)+1)+' OF '+STEPS.length+' · '+STEPS[idx(v)][1];intro.prepend(kicker);}}
     if(lastPaintedStep!==v){var main=$('#main');if(main)main.classList.add('wizard-arrival');lastPaintedStep=v;}
     paintPreview(); paintMinis(); renderAssist();
-    if(MODEL==='wizard'){document.querySelectorAll('.ce__sec').forEach(function(el){var head=el.querySelector('header'),body=el.querySelector('.ce__body');if(!head||!body)return;body.hidden=ui.ceSec!==el.dataset.sec;head.setAttribute('tabindex','0');head.setAttribute('role','button');head.setAttribute('aria-expanded',String(!body.hidden));function toggle(){ui.ceSec=body.hidden?el.dataset.sec:null;body.hidden=!body.hidden;head.setAttribute('aria-expanded',String(!body.hidden));if(!body.hidden)focusSection(el.dataset.sec);}head.addEventListener('click',toggle);head.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});});document.querySelectorAll('.foot [data-act="next"]').forEach(function(b){if(!b.querySelector('svg,span'))b.insertAdjacentHTML('beforeend','<span aria-hidden="true">→</span>');});}
+    if(MODEL==='wizard'){document.querySelectorAll('.ce__sec').forEach(function(el){var head=el.querySelector('header'),body=el.querySelector('.ce__body');if(!head||!body)return;body.hidden=ui.ceSec!==el.dataset.sec;head.setAttribute('tabindex','0');head.setAttribute('role','button');head.setAttribute('aria-expanded',String(!body.hidden));function toggle(){ui.ceSec=body.hidden?el.dataset.sec:null;body.hidden=!body.hidden;head.setAttribute('aria-expanded',String(!body.hidden));if(!body.hidden)focusSection(el.dataset.sec);}head.addEventListener('click',toggle);head.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});});document.querySelectorAll('.foot [data-act="next"]').forEach(function(b){if(!b.querySelector('svg,span'))b.insertAdjacentHTML('beforeend',forwardIcon());});}
     if (A.afterRender) A.afterRender();
   }
   A.render = render;

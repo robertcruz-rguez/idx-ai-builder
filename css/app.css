@@ -1189,3 +1189,14 @@ body{background:#f5f7fa;color:var(--idx-ink)}
 #app .pick--ai:hover .ai-volume-icon,#app .idx-ai-mark.is-busy .ai-volume-icon{animation:ai-volume-activate 1.8s ease-in-out infinite}
 @keyframes ai-volume-activate{0%,100%{transform:perspective(100px) rotateY(0) scale(1)}50%{transform:perspective(100px) rotateY(20deg) scale(1.09);filter:drop-shadow(0 3px 3px #a9216040)}}
 @media(prefers-reduced-motion:reduce){.ai-volume-icon{animation:none!important;transition:none!important}}
+
+/* Visual template library */
+#app .visual-label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:650;color:#52677e;margin:0}
+#app .visual-label span{font-size:25px;line-height:1}
+.template-gallery{padding:36px 24px 60px;background:#f5f7fa;min-height:calc(100vh - 64px)}
+.template-inner{max-width:1160px;margin:auto}.template-inner header{margin:24px 0 30px}.template-inner h1{font-size:32px;letter-spacing:-.035em;margin:8px 0}.template-inner header p{max-width:650px}
+.template-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.template-card{min-width:0;background:#fff;border:1px solid #dce3eb;border-radius:16px;overflow:hidden;box-shadow:0 6px 20px #29354409}
+.template-window{background:#e9edf2;padding:12px 12px 0}.template-browser{height:30px;display:flex;align-items:center;gap:5px;background:#fff;border-radius:8px 8px 0 0;padding:0 12px;color:#64748b;font-size:10px}.template-browser i{width:6px;height:6px;border-radius:50%;background:#b9c4d0}.template-browser span{margin-left:auto;margin-right:auto}
+.template-crop{height:260px;overflow:hidden;position:relative;background:#fff;pointer-events:none}.template-mini{width:1100px;transform:scale(.42);transform-origin:top left}.template-info{padding:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.template-info strong{font-size:17px;color:#293544}.template-swatches{display:flex;gap:4px;margin-top:8px}.template-swatches i{width:15px;height:15px;border-radius:50%;border:1px solid #0001}.template-actions{display:flex;gap:8px}.template-full-preview{max-height:60vh;overflow:auto;margin-bottom:16px}
+@media(max-width:760px){.template-grid{grid-template-columns:1fr}.template-gallery{padding:20px 14px}.template-inner h1{font-size:26px}.template-crop{height:200px}.template-mini{transform:scale(.32)}}

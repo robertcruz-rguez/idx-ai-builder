@@ -20,7 +20,7 @@
 
   /* ── Barra superior ───────────────────────────────────────────────── */
   var STEPS = [['start', 'Get started'], ['review', 'Your website']];
-  function stepIndex() { return { start: 0, preparing: 1, review: 1, setup: 1 }[S.screen]; }
+  function stepIndex() { return { start: 0, templates: 0, preparing: 1, review: 1, setup: 1 }[S.screen]; }
   function renderBar() {
     var si = stepIndex();
     var steps = '<ol class="steps" aria-label="Progress">' + STEPS.map(function (s, i) {
@@ -55,7 +55,7 @@
 
   function go(screen) {
     var previous = S.screen; S.screen = screen; renderBar();
-    ({ start: renderStart, preparing: renderPreparing, review: renderReview, setup: renderSetup })[screen]();
+    ({ start: renderStart, templates: renderTemplates, preparing: renderPreparing, review: renderReview, setup: renderSetup })[screen]();
     var view = app.firstElementChild; if (view) { view.classList.add("view-arrival"); if (screen === "review" && previous === "preparing") view.classList.add("workspace-welcome"); }
     window.scrollTo(0, 0);
   }
@@ -67,16 +67,49 @@
   }
   function renderStart() {
     var d = savedSetup(), f = d && d.session.setup, b = NS.BROKERAGE;
-    var resume = !d ? '' : '<div class="pick start__resume"><div><strong>Continue where you left off</strong><small>' + (f.generated ? 'Website draft · ' + esc(d.site.profile.name) : 'Setup in progress · ' + SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length + ' of ' + SETUP_STEPS.length + ' completed') + '</small></div><div class="start__resume-acts"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>';
+    var resume = !d ? (S.draft && S.draft.site && S.draft.session && S.draft.session.mode==='template' ? '<div class="pick start__resume"><div><strong>Continue your website draft</strong><small>Visual builder</small></div><div class="start__resume-acts"><button class="btn" data-start="discard">Start over</button><button class="btn btn--primary" data-start="resume-template">Continue</button></div></div>' : '') : '<div class="pick start__resume"><div><strong>Continue where you left off</strong><small>' + (f.generated ? 'Website draft · ' + esc(d.site.profile.name) : 'Setup in progress · ' + SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length + ' of ' + SETUP_STEPS.length + ' completed') + '</small></div><div class="start__resume-acts"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>';
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
       '<div><p class="muted" style="margin:0">' + esc(b.name) + '</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage assistant uses the brokerage\u2019s branding, your directory profile and your listings. You review the result before launch.</p></div>' +
       resume +
       '<div class="start__cards">' +
       '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="ai-assisted"><span aria-hidden="true">' + I('sparkles') + '</span>AI-assisted</span><strong>Launch your site</strong><span class="muted">Your assistant finds your profile and listings and builds your site with the brokerage\u2019s branding.</span><small>About 5 minutes \u00b7 review before launch</small></button>' +
-      '<div class="pick is-disabled" aria-disabled="true"><span class="pick__ico"><span class="pick__glyph" aria-hidden="true">\u25a6</span></span><strong>Help me create my site</strong><span class="muted">Not available in this prototype.</span></div>' +
+      '<button type="button" class="pick pick--visual" data-start="template"><span class="visual-label"><span aria-hidden="true">&#9638;</span>Visual builder</span><strong>Help me create my site</strong><span class="muted">Choose a template and customize your website at your own pace.</span><small>Explore templates &rarr;</small></button>' +
       '</div><p class="muted" style="font-size:13px;margin:0">Your site stays a draft until you publish it.</p></div></main>';
   }
+
+  function templateAnswers(k) {
+    return {fullName:NS.AGENT.name,mainMarket:NS.AGENT.city,focus:['luxury','waterfront'],clients:['buyers','sellers'],goal:'buyer-leads',tone:'professional',style:k,why:''};
+  }
+  function renderTemplates(){
+    var keys=Object.keys(NS.PRESET_META);
+    app.innerHTML='<main class="screen template-gallery"><div class="template-inner"><button class="linkbtn" id="templateBack" type="button">'+I('back')+' Back</button><header><p class="visual-label">Visual builder</p><h1>Choose your website template</h1><p class="muted">Explore four real estate styles. Preview a template, then customize it in the editor. Sample profile and listings are included.</p></header><div class="template-grid">'+keys.map(function(k){
+      var p=NS.PRESET_DATA[k],m=NS.PRESET_META[k],site=NS.compose(templateAnswers(k));
+      return '<article class="template-card"><div class="template-window"><div class="template-browser"><i></i><i></i><i></i><span>Website preview</span></div><div class="template-crop"><div class="template-mini">'+NS.renderSite(site,'home',{})+'</div></div></div><div class="template-info"><div><strong>'+esc(m.name)+'</strong><div class="template-swatches">'+Object.values(p.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</div></div><div class="template-actions"><button class="btn" type="button" data-template-preview="'+k+'">Preview</button><button class="btn btn--primary" type="button" data-template-use="'+k+'">Use template</button></div></div></article>';
+    }).join('')+'</div></div></main>';
+    $('#templateBack').onclick=function(){go('start');};
+    $('.template-grid').onclick=function(e){
+      var b=e.target.closest('[data-template-use],[data-template-preview]');if(!b)return;
+      var k=b.dataset.templateUse||b.dataset.templatePreview;if(keys.indexOf(k)<0)return;
+      if(b.dataset.templateUse)return openTemplate(k);
+      var d=extensionDialog(NS.PRESET_META[k].name+' preview','<div class="template-full-preview">'+NS.renderSite(NS.compose(templateAnswers(k)),'home',{})+'</div><button class="btn btn--primary" type="button" data-template-confirm>Use template</button>');
+      d.node.querySelector('[data-template-confirm]').onclick=function(){d.close();openTemplate(k);};
+    };
+  }
+  function templateWorkspace(){
+    S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;
+    S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:true,chatOpen:false,refining:null,prop:0,gen:false};
+    go('review');persistChat();
+  }
+  function openTemplate(k){
+    if(S.draft&&S.draft.site&&!window.confirm('Replace your saved draft with this template?'))return;
+    S.answers=templateAnswers(k);store.load(NS.compose(S.answers));S.msgs=[{r:'a',t:'Your template is ready to customize. The profile and listings are sample data.'}];templateWorkspace();
+  }
+  function resumeTemplate(){
+    var d=S.draft;if(!d||!d.site)return go('templates');
+    store.site=d.site;store.past=d.past||[];store.future=d.future||[];S.answers=store.site.answers;S.msgs=d.session.msgs||[];templateWorkspace();
+  }
   function resumeSetup() {
+    S.templateMode=false;
     var d = savedSetup(); if (!d) return startAssistant();
     store.site = d.site; store.past = d.past || []; store.future = d.future || [];
     S.answers = store.site.answers; S.setupFlow = d.session.setup; S.pending = null; S.ask = null; S.busy = false;
@@ -94,7 +127,9 @@
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
     if (k === 'ai') startAssistant();
+    else if (k === 'template') go('templates');
     else if (k === 'resume') resumeSetup();
+    else if (k === 'resume-template') resumeTemplate();
     else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
   });
 
@@ -580,7 +615,7 @@
     });
     box.scrollTop = box.scrollHeight;
   }
-  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, task:m.task || null }; }), setup: S.setupFlow || null }; store.save(); }
+  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, task:m.task || null }; }), setup: S.setupFlow || null, mode: S.templateMode ? 'template' : 'launch' }; store.save(); }
   function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); persistChat(); }
   function suggestions(sec) {
     var r = sec && sec.role, site = store.site;
@@ -1244,6 +1279,7 @@
   function say(t, extra) { addMsg(Object.assign({ r: 'a', t: t }, extra || {})); }
 
   function startAssistant() {
+    S.templateMode=false;
     var b = NS.BROKERAGE;
     S.answers = { fullName: 'New agent', mainMarket: b.markets[0], focus: ['luxury', 'waterfront'], clients: ['buyers', 'sellers'], goal: 'buyer-leads', tone: 'professional', style: b.preset, why: '' };
     S.pick = {}; S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;

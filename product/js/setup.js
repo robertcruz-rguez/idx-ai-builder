@@ -219,6 +219,7 @@
       out.push('<button type="button" class="chat-choice' + (primary ? ' chat-choice--primary' : '') + '" data-act="' + act + '"' + (value != null ? ' data-v="' + esc(String(value)) + '"' : '') + '>' + esc(label) + '</button>');
     }
     if (s === 'brokerage') {
+      if (st.brokerage.manualDraft) return '';
       if (st.brokerage.results && st.brokerage.results.length) {
         st.brokerage.results.forEach(function (id) {
           var b = D.brokerage(id);
@@ -231,6 +232,7 @@
         add('My brokerage is not listed', 'bk-manual');
       }
     } else if (s === 'agent') {
+      if (st.agent.manualPending) return '';
       if (st.agent.results && st.agent.results.length) {
         st.agent.results.forEach(function (id) {
           var a = D.AGENTS.filter(function (x) { return x.id === id; })[0], b = a && D.brokerage(a.brokerage);
@@ -248,7 +250,7 @@
         add('My brokerage’s listings', 'ls-src', 'brokerage');
         add('Listings from a search', 'ls-src', 'search');
       } else {
-        add('Confirm these listings', 'ls-confirm', null, true);
+        if (listingIds().length) add('Confirm these listings', 'ls-confirm', null, true);
         add('Change listing selection', 'ls-reset');
       }
     } else if (s === 'website') {

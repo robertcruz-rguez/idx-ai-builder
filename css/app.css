@@ -801,3 +801,288 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
 }
 
 .rv .page-picker__item-icon:before{content:'';width:11px;height:13px;border:1.4px solid currentColor;border-radius:2px;display:block;box-sizing:border-box;opacity:.85}
+
+
+/* ── Unified product system: onboarding, assistant, navigation and workspace ──
+   App chrome only. Generated real-estate pages remain isolated in .site/#siteHost. */
+:root{
+  --idx-ink:#253247;
+  --idx-ink-2:#34445b;
+  --idx-gray-500:#68778a;
+  --idx-line:#e8edf2;
+  --idx-stage:#f5f7fa;
+  --idx-surface:#f5f7fa;
+  --idx-shadow:0 8px 26px rgba(29,43,61,.055);
+  --radius:14px;
+  --radius-sm:11px;
+  --input:#dfe6ed;
+  --accent:#edf4fb;
+  --muted:#f2f5f8;
+  --bar-h:66px;
+}
+body{background:#f5f7fa;color:var(--idx-ink)}
+.bar{
+  padding-inline:clamp(16px,2.4vw,30px);
+  background:rgba(255,255,255,.96);
+  box-shadow:0 1px 12px rgba(29,43,61,.045);
+  backdrop-filter:blur(14px);
+}
+.bar__brand{gap:13px}
+.bar__product{color:#748195;font-size:12px;letter-spacing:.01em}
+#app{min-height:calc(100dvh - var(--bar-h))}
+#app .screen{color:var(--idx-ink)}
+#app button,#app input,#app textarea,#app select,.bar button{
+  -webkit-tap-highlight-color:transparent;
+}
+#app :focus-visible,.bar :focus-visible{
+  outline:2px solid rgba(21,126,220,.72);
+  outline-offset:3px;
+}
+#app .muted{color:#718094}
+
+/* Shared interactive language */
+#app .btn,.bar .btn{
+  min-height:38px;
+  border-radius:11px;
+  padding-inline:14px;
+  font-weight:600;
+  transition:background-color .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease;
+}
+#app .btn--primary,.bar .btn--primary{
+  background:#26364b;
+  color:#fff;
+}
+#app .btn--primary:hover,.bar .btn--primary:hover{
+  background:#354a64;
+  box-shadow:0 5px 14px rgba(37,54,75,.16);
+}
+#app .btn--blue,.bar .btn--blue{background:#1879c9;color:#fff}
+#app .btn--ghost:hover,.bar .btn--ghost:hover{background:#f1f4f7}
+#app .other input,#app .why textarea,#app .fld input,#app .fld textarea,
+#app .composer,#app .setup input,#app .setup textarea{
+  border-radius:12px;
+  border-color:#e1e7ee;
+}
+#app input:focus,#app textarea:focus,#app select:focus{
+  border-color:#a9c9e8;
+  box-shadow:0 0 0 3px rgba(21,126,220,.085);
+}
+
+/* Start / onboarding */
+#app .start{
+  background:radial-gradient(ellipse at 50% 35%,#fff 0%,#f7f9fb 62%,#f2f5f8 100%);
+  padding:clamp(24px,5vh,56px) 22px;
+}
+#app .start__in{max-width:790px;gap:28px}
+#app .start h1{
+  color:#26364b;
+  font-size:clamp(27px,3.2vw,34px);
+  letter-spacing:-.045em;
+  line-height:1.16;
+}
+#app .start__in>div:first-child p:last-child{
+  max-width:570px;
+  margin-inline:auto!important;
+  line-height:1.65;
+  font-size:14px;
+}
+#app .start__cards{gap:14px}
+#app .pick{
+  position:relative;
+  min-height:214px;
+  padding:23px 23px 21px;
+  gap:10px;
+  border:1px solid #e9edf2!important;
+  border-radius:18px;
+  background:#fff;
+  box-shadow:0 5px 18px rgba(35,51,70,.035);
+  transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+#app .pick:hover{
+  transform:translateY(-2px);
+  box-shadow:0 13px 30px rgba(35,51,70,.085);
+  background:#fff;
+}
+#app .pick--ai{border-color:#d8e5f1!important;background:linear-gradient(145deg,#fff,#f9fbfd)}
+#app .pick strong{font-size:16px;letter-spacing:-.015em;color:#26364b}
+#app .pick>span:not(.pick__ico){font-size:13px;line-height:1.55;color:#6b7a8d}
+#app .pick small{font-size:11.5px;color:#8793a2}
+#app .pick__ico{height:38px}
+#app .pick__glyph{font-size:24px;color:#52677f}
+#app .pick__glyph--ai{background:linear-gradient(120deg,#e14a58,#9b3976);-webkit-background-clip:text;background-clip:text}
+#app .start .pick[style*="width:100%"]{min-height:0;padding:16px 18px;border-radius:15px}
+
+/* Guided questions, selections and saved answers */
+#app .pz{width:min(100%,940px);padding:22px 26px 24px}
+#app .pz__answers{gap:10px}
+#app .achip{border:0;background:#fff;box-shadow:0 2px 10px rgba(35,51,70,.045);padding:6px 12px}
+#app .q__title{color:#26364b;font-size:clamp(21px,2.4vw,25px);letter-spacing:-.025em}
+#app .q__hint{font-size:13px;line-height:1.6;color:#778598}
+#app .opt,#app .choice,#app .gcard,#app .scard{
+  border:1px solid #e8edf2!important;
+  border-radius:14px;
+  box-shadow:0 3px 12px rgba(35,51,70,.035);
+  transition:transform .16s ease,background-color .16s ease,box-shadow .16s ease;
+}
+#app .opt{padding:9px 15px;background:#fff}
+#app .choice,#app .gcard{padding:17px}
+#app .opt:hover,#app .choice:hover,#app .gcard:hover,#app .scard:hover{
+  border-color:#d2deea!important;
+  box-shadow:0 8px 20px rgba(35,51,70,.075);
+  transform:translateY(-1px);
+}
+#app .opt[aria-pressed=true],#app .opt[aria-checked=true],
+#app .choice[aria-checked=true],#app .gcard[aria-checked=true],
+#app .scard[aria-checked=true]{
+  border-color:#a9c9e8!important;
+  background:#f4f8fc;
+  box-shadow:0 0 0 2px rgba(21,126,220,.07);
+}
+#app .choice strong,#app .gcard strong,#app .scard__meta strong{color:#2b3b50}
+#app .why textarea{padding:13px 15px;line-height:1.6}
+#app .composer{padding:9px 10px 9px 15px;background:#fff}
+
+/* Preparing state */
+#app .prep{
+  background:radial-gradient(ellipse at 50% 38%,#fff 0%,#f7f9fb 65%,#f2f5f8 100%);
+}
+#app .prep__in{max-width:540px;gap:15px}
+#app .prep h1{font-size:clamp(23px,2.7vw,28px);letter-spacing:-.035em;color:#26364b}
+#app .phases{gap:13px;margin-top:18px}
+#app .phase{padding:11px 13px;border-radius:13px;background:rgba(255,255,255,.72);gap:12px}
+#app .phase strong{font-size:13.5px}
+#app .phase small{display:block;margin-top:2px;line-height:1.45;color:#778598}
+
+/* Website setup settings */
+#app .setup{
+  background:#f5f7fa;
+  gap:20px;
+  padding:24px clamp(16px,3vw,36px);
+}
+#app .setup__nav{
+  background:#fff;
+  border:0;
+  border-radius:15px;
+  padding:7px;
+  box-shadow:0 4px 16px rgba(35,51,70,.045);
+}
+#app .setup__nav button{
+  border:0;
+  border-radius:10px;
+  padding:10px 14px;
+  color:#718094;
+  background:transparent;
+  font-weight:600;
+}
+#app .setup__nav button[aria-current=true]{background:#edf4fb;color:#28689f}
+#app .setup__main{
+  background:#fff;
+  border:0;
+  border-radius:18px;
+  padding:clamp(20px,3vw,32px);
+  box-shadow:0 6px 22px rgba(35,51,70,.045);
+}
+#app .setup__main h1{font-size:23px!important;letter-spacing:-.03em}
+#app .setup__main section{padding:20px 0;border-top:1px solid #f0f3f6}
+#app .setup__main section h2{font-size:15px;margin-bottom:15px}
+#app .fld{gap:7px}
+#app .fld input,#app .fld textarea{padding:11px 13px;background:#fbfcfd}
+#app .note{border-radius:12px;background:#f5f8fb;padding:12px 14px;color:#68778a}
+
+/* Review workspace: AI chat, contextual suggestions and preview chrome */
+#app .rv{
+  background:#f4f6f9!important;
+  gap:16px!important;
+  padding:16px!important;
+}
+#app .rv .as{
+  background:#fff;
+  border-radius:19px!important;
+  box-shadow:0 8px 28px rgba(31,46,65,.06)!important;
+}
+#app .rv .as__head{padding:16px 18px 12px}
+#app .rv .as__head h2{font-size:14px;color:#2c3c51}
+#app .rv .as__msgs{gap:13px;padding:12px 17px 18px}
+#app .rv .msg{font-size:13px;line-height:1.62}
+#app .rv .msg--a{background:#f5f7f9;border-radius:15px 15px 15px 5px;padding:11px 13px}
+#app .rv .msg--u{background:#edf4fb;color:#2d4056;border-radius:15px 15px 5px 15px;padding:10px 13px}
+#app .rv .as__ctx{padding:10px 17px 6px}
+#app .rv .sug{
+  border:1px solid #e9edf2!important;
+  border-radius:11px;
+  padding:8px 11px;
+  background:#fff;
+  color:#53647a;
+  box-shadow:none!important;
+}
+#app .rv .sug:hover{background:#f6f9fc;border-color:#d9e4ee!important;transform:none}
+#app .rv .composer{
+  min-height:48px;
+  border:1px solid #e5eaf0!important;
+  border-radius:15px!important;
+  box-shadow:0 3px 12px rgba(31,46,65,.045)!important;
+}
+#app .rv .composer:focus-within{
+  border-color:#b9d2e9!important;
+  box-shadow:0 0 0 3px rgba(21,126,220,.075),0 4px 14px rgba(31,46,65,.045)!important;
+}
+#app .rv .composer textarea{font-size:13px}
+#app .rv .composer #rvSend{border-radius:11px}
+#app .rv .pv__bar{
+  min-height:54px;
+  padding:8px 12px;
+  border-radius:15px;
+  background:rgba(255,255,255,.96);
+  box-shadow:0 4px 16px rgba(31,46,65,.045)!important;
+}
+#app .rv .page-toggle{
+  min-height:36px;
+  border-radius:10px;
+  color:#3b4b60;
+}
+#app .rv .dev-seg{background:#f3f6f9;border-radius:11px;padding:3px}
+#app .rv .dev-seg button{min-width:34px;min-height:31px;border-radius:8px;color:#7b8999}
+#app .rv .dev-seg button[aria-pressed=true]{background:#fff;color:#286da7;box-shadow:0 2px 7px rgba(31,46,65,.08)}
+#app .rv .frame{background:#fff}
+#app .rv .ai-thinking{color:#728095}
+
+/* Dialogs, menus, notifications */
+#app .history,.cms-dialog .dlg,.scrim .dlg{
+  border:0;
+  border-radius:18px;
+  box-shadow:0 20px 60px rgba(25,39,58,.18);
+}
+.cms-dialog .cms-dialog-head{padding:17px 20px;border-bottom:1px solid #edf1f5}
+.cms-dialog .cms-dialog-head h2{font-size:16px;letter-spacing:-.02em}
+.cms-dialog .dlg{overflow:hidden}
+#app .toast{border:0;border-radius:13px;box-shadow:0 8px 26px rgba(25,39,58,.13)}
+
+/* Responsive: keep the same visual language at every breakpoint */
+@media(max-width:760px){
+  .bar{height:58px;padding-inline:14px}
+  #app .start{padding:28px 18px}
+  #app .start__in{gap:22px}
+  #app .start__cards{grid-template-columns:1fr;gap:11px}
+  #app .pick{min-height:0;padding:18px;border-radius:15px}
+  #app .pick__ico{height:30px}
+  #app .pz{padding:14px 16px 18px}
+  #app .pz__answers{min-height:32px}
+  #app .setup{padding:12px;gap:12px}
+  #app .setup__nav{display:flex;overflow-x:auto;gap:3px}
+  #app .setup__nav button{white-space:nowrap;padding:9px 11px}
+  #app .setup__main{border-radius:15px;padding:19px}
+  #app .rv{padding:0!important}
+  #app .rv .as{border-radius:18px 18px 0 0!important}
+  #app .rv .pv__bar{margin:8px 10px;border-radius:13px}
+  #app .rv .pv__scroll{padding:0}
+}
+@media(min-width:761px) and (max-width:1100px){
+  #app .rv{gap:12px!important;padding:12px!important}
+  #app .rv.is-collapsed .as{width:52px}
+  #app .rv .as__head{padding-inline:13px}
+  #app .rv .pv__bar{padding-inline:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  #app .pick,#app .opt,#app .choice,#app .gcard,#app .scard,
+  #app .btn,.bar .btn{transition:none!important}
+}

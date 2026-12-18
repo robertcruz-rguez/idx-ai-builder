@@ -28,7 +28,7 @@
       return '<li class="' + st + '"' + (i === si && S.screen !== 'preparing' ? ' aria-current="step"' : '') + '><span class="n">' + (st === 'is-done' ? I('check') : i + 1) + '</span>' + s[1] + '</li>';
     }).join('') + '</ol>';
     var acts = '';
-    if (S.screen === 'review' && !(S.setupFlow && !S.setupFlow.generated)) {
+    if (S.screen === 'review') {
       acts = '<button type="button" class="btn btn--ghost btn--icon" data-bar="undo" aria-label="Undo"' + (store.past.length ? '' : ' disabled') + '>' + I('undo') + '</button>' +
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
         '<button type="button" class="btn bar-setup" data-bar="setup" aria-label="Website setup">' + I('settings') + '<span>Website setup</span></button>' +
@@ -47,7 +47,7 @@
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
     else if (k === 'create') openConfirm();
     else if (k === 'domain') { go('setup'); $('#sd').scrollIntoView(); }
-    else if (k === 'publish') extensionDialog('Publication preflight','<p>Website draft: ready for review.</p><p>Hosting: not connected.</p><p>SSL: not verified.</p><p>Publishing is unavailable until the hosting provider is connected.</p><button class="btn" data-ext-close>Back to editor</button>');
+    else if (k === 'publish') launchDemo();
     else if (k === 'theme') openTheme();
     else if (k === 'preview') openPreview();
     else if (k === 'ai') { if (S.rv.collapsed) focusAI(); else { S.rv.collapsed = true; S.rv.chatOpen = false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } }
@@ -596,7 +596,7 @@
     if (setupPending()) return renderSetupCtx(c);
     var jp = $('#journeyProgress'); if(jp) jp.hidden=true; var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
-    c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
+    c.innerHTML = '<div class="journey-actions"><button class="sug" data-prompt="Website setup">Website setup</button><button class="sug launch-action" data-prompt="Publish demo website">Publish demo website</button></div>' + (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
       '<div class="sugs" aria-label="Suggestions">' + (S.busy || S.pending ? [] : suggestions(sec).slice(0,3)).map(function (s) { var label = typeof s === 'string' ? s : s[0], prompt = typeof s === 'string' ? s : s[1]; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(prompt) + '">' + esc(label) + '</button>'; }).join('') + '</div>';
     c.onclick = function (e) {
       if (e.target.closest('[data-desel]')) { S.rv.selected = null; S.rv.pop = null; renderPreview(); renderCtx(); return; }
@@ -648,6 +648,8 @@
     return findRole('listings', S.rv.page) || findRole('listings', 'home');
   }
   function sendChat(text) {
+    if (/^website setup$/i.test((text||'').trim())) {go('setup');return;}
+    if (/^publish demo website$/i.test((text||'').trim())) {launchDemo();return;}
     if (setupPending()) return setupInput(text);
     text = (text || '').trim(); if (!text || S.busy) return;
     $('#rv').classList.remove('workspace-welcome');
@@ -1139,6 +1141,24 @@
     var d=extensionDialog('Preview','<div class="cms-preview-site" inert>'+NS.renderSite(store.site,S.rv.page,{prop:S.rv.prop})+'</div>','cms-preview-dialog');
   }
 
+  function launchDemo() {
+    if (S.busy) return;
+    if (setupPending()) {say('Let’s finish your profile and website choices before publishing.');renderCtx();return;}
+    if (S.screen !== 'review') go('review');
+    focusAI();
+    say('Your website is ready for a simulated launch. I’ll walk through every publication stage. No real DNS, hosting or SSL changes will be made.');
+    thinking(true);
+    var stages=['Validate website and pages','Verify DNS (simulation)','Provision hosting (simulation)','Issue SSL certificate (simulation)','Deploy website (simulation)','Verify published website (simulation)'], n=0;
+    var frame=$('#frame'); if(frame)frame.classList.add('ai-building');
+    function next(){
+      if(n===stages.length){
+        thinking(false); if(frame)frame.classList.remove('ai-building');
+        try{store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');}catch(e){}
+        say('Your demo website has been published successfully in this simulation. All six stages are complete. Your actual website is not live on a public domain.',{note:'Demo only · No external deployment was performed.'});renderBar();renderCtx();return;
+      }
+      setStatus(stages[n]);setTimeout(function(){say('✓ '+stages[n]+' — complete');n++;next();},NS.reducedMotion?100:700);
+    }next();
+  }
   function openConfirm() {
     var site = store.site, opener = document.activeElement;
     var wrap = document.createElement('div'); wrap.className = 'scrim';
@@ -1486,6 +1506,7 @@
     var jp = $('#journeyProgress'); if(jp){jp.hidden=false; jp.innerHTML=progress;}
     c.innerHTML=''; c.onclick=null;
     var old=$('#inlineChoices'); if(old) old.remove();
+    c.innerHTML='<button class="sug setup-shortcut" data-prompt="Website setup">Website setup ↗</button>'; c.onclick=function(){go('setup');};
     var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices); log.scrollTop=log.scrollHeight;}
     var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy || f.step==='name');
     var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';

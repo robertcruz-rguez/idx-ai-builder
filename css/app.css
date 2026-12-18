@@ -1137,3 +1137,12 @@ body{background:#f5f7fa;color:var(--idx-ink)}
 @keyframes idx-ai-orbit{to{--idx-ai-angle:360deg}}
 @media(prefers-reduced-motion:reduce){#app .rv .frame.ai-building::after{animation:none}}
 @media(max-width:760px){#app .rv .as{display:flex;flex-direction:column}#app .rv .as__msgs{flex:1}#app .setup__main section{padding:16px}}
+
+#app .rv .msg--a{border-left:2px solid #d6e7fa!important;padding:8px 10px;background:linear-gradient(100deg,#f3f8ff,#fff)}
+#app .rv .msg--u{background:#2468ba;color:#fff}
+#app .rv .inline-choices .setup-choice{border:1px solid #a8c7e9;background:#f3f8ff;font-weight:600;min-height:42px}
+#app .rv .choice-radio{width:20px;height:20px;border:2px solid #2468ba;background:white}
+#app .rv .setup-choice:hover .choice-radio,#app .rv .setup-choice:focus-visible .choice-radio{box-shadow:inset 0 0 0 4px white;background:#2468ba}
+#app .rv .journey-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+#app .rv .launch-action{background:#2468ba;color:white;border-color:#2468ba}
+#app .rv .setup-shortcut{font-size:11px;color:#2468ba}

@@ -3,7 +3,7 @@
   var KEY = 'idx-setup:v1';
   var STEPS = [['brokerage', 'Brokerage'], ['agent', 'Agent profile'], ['listings', 'Listings'], ['website', 'Website'], ['launch', 'Preview & launch']];
   var ACCOUNT = { name: 'Jane Rivera', email: 'jane@example.com' };
-  var ui = { device: 'desktop', page: 'home', preview: false, busy: null, publishing: null };
+  var ui = { device: 'desktop', page: 'home', preview: false, chatOpen: true, busy: null, publishing: null };
 
   function fresh() {
     return {
@@ -292,9 +292,10 @@
   function act(a, v, el) {
     var b = st.brokerage, ag = st.agent, l = st.listings;
     switch (a) {
-      case 'start': st.mode = v; if (!st.chat.length && v === 'assistant') say(ASK.brokerage(), 'brokerage'); save(); return render();
+      case 'start': st.mode = 'assistant'; ui.chatOpen = true; if (!st.chat.length) say(ASK.brokerage(), 'brokerage'); save(); return render();
       case 'mode': st.mode = v; if (v === 'assistant') say(st.chat.length ? 'I\u2019m here. We\u2019re on ' + STEPS[idx(st.step)][1].toLowerCase() + '. ' + ASK[st.step]() : ASK[st.step](), st.step); save(); return render();
-      case 'exit': save(); st.mode = null; ui.preview = false; return render();
+      case 'exit': save(); st.mode = null; ui.preview = false; ui.chatOpen = true; return render();
+      case 'buddy-toggle': ui.chatOpen = !ui.chatOpen; return render();
       case 'reset': localStorage.removeItem(KEY); st = fresh(); ui.preview = false; return render();
       case 'goto':
         if (v !== st.step && !st.done[v] && idx(v) > idx(firstOpen())) return;
@@ -405,18 +406,15 @@
 
   /* ── Render ── */
   function topHtml(inApp) {
-    var steps = inApp ? '<ol class="wz" aria-label="Setup progress">' + STEPS.map(function (s, i) {
-      var cur = st.step === s[0], done = !!st.done[s[0]], reach = done || cur || i <= idx(firstOpen());
-      return '<li class="' + (cur ? 'is-current' : done ? 'is-done' : '') + '"><button type="button" data-act="goto" data-v="' + s[0] + '"' + (reach ? '' : ' disabled') + (cur ? ' aria-current="step"' : '') + '><span class="n">' + (done && !cur ? I('check') : i + 1) + '</span><span class="lbl">' + s[1] + '</span></button></li>';
-    }).join('') + '</ol>' : '';
-    return '<header class="top"><div class="top__brand"><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">Website setup</span></div>' + steps + '<div class="top__right">' + (inApp ? '<button type="button" class="btn btn--sm only-mobile" data-act="toggle-preview">' + I('eye') + (ui.preview ? 'Setup' : 'Preview') + '</button><button type="button" class="btn btn--sm btn--ghost" data-act="exit">Save & exit</button>' : '') + '</div></header>';
+    return '<header class="top"><div class="top__brand"><img src="assets/logo.svg" alt="IDXBoost"><span class="top__title">AI Website Setup</span></div><div class="top__right">' +
+      (inApp ? '<button type="button" class="btn btn--sm" data-act="full-preview">' + I('eye') + 'Preview</button><button type="button" class="btn btn--sm btn--ghost" data-act="exit">Save & exit</button>' : '') + '</div></header>';
   }
-  function startHtml() {
+    function startHtml() {
     var resume = st.mode === null && (st.done.brokerage || st.chat.length || st.brokerage.id);
     return topHtml(false) + '<main class="start2"><div class="start2__in"><p class="eyebrow">IDXBoost Website</p><h1>Your real estate website, ready in minutes.</h1><p class="lead">We use your brokerage, your profile, your MLS and the listings you choose. You confirm, we set it up.</p>' +
-      (resume ? '<div class="resume"><div><b>Continue where you left off</b><span>' + (st.launch.published ? 'Launched \u00b7 ' : '') + STEPS[idx(st.step)][1] + ' \u00b7 ' + Object.keys(st.done).length + ' of 5 steps done</span></div><div class="acts"><button type="button" class="btn" data-act="reset">Start over</button><button type="button" class="btn btn--primary" data-act="start" data-v="' + (st.lastMode || 'assistant') + '">Continue</button></div></div>' : '') +
-      '<div class="entry"><button type="button" class="entry__card" data-act="start" data-v="launch"><span class="entry__ico">' + I('arrow') + '</span><b>Launch your site</b><span>You have your brokerage, MLS ID and listings ready. Go straight through five short steps.</span><small>About 5 minutes</small></button>' +
-      '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Help me create my site</b><span>Our assistant finds your office and profile, asks a few questions and sets everything up with you.</span><small>Guided conversation</small></button></div>' +
+      (resume ? '<div class="resume"><div><b>Continue where you left off</b><span>' + (st.launch.published ? 'Launched \u00b7 ' : '') + STEPS[idx(st.step)][1] + ' \u00b7 ' + Object.keys(st.done).length + ' of 5 steps done</span></div><div class="acts"><button type="button" class="btn" data-act="reset">Start over</button><button type="button" class="btn btn--primary" data-act="start" data-v="assistant">Continue</button></div></div>' : '') +
+      '<div class="entry"><button type="button" class="entry__card" data-act="start" data-v="assistant"><span class="entry__ico">' + I('arrow') + '</span><b>Launch your site</b><span>You have your brokerage, MLS ID and listings ready. Answer a few quick questions and we’ll prepare your site.</span><small>About 5 minutes</small></button>' +
+      '<button type="button" class="entry__card entry__card--ai" data-act="start" data-v="assistant"><span class="entry__ico">' + I('sparkles') + '</span><b>Help me create my site</b><span>Start a guided conversation. We’ll find your office, profile and listings, then prepare your website.</span><small>Guided conversation</small></button></div>' +
       '<p class="fine">Brokerage, agent and MLS lookups are simulated in this prototype. Sample listings are not real properties.</p></div></main>';
   }
   function stageHtml() {
@@ -441,8 +439,14 @@
     var intro = { brokerage: 'Find your office in the IDXBoost directory. Its logo, colors and contact details can be used on your site.', agent: 'Find your profile and confirm your contact details and MLS ID.', listings: 'Choose which properties your site shows. They come from the MLS feed.', website: 'Confirm the template, pages and texts. Everything uses your brokerage branding and profile.', launch: 'Review your site, pick a web address and launch.' }[s];
     return '<section class="flow" aria-labelledby="flowT"><div class="flow__body"><p class="eyebrow">Step ' + (i + 1) + ' of 5</p><h1 id="flowT" tabindex="-1">' + STEPS[i][1] + '</h1><p class="lead">' + intro + '</p>' + W[s]() + '</div><div class="flow__foot">' + (i > 0 ? '<button type="button" class="btn" data-act="goto" data-v="' + STEPS[i - 1][0] + '">' + I('back') + 'Back</button>' : '<span></span>') + '<button type="button" class="link" data-act="mode" data-v="assistant">' + I('sparkles').replace('<svg', '<svg style="width:14px;height:14px;vertical-align:-2px;color:#ef3d4e"') + ' Ask the assistant</button>' + (st.done[s] && s !== 'launch' ? '<button type="button" class="btn btn--primary" data-act="goto" data-v="' + firstOpen() + '">Continue' + I('arrow') + '</button>' : '<span></span>') + '</div></section>';
   }
+  function buddySvg() {
+    return '<svg class="buddy-mark" viewBox="0 0 52 56" aria-hidden="true"><path class="buddy-flame" d="M30 3C33 13 44 17 44 30c0 13-8 22-19 22C13 52 5 43 5 32c0-9 5-16 13-23-1 9 3 12 7 14 2-7 4-13 5-20Z"/><ellipse cx="19" cy="34" rx="3.1" ry="4" fill="#fff"/><ellipse cx="31" cy="34" rx="3.1" ry="4" fill="#fff"/><circle class="buddy-pupil" cx="20" cy="35" r="1.5" fill="#2B3547"/><circle class="buddy-pupil" cx="32" cy="35" r="1.5" fill="#2B3547"/></svg>';
+  }
+  function buddyLauncherHtml() {
+    return '<button type="button" class="buddy-launcher" data-act="buddy-toggle" aria-label="Open IDXBoost Buddy">' + buddySvg() + '<span>Ask IDXBoost Buddy</span></button>';
+  }
   function convoHtml() {
-    return '<section class="chat" aria-label="Setup assistant"><div class="chat__log" id="chatLog" role="log" aria-live="polite">' + chatHtml() + '</div><div class="chat__comp"><div class="composer" id="chatComp"><label class="sr" for="chatIn">Message</label><textarea id="chatIn" rows="1" maxlength="400" placeholder="' + esc(placeholder()) + '"></textarea><button type="button" class="send" id="chatSend" aria-label="Send" disabled>' + I('send') + '</button></div><div class="chat__alt"><button type="button" class="link" data-act="mode" data-v="launch">Prefer forms? Switch to step-by-step</button></div></div></section>';
+    return '<section class="chat" aria-label="IDXBoost Buddy setup assistant"><div class="buddy-head"><div class="buddy-head__identity">' + buddySvg() + '<span><b>IDXBoost Buddy</b><small>Your website setup assistant</small></span></div><button type="button" class="buddy-close" data-act="buddy-toggle" aria-label="Minimize assistant">−</button></div><div class="chat__log" id="chatLog" role="log" aria-live="polite">' + chatHtml() + '</div><div class="chat__comp"><div class="composer" id="chatComp"><label class="sr" for="chatIn">Message</label><textarea id="chatIn" rows="1" maxlength="400" placeholder="' + esc(placeholder()) + '"></textarea><button type="button" class="send" id="chatSend" aria-label="Send" disabled>' + I('send') + '</button></div></div></section>';
   }
   function render() {
     clearTimeout(soonT);
@@ -450,7 +454,7 @@
     if (!st.mode) { app.innerHTML = startHtml(); document.title = 'IDXBoost — Website setup'; return; }
     st.lastMode = st.mode;
     var inVal = ($('#chatIn') || {}).value || '';
-    app.innerHTML = topHtml(true) + '<main class="setup2' + (ui.preview ? ' show-preview' : '') + '" id="main">' + (st.mode === 'assistant' ? convoHtml() : panelHtml()) + stageHtml() + '</main>';
+    app.innerHTML = topHtml(true) + '<main class="setup2' + (ui.preview ? ' show-preview' : '') + '" id="main">' + (st.mode === 'assistant' ? (ui.chatOpen ? convoHtml() : buddyLauncherHtml()) : panelHtml()) + stageHtml() + '</main>';
     paintPreview(); paintMinis();
     var log = $('#chatLog'); if (log) log.scrollTop = log.scrollHeight;
     var ci = $('#chatIn'); if (ci) { ci.value = inVal; syncSend(); }

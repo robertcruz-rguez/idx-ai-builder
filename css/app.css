@@ -487,7 +487,7 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
 /* AI signature: interaction only, no idle animation or layout shifts. */
 :is(.ai-lightning,[data-ai-control],[data-tool="refine"],[data-refine],[data-gen]){position:relative;isolation:isolate}
 :is(.ai-lightning,[data-ai-control],[data-tool="refine"],[data-refine],[data-gen])::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:conic-gradient(from var(--lf),transparent 0deg 190deg,#ae2865 255deg,#ef3d4e 315deg,#ae2865 345deg,transparent 360deg);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:0;pointer-events:none;transition:opacity .18s ease}
-.composer.is-thinking [data-ai-control]::after,[data-gen]:disabled::after{opacity:1;animation:lf 1.4s linear infinite}
+[data-gen]:disabled::after{opacity:1;animation:lf 1.4s linear infinite}
 @media(prefers-reduced-motion:reduce){:is(.ai-lightning,[data-ai-control],[data-tool="refine"],[data-refine],[data-gen])::after{animation:none!important;transition:none!important;background:linear-gradient(135deg,#ef3d4e,#ae2865)}}
 /* Compact AI-first workspace: no secondary chat header. */
 .bar-ai{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;color:#EF3D4E;background:transparent;border:0;border-radius:6px;padding:7px 9px;font:600 13px var(--font-head);cursor:pointer}
@@ -561,3 +561,14 @@ h1,h2,h3{font-family:var(--font-head);font-weight:600;margin:0}
   .rv .pv{padding-bottom:12px}
 }
 .rv.is-editing .as{animation:none!important;transform:none!important}
+.idx-ai-mark svg,.rv .as__head .idx-ai-mark svg{width:20px;height:20px}
+.rv .composer #rvSend{width:34px;padding:0;justify-content:center;border:0;border-radius:8px;background:#e9edf1;color:#97a3af;box-shadow:none;transition:background-color .18s ease,color .18s ease,transform .12s ease}
+.rv .composer #rvSend svg{stroke:currentColor;width:18px;height:18px}
+.rv .composer.has-text #rvSend{background:var(--idx-gradient);color:#fff}
+.rv .composer.has-text #rvSend:hover{background:linear-gradient(to right,#e0313f,#9c2259)}
+.rv .composer.has-text #rvSend:active{transform:scale(.94)}
+.rv .composer #rvSend:disabled{cursor:default;opacity:1}
+.ai-thinking{gap:0}
+.ai-thinking>span.ai-thinking__text{font-size:13px;font-weight:500;color:transparent;background:linear-gradient(90deg,#8a96a3 0%,#8a96a3 38%,#ef3d4e 50%,#ae2865 56%,#8a96a3 68%,#8a96a3 100%);background-size:260% 100%;-webkit-background-clip:text;background-clip:text;animation:ai-shimmer 1.8s linear infinite}
+@keyframes ai-shimmer{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){.ai-thinking>span.ai-thinking__text{animation:none;color:#657384;background:none}.rv .composer #rvSend{transition:none}}

@@ -1886,7 +1886,9 @@
         }
         renderTabs(); syncSend(); persistChat();
         $('#msgs').scrollTop = $('#msgs').scrollHeight;
-        announce('Your website draft is ready to review.');
+        // Open once on successful creation, never when restoring the chat.
+        $('[data-draft-publish]', card).focus({preventScroll:true});
+        launchDemo();
         return;
       }
       rows[index].classList.add('task-active');

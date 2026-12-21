@@ -36,6 +36,11 @@
     document.documentElement.classList.toggle('has-visual-timeline',!!visual);
     bar.className = 'bar' + (visual?' has-guide':'') + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
     bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+MI('chevron_left')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
+    if (S.screen === 'review') {
+      app.querySelectorAll('[data-open-publication]').forEach(function(button){
+        button.textContent = publicationLabel();
+      });
+    }
   }
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
@@ -190,7 +195,6 @@
       }
       if(b.hasAttribute('data-guide-settings'))return go('setup');
       if(b.hasAttribute('data-guide-preview'))return openPreview();
-      if(b.hasAttribute('data-guide-publish'))return launchDemo();
       var key=b.dataset.editReview;
       if(key==='agent')return editReviewProfile(b.closest('.draft-card'),null);
       if(key==='photo')return pickPhoto(function(data){
@@ -1371,6 +1375,7 @@
     });
   }
   function launchDemo(){
+    if ($('.publication-dialog')) return;
     if (F() && F().step === 'generating') return;
     if(setupPending()){extensionDialog('Finish website setup','<p>Complete the guided profile and website choices before publishing.</p><button class="btn btn--primary" data-ext-close>Continue setup</button>');return;}
     if(S.publication && S.publication.running){showPublication(S.publication);return;}
@@ -1379,9 +1384,11 @@
     if(publicationState()==='Published (demo)'){t.n=t.items.length;showPublication(t);return;}
     showPublication(t);
   }
-  function syncVisualPublication() {
-    var button = $('#visualReview [data-guide-publish]');
-    if (button) button.textContent = publicationState() === 'Publishing' ? 'View progress' : 'View publication';
+  function publicationLabel() {
+    var state = publicationState();
+    if (state === 'Publishing') return 'View progress';
+    if (state === 'Published (demo)') return 'View publication';
+    return state === 'Unpublished changes' ? 'Publish changes' : 'Publish website';
   }
   function showPublication(t){
     var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>', 'publication-dialog');
@@ -1395,7 +1402,7 @@
     var launch=d.node.querySelector('[data-launch]');
     if (t.n === t.items.length) { launch.remove(); return; }
     launch.onclick=function(){
-      this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);syncVisualPublication();
+      this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);
       // Publication progress lives only in the dialog. Reopening it reuses t.
       function next(){
         if (t.n === t.items.length) {
@@ -1404,7 +1411,6 @@
           S.publishedSnapshot = JSON.stringify(store.site);
           renderBar();
           updateTask(t);
-          syncVisualPublication();
           announce('Demo publication complete. No public domain was deployed.');
           return;
         }
@@ -1641,10 +1647,15 @@
     renderCtx(); persistChat();
   }
 
+  function websiteActions(visual) {
+    var prefix = visual ? 'data-guide' : 'data-draft';
+    return '<button type="button" class="btn btn--primary draft-action" ' + prefix + '-preview>' + I('eye') + 'Preview website</button>' +
+      '<button type="button" class="btn draft-action" data-open-publication ' + prefix + '-publish>' + publicationLabel() + '</button>' +
+      '<p class="draft-note">Publication is simulated. No site goes live.</p>';
+  }
   function readyMarkup() {
     return '<div class="draft-title"><span class="draft-check">' + I('check') + '</span>Your website is ready</div>' +
-      '<p>Your draft is ready to review.</p>' +
-      '<button type="button" class="btn btn--primary draft-action" data-draft-preview>' + I('eye') + 'Preview website</button>';
+      websiteActions(false);
   }
 
   // Both paths use the same contact row, field actions and page disclosure.
@@ -1674,16 +1685,12 @@
       var preset = site.meta.stylePreset, theme = NS.PRESET_DATA[preset];
       var labels = site.navigation.filter(function(n){return n.visible !== false;}).map(function(n){return n.label;});
       var fonts = theme.heading.font === theme.paragraph.font ? theme.heading.font : theme.heading.font + ' / ' + theme.paragraph.font;
-      var state = publicationState();
-      var action = state === 'Published (demo)' ? 'View publication' : state === 'Publishing' ? 'View progress' : 'Publish website';
       return title + reviewProfileRow(site.profile) +
         reviewRow('Template', NS.PRESET_META[preset].name, reviewEdit('template','template')) +
         reviewRow('Brand style', fonts, reviewEdit('brand','brand style')) +
         reviewPages(labels,true) +
         reviewRow('Domain', site.settings.customDomain || 'Decide later', reviewEdit('domain','address')) +
-        '<button type="button" class="btn btn--primary draft-action" data-guide-preview>' + I('eye') + 'Preview website</button>' +
-        '<button type="button" class="btn draft-action" data-guide-publish>' + action + '</button>' +
-        '<p class="draft-note">Publication is simulated. No site goes live.</p>';
+        websiteActions(true);
     }
     var listing = f.listing, count = listing.homes.length;
     var address = f.domain || (f.domainChoice === 'Decide later' ? 'Decide later' : 'Free platform address');
@@ -1780,6 +1787,7 @@
   }
 
   app.addEventListener('click',function(e) {
+    if (e.target.closest('[data-open-publication]')) return launchDemo();
     var b=e.target.closest('[data-create-draft],[data-edit-review],[data-draft-preview]');
     if (!b || S.busy || !F()) return;
     if (b.hasAttribute('data-draft-preview')) {

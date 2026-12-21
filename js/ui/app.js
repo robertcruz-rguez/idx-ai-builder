@@ -1755,11 +1755,39 @@
         '" aria-label="' + (edit ? 'Edit ' + step[1] : 'Continue ' + label) + '">' + content + '</button>' :
         '<div' + attrs + '><span class="sr-only">' + (done ? 'Completed. ' : '') + '</span>' + content + '</div>') + '</li>';
     }).join('');
-    panel.innerHTML = '<div class="journey-card' + (open ? '' : ' is-folded') + '"><button type="button" class="journey-toggle" aria-controls="journeyList" aria-expanded="' + open +
-      '"><strong>Getting started</strong><span>' + count + ' of ' + SETUP_STEPS.length + '</span>' + I('down') + '</button>' +
-      '<progress aria-label="Website setup" value="' + count + '" max="' + SETUP_STEPS.length + '"></progress>' +
-      '<div class="journey-caption"' + (open ? ' hidden' : '') + '>' + title + '</div>' +
-      '<ol id="journeyList"' + (open ? '' : ' hidden') + '>' + rows + '</ol></div>';
+    // Keep the toggle and meter mounted between replies so their transitions
+    // follow real state changes, including edits and rapid direction changes.
+    var card = $('.journey-card', panel);
+    if (!card) {
+      panel.innerHTML = '<div class="journey-card"><button type="button" class="journey-toggle" aria-controls="journeyList">' +
+        '<strong>Getting started</strong><span></span>' + I('down') + '</button>' +
+        '<div class="journey-status"><progress class="sr-only" aria-label="Website setup"></progress>' +
+        '<span class="journey-track" aria-hidden="true"><i></i></span><div class="journey-caption"></div></div>' +
+        '<div class="journey-drawer"><div><ol id="journeyList"></ol></div></div></div>';
+      card = $('.journey-card', panel);
+    }
+    var toggle = $('.journey-toggle', card), meter = $('progress', card);
+    var list = $('#journeyList', card), caption = $('.journey-caption', card);
+    var changed = meter.hasAttribute('value') && meter.value !== count;
+    card.classList.toggle('is-folded', !open);
+    toggle.setAttribute('aria-expanded', String(open));
+    $('span', toggle).textContent = count + ' of ' + SETUP_STEPS.length;
+    meter.max = SETUP_STEPS.length;
+    meter.value = count;
+    $('.journey-track i', card).style.transform = 'scaleX(' + (count / meter.max) + ')';
+    if (caption.textContent !== title) caption.textContent = title;
+    if (changed) {
+      var counter = $('span', toggle);
+      if (counter.animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        counter.animate([{transform:'scale(1.1)'}, {transform:'scale(1)'}], {duration:240,easing:'ease-out'});
+      }
+    }
+    list.setAttribute('aria-hidden', String(!open));
+    list.toggleAttribute('inert', !open);
+    if (list.lastRows !== rows) {
+      list.innerHTML = rows;
+      list.lastRows = rows;
+    }
     panel.onclick = function (e) {
       var button = e.target.closest('button');
       if (!button) return;
@@ -1769,7 +1797,20 @@
         panel.dataset.open = String(!open);
         renderJourney();
         $('.journey-toggle', panel).focus({preventScroll:true});
-        if (pinned) log.scrollTop = log.scrollHeight;
+        if (pinned) {
+          log.scrollTop = log.scrollHeight;
+          // Keep the last reply in view as the drawer takes up space.
+          if (open && window.ResizeObserver) {
+            var previousHeight = log.clientHeight;
+            var watcher = new ResizeObserver(function () {
+              if (log.scrollHeight - log.scrollTop - previousHeight > 12) return watcher.disconnect();
+              log.scrollTop = log.scrollHeight;
+              previousHeight = log.clientHeight;
+            });
+            watcher.observe(log);
+            setTimeout(function () { watcher.disconnect(); }, 320);
+          }
+        }
         return;
       }
       if (S.busy) return;
@@ -1792,7 +1833,7 @@
       var question = choices.previousElementSibling;
       log.scrollTop = log.scrollHeight;
       if (question && question.classList.contains('msg--a')) {
-        var offset = question.getBoundingClientRect().top - log.getBoundingClientRect().top;
+        var offset = question.offsetTop - log.scrollTop;
         if (offset < 0) log.scrollTop += offset - 8;
       }
     }

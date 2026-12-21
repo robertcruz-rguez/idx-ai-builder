@@ -193,11 +193,14 @@
 #aiPanel .journey-caption {padding:6px 4px 0}
 #aiPanel .journey-card svg {width:16px;height:16px;flex:none}
 #aiPanel .journey-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
-#aiPanel progress {display:block;appearance:none;-webkit-appearance:none;width:100%;height:6px;background:var(--idx-divider);border:0;border-radius:8px;overflow:hidden}
-#aiPanel progress::-webkit-progress-bar {background:var(--idx-divider)}
-#aiPanel progress::-webkit-progress-value {background:var(--idx-action);border-radius:8px}
-#aiPanel progress::-moz-progress-bar {background:var(--idx-action)}
-#journeyList {list-style:none;margin:8px -4px -4px;padding:4px;max-height:32vh;overflow:auto}
+#aiPanel .journey-status {display:flex;align-items:center;gap:12px}
+#aiPanel .journey-track {display:block;flex:1;height:6px;background:var(--idx-divider);border-radius:8px;overflow:hidden}
+#aiPanel .journey-track i {display:block;height:100%;background:var(--idx-action);transform-origin:left;border-radius:8px}
+#aiPanel .journey-drawer {display:grid;grid-template-rows:1fr}
+#aiPanel .journey-drawer>div {overflow:hidden;min-height:0}
+#aiPanel .is-folded .journey-drawer {grid-template-rows:0fr;visibility:hidden}
+#aiPanel .journey-card:not(.is-folded) .journey-caption {display:none}
+#journeyList {list-style:none;margin:0;padding:8px 4px 4px;max-height:32vh;overflow:auto}
 #aiPanel .journey-row {color:var(--idx-muted);border-radius:8px}
 #aiPanel .journey-row>svg {margin-left:auto}
 #aiPanel .journey-row.journey-complete {color:var(--idx-success)}
@@ -338,10 +341,7 @@
 #app #rv .profile-facts .chat-profile-field:nth-child(2) {grid-column:1/-1}
 #app #rv .chat-profile-field span, #app #rv .chat-profile-detail summary small {color:var(--idx-muted);font:400 12px/18px var(--font-sans)}
 #app #rv .chat-profile-source {color:var(--idx-success);font:600 12px/18px var(--font-sans)}
-#aiPanel .journey-card.is-folded {display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:0 12px 8px}
-#aiPanel .is-folded .journey-toggle {grid-column:1/-1;padding:0}
 #aiPanel .is-folded .journey-caption {padding:0}
-#aiPanel .is-folded progress {min-width:0}
 #aiPanel .is-folded .journey-toggle svg {transform:none}
 @media(max-width:380px),(max-height:600px) {
   #app #rv:not(.is-visual-guide) .as__composer {padding:6px 12px 10px}
@@ -361,7 +361,6 @@
   #app #rv:not(.is-visual-guide) .as__head {padding-block:2px}
   #app #rv .journey-card.is-folded {padding-bottom:6px}
   #app #rv .is-folded .journey-caption {display:none}
-  #app #rv .is-folded progress {grid-column:1/-1}
   #app #rv .is-folded .journey-toggle {min-height:44px}
 }
 .scrim.restart-dialog {top:0;bottom:0;left:0;right:0;grid-template-columns:minmax(0,1fr)}
@@ -371,3 +370,52 @@
 .restart-dialog .dlg p {margin:0;color:var(--idx-muted);font:400 14px/20px var(--font-sans)}
 .restart-dialog .dlg__acts {flex-wrap:wrap;gap:8px}
 .restart-dialog .dlg__acts .btn {min-height:44px}
+
+/* Motion stays within the chat. Keep the log as the layout reference even
+   while newly inserted messages are visually offset. */
+#aiPanel #msgs {position:relative}
+@keyframes assistant-enter {
+  from {opacity:0;transform:translateY(7px)}
+  to {opacity:1;transform:none}
+}
+@keyframes reply-enter {
+  from {opacity:0;transform:translateY(4px) scale(.985)}
+  to {opacity:1;transform:none}
+}
+@keyframes journey-check {
+  0% {transform:scale(.8);opacity:.4}
+  70% {transform:scale(1.08)}
+  100% {transform:scale(1);opacity:1}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #aiPanel {--chat-ease:cubic-bezier(.2,.75,.25,1)}
+  #aiPanel .journey-drawer {
+    transition:grid-template-rows 240ms var(--chat-ease),opacity 160ms ease,visibility 0s;
+  }
+  #aiPanel .is-folded .journey-drawer {
+    opacity:0;pointer-events:none;
+    transition:grid-template-rows 200ms var(--chat-ease),opacity 120ms ease,visibility 0s 200ms;
+  }
+  #aiPanel .journey-toggle svg {transition:transform 200ms var(--chat-ease)}
+  #aiPanel .journey-track i {transition:transform 300ms var(--chat-ease)}
+  #aiPanel .is-folded .journey-caption {animation:assistant-enter 160ms var(--chat-ease) both}
+  #aiPanel .journey-card:not(.is-folded) .journey-complete .journey-dot {animation:journey-check 220ms var(--chat-ease) both}
+  #aiPanel .journey-row {transition:background-color 140ms ease,color 140ms ease}
+  #app #aiPanel .msg--a.is-new {animation:assistant-enter 220ms var(--chat-ease) backwards}
+  #app #aiPanel .msg--u.is-new {transform-origin:right bottom;animation:reply-enter 160ms var(--chat-ease) backwards}
+  #aiPanel .msg.is-new .chat-profile-card {animation:assistant-enter 220ms 60ms var(--chat-ease) backwards}
+  #aiPanel #inlineChoices .setup-choice {animation:assistant-enter 190ms 60ms var(--chat-ease) backwards}
+  #aiPanel #inlineChoices .setup-choice:nth-child(2) {animation-delay:95ms}
+  #aiPanel #inlineChoices .setup-choice:nth-child(3) {animation-delay:130ms}
+  #aiPanel #inlineChoices .setup-choice:nth-child(n+4) {animation-delay:165ms}
+  #aiPanel .setup-choice .choice-arrow {transition:transform 150ms var(--chat-ease)}
+  #aiPanel .setup-choice:hover .choice-arrow {transform:translateX(3px)}
+  #aiPanel .setup-choice:active {transform:scale(.99)}
+  #app #rv #rvSend {transition:background-color 150ms ease,color 150ms ease,transform 120ms ease}
+  #app #rv #rvSend:enabled:active {transform:scale(.94)}
+}
+@media(prefers-reduced-motion:reduce) {
+  #app #aiPanel .journey-card *, #app #aiPanel .msg, #app #aiPanel .msg *,
+  #app #aiPanel .setup-choice, #app #aiPanel .setup-choice *, #app #aiPanel .ai-thinking *,
+  #app #aiPanel #rvSend {animation:none!important;transition:none!important}
+}

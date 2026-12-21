@@ -72,7 +72,7 @@
   }
   function renderStart() {
     var d = savedSetup(), f = d && d.session.setup, b = NS.BROKERAGE;
-    var resume = !d ? (S.draft && S.draft.site && S.draft.session && S.draft.session.mode==='template' ? '<div class="pick start__resume"><div><strong>Continue your website draft</strong><small>Visual builder</small></div><div class="start__resume-acts"><button class="btn" data-start="discard">Start over</button><button class="btn btn--primary" data-start="resume-template">Continue</button></div></div>' : '') : '<div class="pick start__resume"><div><strong>Continue where you left off</strong><small>' + (f.generated ? 'Website draft · ' + esc(d.site.profile.name) : 'Setup in progress · ' + SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length + ' of ' + SETUP_STEPS.length + ' completed') + '</small></div><div class="start__resume-acts"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>';
+    var resume = !d ? (S.draft && S.draft.site && S.draft.session && S.draft.session.mode==='template' ? '<div class="pick start__resume"><div><strong>Continue your website draft</strong><small>Visual builder</small></div><div class="start__resume-acts"><button class="btn" data-start="discard">Start over</button><button class="btn btn--primary" data-start="resume-template">Continue</button></div></div>' : '') : '<div class="pick start__resume"><div><strong>Continue in this tab</strong><small>' + (f.generated ? 'Website draft · ' + esc(d.site.profile.name) : 'Setup in progress · ' + SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length + ' of ' + SETUP_STEPS.length + ' completed') + '</small></div><div class="start__resume-acts"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>';
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
       '<div><p class="muted" style="margin:0">' + esc(b.name) + '</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage assistant uses the brokerage\u2019s branding, your directory profile and your listings. You review the result before launch.</p></div>' +
       resume +
@@ -101,7 +101,7 @@
     };
   }
   function startVisual(){
-    S.visualGuide={step:0};S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;S.msgs=[];
+    store.session=null;S.visualGuide={step:0};S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;S.msgs=[];
     S.answers=templateAnswers(Object.keys(NS.PRESET_META)[0]);store.load(NS.compose(S.answers));
     S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,touched:true,refining:null,prop:0,gen:false};
     go('review');
@@ -151,9 +151,9 @@
     store.site=d.site;store.past=d.past||[];store.future=d.future||[];S.answers=store.site.answers;S.msgs=d.session.msgs||[];templateWorkspace();
   }
   function resumeSetup() {
-    S.templateMode=false;
+    S.visualGuide=null; S.templateMode=false; S.publication=null; S.publishedSnapshot=null;
     var d = savedSetup(); if (!d) return startAssistant();
-    store.site = d.site; store.past = d.past || []; store.future = d.future || [];
+    store.session = d.session; store.site = d.site; store.past = d.past || []; store.future = d.future || [];
     S.answers = store.site.answers; S.setupFlow = d.session.setup; S.pending = null; S.ask = null; S.busy = false;
     S.msgs = (d.session.msgs || []).map(function (m) { return { r: m.r, t: m.t, steps: m.steps, note: m.note, img: m.img, card:m.card, task:m.task }; });
     var f = S.setupFlow;
@@ -369,7 +369,7 @@
   }
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
-      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
+      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
@@ -381,7 +381,7 @@
     inp.addEventListener('input', function () { autoGrow(inp); syncSend(); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(inp.value); } });
     $('#rvSend').addEventListener('click', function () { sendChat(inp.value); });
-    if (tablet() && !S.rv.touched) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
+    if (tablet() && !S.rv.touched && !setupPending()) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
     if (mobile() && S.rv.chatOpen) $('#rv').classList.add('is-chat-open');
     inp.addEventListener('focus', function () { if (mobile() && !S.rv.chatOpen) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); syncAIButton(); } });
     $('#asToggle').addEventListener('click', function () {
@@ -554,7 +554,7 @@
   function apply(ops, label, opts) {
     try { store.apply(ops, label); return true; } catch (err) { toast(err.message); announce(err.message); return false; }
   }
-  function syncAIButton() { var b = $('#asToggle'); if (!b) return; if (mobile()) { b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
+  function syncAIButton() { var b = $('#asToggle'); if (!b) return; if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
   function focusAI() { S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;
@@ -672,7 +672,8 @@
     });
     box.scrollTop = box.scrollHeight;
   }
-  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, card:m.card||null, task:m.task || null }; }), setup: S.setupFlow || null, mode: S.templateMode ? 'template' : 'launch' }; store.save(); }
+  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, card:m.card||null, task:m.task || null }; }), setup: S.setupFlow || null, mode: S.templateMode ? 'template' : 'launch' };
+    if (!store.save() && !S.storageWarning) { S.storageWarning = true; announce('Draft could not be saved in this tab. Keep this page open.'); } }
   function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); persistChat(); }
   function suggestions(sec) {
     var r = sec && sec.role, site = store.site;
@@ -687,8 +688,9 @@
   function renderCtx() {
     var c = $('#ctx'); if (!c) return;
     if(S.visualGuide)return visualGuide();
+    renderJourney();
     if (setupPending()) return renderSetupCtx(c);
-    var jp = $('#journeyProgress'); if(jp) jp.hidden=true; var inline = $('#inlineChoices'); if(inline) inline.remove();
+    var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
     c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
       '<div class="sugs" aria-label="Suggestions">' + (S.busy || S.pending ? [] : suggestions(sec).slice(0,3)).map(function (s) { var label = typeof s === 'string' ? s : s[0], prompt = typeof s === 'string' ? s : s[1]; return '<button type="button" class="sug ai-lightning" data-prompt="' + esc(prompt) + '">' + esc(label) + '</button>'; }).join('') + '</div>';
@@ -744,7 +746,12 @@
   function sendChat(text) {
     if (/^website setup$/i.test((text||'').trim())) {go('setup');return;}
     if (/^publish demo website$/i.test((text||'').trim())) {launchDemo();return;}
-    if (setupPending()) return setupInput(text);
+    if (setupPending()) {
+      setupInput(text);
+      // Validation messages replace inline replies. Keep the same choices available.
+      if (!S.busy && setupPending() && F().options.length && !$('#inlineChoices')) renderCtx();
+      return;
+    }
     text = (text || '').trim(); if (!text || S.busy) return;
     $('#rv').classList.remove('workspace-welcome');
     if (mobile()) { S.rv.chatOpen=true; $('#rv').classList.add('is-chat-open'); $('#asToggle').setAttribute('aria-expanded','true'); }
@@ -1318,7 +1325,13 @@
 
 
   /* ── Brokerage AI website assistant (directory and MLS adapters return demo data) ── */
-  var SETUP_STEPS = [['agent', 'Agent profile'], ['photo', 'Photo'], ['listings', 'Listings'], ['domain', 'Domain'], ['confirm', 'Review & create']];
+  var SETUP_STEPS = [
+    ['agent', 'Confirm profile', 'user', 'Change my details'],
+    ['photo', 'Choose photo', 'image', 'Change the photo'],
+    ['listings', 'Select listings', 'home', 'Change listings'],
+    ['domain', 'Choose address', 'globe', 'Change address'],
+    ['confirm', 'Review & create', 'eye']
+  ];
   var LISTING_OPTS = [['Brokerage listings', 'Brokerage listings'], ['My listings', 'My listings'], ['Custom filter', 'Custom filter']];
   function setStatus(label) {
     S.aiStatus = label;
@@ -1337,12 +1350,13 @@
   function say(t, extra) { addMsg(Object.assign({ r: 'a', t: t }, extra || {})); }
 
   function startAssistant() {
+    store.session=null; S.publication=null; S.publishedSnapshot=null;
     S.visualGuide=null; S.templateMode=false;
     var b = NS.BROKERAGE;
     S.answers = { fullName: 'New agent', mainMarket: b.markets[0], focus: ['luxury', 'waterfront'], clients: ['buyers', 'sellers'], goal: 'buyer-leads', tone: 'professional', style: b.preset, why: '' };
     S.pick = {}; S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
-    S.setupFlow = { v: 1, mode: 'launch', step: 'name', options: [], done: { agent: false, photo: false, listings: false, confirm: false }, agent: null, query: '', candidates: [], missing: [], listing: null, editing: false, generated: false };
-    S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: false, refining: null, prop: 0, gen: false };
+    S.setupFlow = { v: 1, mode: 'launch', step: 'name', options: [], done: { agent: false, photo: false, listings: false, domain: false, confirm: false }, agent: null, query: '', candidates: [], missing: [], listing: null, generated: false };
+    S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: mobile(), refining: null, prop: 0, gen: false };
     store.load(NS.compose(S.answers, { brokerage: b, profile: { name: '', firstName: '', lastName: '', email: '', phone: '', office: b.office } }));
     go('review');
     $('#rv').classList.add('workspace-welcome');
@@ -1395,7 +1409,7 @@
   }
   function nextMissing() {
     var f = F();
-    if (!f.missing.length) { f.done.agent = true; if (f.editing) { f.editing = false; return askSummary(); } return advance(); }
+    if (!f.missing.length) { f.done.agent = true; return advance(); }
     var k = f.missing[0];
     setupAsk('field:' + k, 'What’s your ' + fieldLabel(k) + '?', [], k === 'email' ? 'name@example.com' : k === 'phone' ? '+1 (305) 555-0100' : 'First and last name');
   }
@@ -1405,7 +1419,7 @@
     if (a.existingPhoto) setupAsk('photo', { t: 'Let’s make the site yours. I found this headshot in your profile. Would you like to keep it or use a new photo?', img: a.existingPhoto }, [['Use this photo', 'Use this photo'], ['Upload a new photo', 'Upload a new photo']]);
     else setupAsk('photo', 'There’s no headshot on file. You can upload one now, or skip it and add it later.', [['Upload a photo', 'Upload a photo'], ['Skip for now', 'Skip for now']]);
   }
-  function photoDone() { var f = F(); f.done.photo = true; if (f.editing) { f.editing = false; return askSummary(); } advance(); }
+  function photoDone() { var f = F(); f.done.photo = true; advance(); }
   function pickPhoto() {
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.hidden = true;
@@ -1458,7 +1472,7 @@
       thinking(false);
       if (r.status === 'ok') {
         f.listing = { type: req.type, market: req.market || null, mlsId: req.mlsId || null, label: r.label, detail: r.detail, homes: r.homes };
-        f.done.listings = true; f.editing = false;
+        f.done.listings = true;
         say('Found ' + r.homes.length + ' active ' + (r.homes.length === 1 ? 'listing' : 'listings') + ' for ' + r.label + ' (' + r.detail + ').');
         return advance();
       }
@@ -1494,7 +1508,7 @@
     return {type:'summary',name:a.name,email:a.email,phone:a.phone,mls:a.mlsId,photo:a.photoUrl,broker:NS.BROKERAGE.name,source:a.fromDirectory?'Directory profile':'Your details',listings:f.listing.label,count:f.listing.homes.length,detail:f.listing.detail,domain:f.domain||f.domainChoice||'Decide later'};
   }
   function askSummary() {
-    setupAsk('summary', { t: 'Your website is ready to be assembled. Let’s review your choices before building:', card: summaryCard() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings']]);
+    setupAsk('summary', { t: 'Your website is ready to be assembled. Let’s review your choices before building:', card: summaryCard() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings'], ['Change address', 'Change address']]);
   }
 
   function refreshDraftPreview(){
@@ -1611,14 +1625,19 @@
       case 'generate-error':
         if (/^build my website$/.test(low)) return generate();
         if (/review my answers/.test(low)) return askSummary();
-        if (/change my details|details|profile/.test(low)) return setupAsk('edit-which', 'What would you like to change?', [['Name', 'Name'], ['Email', 'Email'], ['Phone', 'Phone']]);
-        if (/photo/.test(low)) { f.editing = true; f.done.photo = false; return askPhoto(); }
-        if (/listing/.test(low)) { f.editing = true; f.done.listings = false; return askListings(); }
+        if (/^change address$/.test(low)) { f.done.domain = false; return askDomain(); }
+        if (/change my details|details|profile/.test(low)) {
+          f.done.agent = false;
+          return setupAsk('edit-which', 'What would you like to change?', [['Name', 'Name'], ['Email', 'Email'], ['Phone', 'Phone'], ['Keep my details','Keep my details']]);
+        }
+        if (/photo/.test(low)) { f.done.photo = false; return askPhoto(); }
+        if (/listing/.test(low)) { f.done.listings = false; return askListings(); }
         return say('Choose “Build my website” or tell me what to change.');
       case 'edit-which':
+        if (low === 'keep my details') { f.done.agent = true; return askSummary(); }
         var k = /mail/.test(low) ? 'email' : /phone/.test(low) ? 'phone' : /name/.test(low) ? 'name' : null;
         if (!k) return say('Choose name, email or phone.');
-        f.editing = true; f.done.agent = false; f.missing = [k]; return nextMissing();
+        f.done.agent = false; f.missing = [k]; return nextMissing();
       default:
         if (f.step.indexOf('field:') === 0) {
           var key = f.step.slice(6);
@@ -1628,13 +1647,66 @@
     }
   }
 
+  // The saved setup is the single source of truth, including intentional skips.
+  function renderJourney() {
+    var panel = $('#journeyProgress'), f = F();
+    if (!panel) return;
+    panel.hidden = !f || !!S.visualGuide;
+    if (panel.hidden) return;
+    var count = SETUP_STEPS.filter(function (step) { return f.done[step[0]]; }).length;
+    var current = SETUP_STEPS.find(function (step) { return !f.done[step[0]]; });
+    var review = !S.busy && (f.step === 'summary' || f.step === 'generate-error');
+    var compact = mobile() || window.matchMedia('(max-height: 800px)').matches;
+    var title = f.generated ? 'Draft created' : f.step === 'generating' ? 'Creating draft…' :
+      f.step === 'edit-which' ? 'Edit profile' : current ? current[1] : 'Review';
+    if (f.generated && !panel.dataset.finished) {
+      panel.dataset.finished = 'true';
+      panel.dataset.open = 'false';
+    }
+    var open = panel.dataset.open ? panel.dataset.open === 'true' : !compact;
+    var rows = SETUP_STEPS.map(function (step) {
+      var key = step[0], done = f.done[key], active = current === step;
+      var label = step[1];
+      if (done && key === 'domain' && f.domainChoice === 'Decide later') label = 'Address deferred';
+      if (done && key === 'photo' && !f.agent.photoUrl) label = 'Photo skipped';
+      if (done && key === 'confirm') label = 'Draft created';
+      var edit = review && done, clickable = edit || (active && !S.busy);
+      var content = '<span class="journey-dot">' + (done ? I('check') : '') + '</span>' +
+        '<span>' + label + '</span>' + I(edit ? 'pencil' : step[2]);
+      var attrs = ' class="journey-row' + (done ? ' journey-complete' : '') + '"' + (active ? ' aria-current="step"' : '');
+      return '<li>' + (clickable ? '<button type="button"' + attrs + ' data-step="' + key +
+        '" aria-label="' + (edit ? 'Edit ' + step[1] : 'Continue ' + label) + '">' + content + '</button>' :
+        '<div' + attrs + '><span class="sr-only">' + (done ? 'Completed. ' : '') + '</span>' + content + '</div>') + '</li>';
+    }).join('');
+    panel.innerHTML = '<div class="journey-card"><button type="button" class="journey-toggle" aria-controls="journeyList" aria-expanded="' + open +
+      '"><strong>Getting started</strong><span>' + count + ' of ' + SETUP_STEPS.length + '</span>' + I('down') + '</button>' +
+      '<progress aria-label="Website setup" value="' + count + '" max="' + SETUP_STEPS.length + '"></progress>' +
+      '<div class="journey-caption"' + (open ? ' hidden' : '') + '>' + title + '</div>' +
+      '<ol id="journeyList"' + (open ? '' : ' hidden') + '>' + rows + '</ol></div>';
+    panel.onclick = function (e) {
+      var button = e.target.closest('button');
+      if (!button) return;
+      var key = button.dataset.step;
+      if (!key) {
+        var log = $('#msgs'), pinned = log.scrollHeight - log.scrollTop - log.clientHeight < 12;
+        panel.dataset.open = String(!open);
+        renderJourney();
+        $('.journey-toggle', panel).focus({preventScroll:true});
+        if (pinned) log.scrollTop = log.scrollHeight;
+        return;
+      }
+      if (S.busy) return;
+      if (compact) panel.dataset.open = 'false';
+      if (review && f.done[key]) sendChat(SETUP_STEPS.find(function (s) { return s[0] === key; })[3]);
+      else renderJourney();
+      var target = $('#inlineChoices button') || $('#rvInput');
+      if (target) target.focus();
+    };
+  }
+
   function renderSetupCtx(c) {
-    var f = F(), cur = SETUP_STEPS.filter(function (x) { return !f.done[x[0]]; })[0], n = SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length;
-    var progress = '<div class="setup-progress" role="group" aria-label="Setup progress"><div class="setup-progress__top"><strong>Your website journey</strong><span>' + n + ' of ' + SETUP_STEPS.length + ' completed</span></div><div class="setup-progress__track">' +
-      SETUP_STEPS.map(function (x) { return '<i class="' + (f.done[x[0]] ? 'is-done' : cur && x[0] === cur[0] ? 'is-current' : '') + '"></i>'; }).join('') +
-      '</div><div class="setup-progress__step">' + (f.step === 'generating' ? 'Creating your website' : cur ? cur[1] : 'Ready') + '</div></div>';
+    var f = F();
     var opts = (S.busy || !f.options.length) ? '' : '<div class="sugs" aria-label="Suggested replies">' + f.options.map(function (o) { return '<button type="button" class="sug setup-choice'+(o[1]==='Build my website'?' setup-build':'')+'" data-prompt="' + esc(o[1]) + '"><span class="choice-radio" aria-hidden="true"></span><span>' + esc(o[0]) + '</span><span class="choice-arrow" aria-hidden="true">›</span></button>'; }).join('') + '</div>';
-    var jp = $('#journeyProgress'); if(jp){jp.hidden=false; jp.innerHTML=progress;}
     c.innerHTML=''; c.onclick=null;
     var old=$('#inlineChoices'); if(old) old.remove();
     

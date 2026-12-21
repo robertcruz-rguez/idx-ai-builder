@@ -311,7 +311,7 @@
   NS.OPS = OPS;
 
   /* ── Store: historial + persistencia ────────────────────────────────── */
-  var KEY = 'idx-ai-builder:v1';
+  var KEY = 'idx-ai-builder:launch:v1';
   function Store() { this.site = null; this.past = []; this.future = []; this.listeners = []; }
   Store.prototype.on = function (fn) { this.listeners.push(fn); };
   Store.prototype.emit = function (info) { var self = this; this.listeners.forEach(function (fn) { fn(self.site, info || {}); }); this.save(); };
@@ -337,10 +337,31 @@
     var e = this.future.pop(); this.past.push({ site: this.site, label: e.label }); this.site = e.site;
     this.emit({ type: 'redo', label: e.label }); return e.label;
   };
-  Store.prototype.save = function () { return true; };
-  Store.restore = function () { return null; };
-  Store.clear = function () { try { localStorage.removeItem(KEY); } catch (e) { /* nada */ } };
-  Store.clear();
+  // The assistant keeps one resumable draft for this tab only.
+  Store.prototype.save = function () {
+    if (!this.site || !this.session || !this.session.setup) return true;
+    var draft = {site:this.site, session:this.session, past:this.past.slice(-5), future:this.future.slice(-5)};
+    try {
+      sessionStorage.setItem(KEY, JSON.stringify(draft));
+      return true;
+    } catch (err) {
+      // Uploaded photos can exceed browser quotas. Prefer the current state over history.
+      try {
+        sessionStorage.setItem(KEY, JSON.stringify({site:this.site, session:this.session}));
+        return true;
+      } catch (error) { return false; }
+    }
+  };
+  Store.restore = function () {
+    try {
+      var d = JSON.parse(sessionStorage.getItem(KEY));
+      if (d && d.site && d.site.profile && Array.isArray(d.site.pages) && d.session &&
+          Array.isArray(d.session.msgs) && d.session.setup && d.session.setup.done &&
+          Array.isArray(d.session.setup.options) && d.session.setup.v === 1) return d;
+    } catch (err) { /* Storage is optional in private browsing. */ }
+    return null;
+  };
+  Store.clear = function () { try { sessionStorage.removeItem(KEY); } catch (err) { /* unavailable */ } };
   NS.Store = Store;
 
   /* ── Intenciones del chat (deterministas) ───────────────────────────── */

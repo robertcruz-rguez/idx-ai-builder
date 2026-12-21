@@ -19,14 +19,8 @@
   function announce(t) { live.textContent = ''; setTimeout(function () { live.textContent = t; }, 30); }
 
   /* ── Barra superior ───────────────────────────────────────────────── */
-  var STEPS = [['start', 'Get started'], ['review', 'Your website']];
-  function stepIndex() { return { start: 0, templates: 0, preparing: 1, review: 1, setup: 1 }[S.screen]; }
   function renderBar() {
-    var si = stepIndex();
-    var steps = '<ol class="steps" aria-label="Progress">' + STEPS.map(function (s, i) {
-      var st = i < si || (S.screen === 'preparing' && i === 1) ? 'is-done' : i === si ? 'is-current' : '';
-      return '<li class="' + st + '"' + (i === si && S.screen !== 'preparing' ? ' aria-current="step"' : '') + '><span class="n">' + (st === 'is-done' ? I('check') : i + 1) + '</span>' + s[1] + '</li>';
-    }).join('') + '</ol>';
+    var steps = '';
     var visual=S.visualGuide&&S.screen==='review';
     if(visual)steps='<nav class="guide-timeline" aria-label="Setup progress">'+['Template','Brand','Pages','Profile','Review'].map(function(n,i){return '<button type="button" data-bar="guide-step" data-step="'+i+'" class="'+(i===S.visualGuide.step?'is-current':i<S.visualGuide.step?'is-done':'')+'" '+(i===S.visualGuide.step?'aria-current="step"':'')+'><span>'+(i<S.visualGuide.step?MI('check'):i+1)+'</span><b>'+n+'</b></button>';}).join('')+'</nav>';
     var acts = '';
@@ -70,16 +64,59 @@
     var d = S.draft;
     return d && d.site && d.session && d.session.setup && d.session.setup.v === 1 ? d : null;
   }
+  function completedSteps(flow) {
+    return SETUP_STEPS.filter(function (step) { return flow.done[step[0]]; }).length;
+  }
+
+  function resumePanel() {
+    var draft = savedSetup(), flow = draft && draft.session.setup;
+    var visual = S.draft && S.draft.site && S.draft.session && S.draft.session.mode === 'template';
+    if (!flow && !visual) return '';
+    var count = flow ? completedSteps(flow) : 0;
+    if (flow && !flow.generated && !count) return '';
+    var title = visual || flow.generated ? 'Your website draft' : 'Continue setup';
+    var next = flow && SETUP_STEPS.find(function (step) { return !flow.done[step[0]]; });
+    var detail = visual ? 'Visual builder' : flow.generated ? esc(draft.site.profile.name) :
+      count + ' of ' + SETUP_STEPS.length + ' steps complete · Next: ' +
+      (next ? next[1] : 'Review');
+    return '<section class="start__resume" aria-label="Saved in this tab">' +
+      '<div><strong>' + title + '</strong><small>' + detail + '</small></div>' +
+      '<div class="start__resume-acts"><button type="button" class="btn btn--ghost" data-start="discard">Start over</button>' +
+      '<button type="button" class="btn" data-start="' + (visual ? 'resume-template' : 'resume') + '">Resume</button></div></section>';
+  }
+
+  function startChoice(ai) {
+    var title = ai ? 'Launch your site' : 'Help me create my site';
+    var copy = ai ? 'We’ll use your profile, listings and brokerage branding to create a draft.' :
+      'Choose a template and customize your website at your own pace.';
+    var label = ai ? 'AI-assisted' : 'Visual builder';
+    var action = ai ? 'Get started' : 'Explore templates';
+    return '<button type="button" class="pick ' + (ai ? 'pick--ai' : 'pick--visual') + '" data-start="' + (ai ? 'ai' : 'template') + '">' +
+      '<span class="pick-mode"><span aria-hidden="true">' + (ai ? I('sparkles') : MI('layers')) + '</span>' + label +
+      (ai ? '<span class="pick-badge">Recommended</span>' : '') + '</span>' +
+      '<strong>' + title + '</strong><span class="muted">' + copy + '</span>' +
+      '<small>' + (ai ? 'About 5 minutes' : 'Customize pages and styles') + '</small>' +
+      '<span class="pick-action">' + action + '<span aria-hidden="true">' + MI('chevron_right') + '</span></span></button>';
+  }
+
   function renderStart() {
-    var d = savedSetup(), f = d && d.session.setup, b = NS.BROKERAGE;
-    var resume = !d ? (S.draft && S.draft.site && S.draft.session && S.draft.session.mode==='template' ? '<div class="pick start__resume"><div><strong>Continue your website draft</strong><small>Visual builder</small></div><div class="start__resume-acts"><button class="btn" data-start="discard">Start over</button><button class="btn btn--primary" data-start="resume-template">Continue</button></div></div>' : '') : '<div class="pick start__resume"><div><strong>Continue in this tab</strong><small>' + (f.generated ? 'Website draft · ' + esc(d.site.profile.name) : 'Setup in progress · ' + SETUP_STEPS.filter(function (x) { return f.done[x[0]]; }).length + ' of ' + SETUP_STEPS.length + ' completed') + '</small></div><div class="start__resume-acts"><button type="button" class="btn" data-start="discard">Start over</button><button type="button" class="btn btn--primary" data-start="resume">Continue</button></div></div>';
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
-      '<div><p class="muted" style="margin:0">' + esc(b.name) + '</p><h1>Let\u2019s set up your website</h1><p class="muted" style="margin:8px 0 0">Your brokerage assistant uses the brokerage\u2019s branding, your directory profile and your listings. You review the result before launch.</p></div>' +
-      resume +
-      '<div class="start__cards">' +
-      '<button type="button" class="pick pick--ai ai-lightning" data-start="ai"><span class="ai-assisted"><span aria-hidden="true">' + I('sparkles') + '</span>AI-assisted</span><strong>Launch your site</strong><span class="muted">Your assistant finds your profile and listings and builds your site with the brokerage\u2019s branding.</span><small>About 5 minutes \u00b7 review before launch</small></button>' +
-      '<button type="button" class="pick pick--visual" data-start="template"><span class="visual-label"><span aria-hidden="true">&#9638;</span>Visual builder</span><strong>Help me create my site</strong><span class="muted">Choose a template and customize your website at your own pace.</span><small>Explore templates</small></button>' +
-      '</div><p class="muted" style="font-size:13px;margin:0">Your site stays a draft until you publish it.</p></div></main>';
+      '<header><p class="start__broker">' + esc(NS.BROKERAGE.name) + '</p>' +
+      '<h1>Let’s set up your website</h1><p>Choose how you’d like to get started.</p></header>' +
+      resumePanel() + '<div class="start__cards">' + startChoice(true) + startChoice(false) + '</div>' +
+      '<p class="start__note">Your site stays a draft until you publish it.</p></div></main>';
+  }
+
+  function confirmRestart(startNow) {
+    var dialog = extensionDialog('Start over?', '<p>This will replace the website draft saved in this tab.</p>' +
+      '<div class="dlg__acts"><button class="btn" data-ext-close>Keep draft</button>' +
+      '<button class="btn btn--primary" data-restart>Start over</button></div>', 'restart-dialog');
+    dialog.node.querySelector('[data-restart]').onclick = function () {
+      dialog.close();
+      NS.Store.clear();
+      S.draft = null;
+      if (startNow) startAssistant(); else renderStart();
+    };
   }
 
   function templateAnswers(k) {
@@ -183,11 +220,12 @@
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
+    if (k === 'ai' && $('.start__resume')) return confirmRestart(true);
     if (k === 'ai') startAssistant();
     else if (k === 'template') startVisual();
     else if (k === 'resume') resumeSetup();
     else if (k === 'resume-template') resumeTemplate();
-    else if (k === 'discard') { NS.Store.clear(); S.draft = null; renderStart(); }
+    else if (k === 'discard') confirmRestart(false);
   });
 
   /* ── Personalize: guiado, sin chat; cada clic avanza ─────────────── */
@@ -1692,7 +1730,7 @@
     if (!panel) return;
     panel.hidden = !f || !!S.visualGuide;
     if (panel.hidden) return;
-    var count = SETUP_STEPS.filter(function (step) { return f.done[step[0]]; }).length;
+    var count = completedSteps(f);
     var current = SETUP_STEPS.find(function (step) { return !f.done[step[0]]; });
     var review = !S.busy && (f.step === 'summary' || f.step === 'generate-error');
     var compact = mobile() || window.matchMedia('(max-height: 800px)').matches;

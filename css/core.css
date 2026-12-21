@@ -95,14 +95,56 @@
   outline: 2px solid var(--idx-focus); outline-offset: 2px;
 }
 #app .start, #app .template-gallery, #app .setup {background:var(--idx-canvas)!important}
-#app .start h1 {font:700 clamp(32px,4vw,44px)/1.2 var(--font-sans);color:var(--idx-title);letter-spacing:-.03em}
-#app .start .start__in>div:first-child p:last-child {font:400 16px/24px var(--font-sans);color:var(--idx-muted);max-width:62ch;margin-inline:auto!important}
-#app .start .start__cards {gap:20px}
-#app .start .pick {padding:24px;border-radius:16px!important;border:1px solid var(--idx-divider)!important;background:white;box-shadow:var(--idx-shadow-card)!important}
-#app .start .pick strong {color:var(--idx-title);font:700 24px/32px var(--font-sans);letter-spacing:-.02em}
-#app .start .pick .muted {font:400 16px/24px var(--font-sans);color:var(--idx-muted)}
-#app .start .pick small, #app .start .pick .ai-assisted {color:var(--idx-action);font:600 14px/20px var(--font-sans)}
-#app .start .pick--ai {background:var(--idx-selected);border-color:#efc7d9!important}
+/* Start screen. Each choice is one keyboard target, including its action. */
+#app .screen.start {height:auto;min-height:calc(100vh - var(--bar-h));padding:40px 24px}
+@supports (height:100dvh) {#app .screen.start {min-height:calc(100dvh - var(--bar-h))}}
+#app .start .start__in {width:100%;max-width:800px;gap:24px}
+#app .start header {display:grid;gap:8px}
+#app .start p {margin:0;font:400 16px/24px var(--font-sans);color:var(--idx-muted)}
+#app .start .start__broker {font:600 14px/20px var(--font-sans)}
+#app .start h1 {font:700 36px/44px var(--font-sans);color:var(--idx-title);letter-spacing:-.03em}
+#app .start .start__note {font:400 13px/20px var(--font-sans)}
+#app .start .start__cards {gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#app .start .pick {
+  padding:24px;min-width:0;gap:10px;border-radius:16px!important;
+  border:1px solid var(--idx-divider)!important;background:white;box-shadow:var(--idx-shadow-card)!important;
+}
+#app .start .pick.pick--ai {background:white;border-color:#e6b5ca!important}
+#app .start .pick .pick-mode {display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:24px;color:var(--idx-muted);font:600 14px/20px var(--font-sans)}
+#app .start .pick--ai .pick-mode {color:var(--idx-action)}
+#app .start .pick svg {display:block;width:20px;height:20px}
+#app .start .pick .pick-badge {margin-left:auto;border-radius:999px;padding:3px 10px;color:var(--idx-hover);background:var(--idx-selected);font:600 12px/18px var(--font-sans)}
+#app .start .pick strong {margin-top:6px;color:var(--idx-title);font:700 20px/28px var(--font-sans);letter-spacing:-.02em}
+#app .start .pick .muted {font:400 15px/23px var(--font-sans);color:var(--idx-muted)}
+#app .start .pick small {margin-top:auto;padding:6px 0;color:var(--idx-muted);font:400 13px/20px var(--font-sans)}
+#app .start .pick .pick-action {
+  display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;
+  font:600 16px/24px var(--font-sans);border-radius:8px;border:1px solid var(--idx-outline);color:var(--idx-title);
+}
+#app .start .pick--ai .pick-action {background:var(--idx-action);border-color:transparent;color:white}
+#app .start .pick--ai:hover .pick-action {background:var(--idx-hover)}
+#app .start .pick--ai:active .pick-action {background:var(--idx-pressed)}
+#app .start .pick--visual:hover .pick-action {border-color:var(--idx-action);color:var(--idx-action)}
+#app .start .start__resume {
+  display:flex;gap:12px;padding:12px 16px;text-align:left;background:white;
+  border:1px solid var(--idx-divider);border-radius:12px;color:var(--idx-title);overflow-wrap:anywhere;
+}
+#app .start__resume strong {font:600 16px/24px var(--font-sans)}
+#app .start__resume small {color:var(--idx-muted);font:400 13px/20px var(--font-sans)}
+#app .start__resume-acts {margin-left:auto}
+#app .start .start__resume .btn {min-height:44px;box-shadow:none;color:var(--idx-muted)}
+#app .start .start__resume [data-start^=resume] {color:var(--idx-action);border:1px solid currentColor}
+@media(max-width:700px) {
+  #app .screen.start {padding:24px 16px}
+  #app .start .start__in {gap:16px}
+  #app .start h1 {font:700 28px/34px var(--font-sans)}
+  #app .start .start__cards {grid-template-columns:1fr;gap:12px}
+  #app .start .pick {padding:16px;gap:6px}
+  #app .start .pick strong {margin-top:2px}
+  #app .start .pick .muted {font:400 14px/20px var(--font-sans)}
+  #app .start .pick small {padding:2px 0 6px}
+  #app .start .pick .pick-badge {padding-inline:6px}
+}
 #app .start button.pick:hover, #app .template-card:hover {border-color:var(--idx-action)!important;box-shadow:var(--idx-shadow-menu)!important}
 #bar .bar__actions .btn, #app .visual-guide-actions .btn, #app .setup .btn, #app .start .btn {border-radius:8px;min-height:40px;font:600 14px/20px var(--font-sans)}
 #bar .bar__actions .publish-primary, #app .btn--primary, #aiPanel #rvComposer.has-text #rvSend,
@@ -165,9 +207,6 @@
 #aiPanel [aria-current] .journey-dot:after {content:'';width:8px;height:8px;background:currentColor;border-radius:50%}
 #aiPanel .journey-complete .journey-dot {background:var(--idx-positive);border-color:transparent}
 @media(max-width:760px) {
-  #app .start .start__cards {gap:12px}
-  #app .start .pick {padding:16px}
-  #app .start .pick strong {font-size:20px;line-height:28px}
   #app #rv:not(.is-chat-open) #journeyProgress {display:none}
   #journeyList {max-height:22vh}
   #app #rv.is-chat-open #msgs {max-height:none}
@@ -325,3 +364,10 @@
   #app #rv .is-folded progress {grid-column:1/-1}
   #app #rv .is-folded .journey-toggle {min-height:44px}
 }
+.scrim.restart-dialog {top:0;bottom:0;left:0;right:0;grid-template-columns:minmax(0,1fr)}
+.restart-dialog .dlg {width:min(440px,100%);padding:24px;gap:12px}
+.restart-dialog .dlg .cms-dialog-head {border:0;padding:0}
+.restart-dialog .dlg h2 {font:700 20px/28px var(--font-sans);color:var(--idx-title)}
+.restart-dialog .dlg p {margin:0;color:var(--idx-muted);font:400 14px/20px var(--font-sans)}
+.restart-dialog .dlg__acts {flex-wrap:wrap;gap:8px}
+.restart-dialog .dlg__acts .btn {min-height:44px}

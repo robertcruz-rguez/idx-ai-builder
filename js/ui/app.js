@@ -29,7 +29,7 @@
         '<button type="button" class="btn btn--ghost btn--icon" data-bar="redo" aria-label="Redo"' + (store.future.length ? '' : ' disabled') + '>' + I('redo') + '</button>' +
         '<button type="button" class="btn btn--ghost btn--icon bar-setup" data-bar="setup" aria-label="Website settings" title="Website settings">' + I('settings') + '</button>' +
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
-        '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn btn--primary publish-primary" data-bar="publish">'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
+        '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn btn--primary publish-primary" data-bar="publish"'+(setupPending()?' disabled title="Create your draft before publishing"':'')+'>'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
     } else if (S.screen === 'setup') {
       acts = '<button type="button" class="btn" data-bar="back">' + MI('chevron_left') + 'Back to preview</button>';
     }
@@ -40,6 +40,7 @@
   bar.addEventListener('click', function (e) {
     var b = e.target.closest('[data-bar]'); if (!b || b.disabled) return;
     var k = b.getAttribute('data-bar');
+    if (F() && F().step === 'generating') return;
     if(k==='guide-step'){changeGuideStep(Number(b.dataset.step));return;}
     if(k==='home'){if(S.busy || (S.publication&&S.publication.running)){announce('Please wait for the current operation.');return;}persistChat();S.draft=NS.Store.restore();go('start');return;}
     if (k === 'undo') doUndo(); else if (k === 'redo') doRedo();
@@ -209,11 +210,23 @@
     S.answers = store.site.answers; S.setupFlow = d.session.setup; S.pending = null; S.ask = null; S.busy = false;
     S.msgs = (d.session.msgs || []).map(function (m) { return { r: m.r, t: m.t, steps: m.steps, note: m.note, img: m.img, card:m.card, task:m.task }; });
     var f = S.setupFlow;
+    // Older drafts stored transient summaries and publication tasks as messages.
+    S.msgs = S.msgs.filter(function (m) { return !m.task && !(m.card && m.card.type === 'summary'); });
+    if (f.step === 'generating') {
+      f.step = 'generate-error';
+      f.buildError = 'Creation was interrupted. Review your choices and try again.';
+    }
     S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: !f.generated, refining: null, prop: 0, gen: false };
-    if (f.generated) { f.step = 'complete'; S.returning = true; go('review'); return say('Welcome back. Your draft is as you left it.', { sep: true }); }
+    if (f.generated) {
+      f.step = 'complete'; S.returning = true;
+      if (!S.msgs.some(function (m) { return m.card && m.card.type === 'ready'; })) {
+        S.msgs.push({r:'a', t:'', card:{type:'ready'}});
+      }
+      go('review'); persistChat(); return;
+    }
+    if (isReviewStep(f)) { f.options = []; go('review'); persistChat(); return; }
     go('review');
-    say('Welcome back. Let\u2019s continue where you left off.', { sep: true });
-    if (f.step === 'generating') return askSummary();
+    say('Welcome back. Let’s continue where you left off.', { sep: true });
     if (f.lastAsk) { var opts = f.options; S.msgs.push({ r: 'a', t: f.lastAsk.t, steps: f.lastAsk.steps, img: f.lastAsk.img, card:f.lastAsk.card }); renderMsgs(); persistChat(); f.options = opts; renderCtx(); return; }
     setupAsk('name', 'What\u2019s your full name, as it appears in the brokerage directory?', [], 'Your first and last name\u2026');
   }
@@ -597,6 +610,7 @@
     if (el && !pop) { var r = el.getBoundingClientRect(), sc = $('#pvScroll').getBoundingClientRect(); if (scroll || r.top < sc.top || r.top > sc.bottom - 80) el.scrollIntoView({ block: 'start', behavior: NS.reducedMotion ? 'auto' : 'smooth' }); }
   }
   function onSiteClick(e) {
+    if (F() && F().step === 'generating') return;
     var card = e.target.closest('[data-prop]'), sec = e.target.closest('[data-sid]');
     if (card && sec && sec.getAttribute('data-sid') === S.rv.selected) { S.rv.prop = +card.getAttribute('data-prop'); setPage('property'); return; }
     if (!sec) return;
@@ -703,26 +717,25 @@
     var e=function(v){return esc(v||'Not provided');};
     var photo=c.photo?'<img class="chat-profile-photo" src="'+esc(c.photo)+'" alt="Profile photo">':'<span class="chat-profile-photo chat-profile-initials">'+e((c.name||'').split(' ').map(function(x){return x[0];}).slice(0,2).join(''))+'</span>';
     var row=function(label,value){return '<div class="chat-profile-field"><span>'+label+'</span><strong>'+e(value)+'</strong></div>';};
-    var block=function(title,short,body){return '<details class="chat-profile-detail"><summary><span><strong>'+title+'</strong><small>'+e(short)+'</small></span></summary><div class="chat-profile-body">'+body+'</div></details>';};
     return '<div class="chat-profile-head">'+photo+'<div><strong>'+e(c.name)+'</strong><small>'+e(c.broker)+'</small><span class="chat-profile-source">'+e(c.source)+'</span></div></div>'+
-      (c.type==='profile'?'<div class="chat-profile-body profile-facts">'+row('Email',c.email)+row('Phone',c.phone)+row('MLS agent ID',c.mls)+row('Headshot',c.photo?'On file':'Not provided')+'</div>':
-      block('Professional profile',c.name,row('Email',c.email)+row('Phone',c.phone)+row('MLS agent ID',c.mls)+row('Photo',c.photo?'Selected':'Not provided'))+
-      block('Brokerage branding',c.broker,'Branding and templates inherited automatically.')+
-      block('Property listings',c.count+' properties · '+c.listings,e(c.detail))+
-      block('Website pages','6 pages included','Home · About · Contact · Search · Exclusive Listings · Sold Properties')+
-      block('Domain',c.domain,'You can configure your address before publication.'));
+      '<div class="chat-profile-body profile-facts">'+row('Email',c.email)+row('Phone',c.phone)+row('MLS agent ID',c.mls)+row('Headshot',c.photo?'On file':'Not provided')+'</div>';
   }
   function renderMsgs() {
     var box = $('#msgs'); if (!box) return;
     var inline = $('#inlineChoices'); if(inline) inline.remove();
+    var review = $('#draftReview'); if (review) review.remove();
     var existing = box.querySelectorAll('.msg');
     if (existing.length > S.msgs.length) { box.replaceChildren(); existing = []; }
     var oldUndo = box.querySelector('[data-undo]'); if (oldUndo && existing.length < S.msgs.length) oldUndo.parentNode.remove();
     box.querySelectorAll('.msg__acts[data-plan]').forEach(function (a) { if (!S.pending || S.pending.id !== a.getAttribute('data-plan')) a.remove(); });
     S.msgs.slice(existing.length).forEach(function(m,i){
       var node = document.createElement('div'); node.className = 'msg '+(m.card?'msg--structured ':'')+'msg--'+m.r+(m.fresh?' is-new':'')+(m.sep?' msg--sep':''); node.textContent=m.t;
-      if(m.task){var task=document.createElement('div');task.className='task-progress';task.dataset.taskId=m.task.id;task.innerHTML=taskMarkup(m.task);node.appendChild(task);}
-      if(m.card){var card=document.createElement('div');card.className='chat-profile-card';card.innerHTML=profileCardMarkup(m.card);node.appendChild(card);}
+      if(m.card && m.card.type === 'ready') {
+        node.className = 'msg draft-card draft-ready';
+        node.innerHTML = readyMarkup();
+      } else if(m.card) {
+        var card=document.createElement('div');card.className='chat-profile-card';card.innerHTML=profileCardMarkup(m.card);node.appendChild(card);
+      }
       if (m.steps && !m.card) { var ol = document.createElement('ol'); ol.className = 'msg__plan'; m.steps.forEach(function (st) { var li = document.createElement('li'); li.textContent = st; ol.appendChild(li); }); node.appendChild(ol); }
       if (m.note) { var nt = document.createElement('p'); nt.className = 'msg__note'; nt.textContent = m.note; node.appendChild(nt); }
       if (m.img) { var im = document.createElement('img'); im.className = 'msg__img'; im.alt = m.r === 'u' ? 'Uploaded photo' : 'Headshot on file'; im.src = m.img; node.appendChild(im); }
@@ -748,8 +761,10 @@
   function renderCtx() {
     var c = $('#ctx'); if (!c) return;
     if(S.visualGuide)return visualGuide();
+    $('#aiPanel').classList.toggle('draft-building', !!F() && F().step === 'generating');
     renderJourney();
     if (setupPending()) return renderSetupCtx(c);
+    $('#rvInput').readOnly = false;
     var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
     c.innerHTML = (sec ? '<div class="ctxsel">Editing <b>' + esc(pageName(S.rv.page) + ' · ' + NS.roleLabel(sec.role)) + '</b><button type="button" class="linkbtn" data-desel>Clear</button></div>' : '') +
@@ -762,7 +777,7 @@
   }
   function syncSend() {
     var inp = $('#rvInput'), send = $('#rvSend'), c = $('#rvComposer'); if (!inp || !send) return;
-    var ready = !S.busy && inp.value.trim().length > 0;
+    var ready = !S.busy && !inp.readOnly && inp.value.trim().length > 0;
     send.disabled = !ready; c.classList.toggle('has-text', ready);
   }
   function thinking(on) {
@@ -805,12 +820,14 @@
   }
   function sendChat(text) {
     if (!S.busy && (text || '').trim()) foldJourney();
+    if (F() && (F().step === 'generating' || $('#draftReview form'))) return;
     if (/^website setup$/i.test((text||'').trim())) {go('setup');return;}
     if (/^publish demo website$/i.test((text||'').trim())) {launchDemo();return;}
     if (setupPending()) {
       setupInput(text);
+      if (isReviewStep(F()) && !$('#draftReview')) renderCtx();
       // Validation messages replace inline replies. Keep the same choices available.
-      if (!S.busy && setupPending() && F().options.length && !$('#inlineChoices')) renderCtx();
+      if (!S.busy && setupPending() && (F().options.length || F().reviewBackup) && !$('#inlineChoices')) renderCtx();
       return;
     }
     text = (text || '').trim(); if (!text || S.busy) return;
@@ -1199,6 +1216,10 @@
   function doRedo() { var l = store.redo(); if (l) { toast('Redid: ' + l); announce('Redid ' + l); } }
   store.on(function (site, info) {
     if (S.screen === 'review') {
+      if (info.type === 'apply' && info.ops && info.ops.every(function (op) { return op.type === 'setMeta'; })) {
+        if (site.meta.status !== 'demo-published') renderBar();
+        return;
+      }
       if (S.rv.selected && S.rv.selected !== '__header' && !NS.findSection(site, S.rv.selected)) { S.rv.selected = null; S.rv.pop = null; }
       var exists = site.pages.some(function (p) { return p.kind === S.rv.page; }) || S.rv.page === 'property';
       if (!exists) S.rv.page = 'home';
@@ -1206,7 +1227,7 @@
     }
   });
   document.addEventListener('keydown', function (e) {
-    if (S.screen !== 'review') return;
+    if (S.screen !== 'review' || (F() && F().step === 'generating')) return;
     var typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
     else if (e.key === 'Escape' && !$('.scrim')) { if ($('#pagePicker') && !$('#pagePicker').hidden) togglePicker(false,true); else if (S.rv.pop) closePop(true); else if (S.rv.selected) { S.rv.selected = null; renderPreview(); renderCtx(); } }
@@ -1300,7 +1321,7 @@
     d.node.addEventListener('click',function(e){var b=e.target.closest('[data-ext-preset]');if(!b)return;var k=b.dataset.extPreset;if(k===store.site.meta.stylePreset||apply({type:'setPreset',preset:k},'Style '+NS.PRESET_META[k].name))d.close();});
   }
   function openPreview(){
-    var d=extensionDialog('Preview','<div class="cms-preview-site" inert>'+NS.renderSite(store.site,S.rv.page,{prop:S.rv.prop})+'</div>','cms-preview-dialog');
+    extensionDialog('Preview','<div class="cms-preview-site" tabindex="0" aria-label="Website preview"><div inert>'+NS.renderSite(store.site,S.rv.page,{prop:S.rv.prop})+'</div></div>','cms-preview-dialog');
   }
 
   function publicationState(){
@@ -1308,22 +1329,18 @@
     if(store.site.meta.status==='demo-published')return S.publishedSnapshot && S.publishedSnapshot!==JSON.stringify(store.site)?'Unpublished changes':'Published (demo)';
     return 'Draft';
   }
-  function taskMarkup(t){
-    return '<div class="task-head"><strong>'+esc(t.n===t.items.length&&!t.failed?(t.demo?'Website published (demo)':'Your website is ready!'):t.title)+'</strong><span>'+t.n+' / '+t.items.length+'</span></div><div class="task-track"><i style="width:'+Math.round(t.n/t.items.length*100)+'%"></i></div>'+t.items.map(function(x,j){return '<div class="task-row '+(j<t.n?'task-done':j===t.n&&!t.failed?'task-active':'')+'"><span class="task-check">'+(j<t.n?'✓':j===t.n&&!t.failed?'◌':'○')+'</span><span>'+esc(x)+'</span></div>';}).join('')+(t.failed?'<p>Operation failed. Please retry.</p>':t.n===t.items.length?'<p class="task-success">'+(t.demo?'Simulation complete':'Ready for review · Not published')+'</p><button type="button" class="btn publish-primary task-view" data-task-view="'+(t.demo?'published':'draft')+'">'+(t.demo?'View published website':'View website')+'</button>':'');
+  function taskMarkup(t) {
+    var complete = t.n === t.items.length;
+    return '<div class="task-head"><strong>' + (complete ? 'Website published (demo)' : t.running ? 'Publishing your website' : 'Publication checklist') +
+      '</strong><span>' + t.n + ' / ' + t.items.length + '</span></div>' +
+      '<div class="task-track"><i style="width:' + Math.round(t.n/t.items.length*100) + '%"></i></div>' +
+      t.items.map(function(label,index){
+        var state = index < t.n ? 'task-done' : t.running && index === t.n ? 'task-active' : '';
+        return '<div class="task-row ' + state + '"><span class="task-check" aria-hidden="true"></span>' + esc(label) + '</div>';
+      }).join('') + (complete ? '<p class="task-success">Simulation complete</p>' +
+        '<button type="button" class="btn publish-primary task-view" data-task-view="published">View published website</button>' : '');
   }
-  document.addEventListener('click',function(e){
-    var b=e.target.closest('[data-task-view]');if(!b)return;
-    if(b.dataset.taskView==='published'){
-      var snapshot=S.publishedSnapshot;
-      if(!snapshot){say('No published snapshot is available in this session.');return;}
-      var d=extensionDialog('Published website · Simulation','<div class="published-preview">'+NS.renderSite(JSON.parse(snapshot),'home',{})+'</div><button class="btn" data-ext-close>Back to editor</button>');return;
-    }
-    if(setupPending())return;
-    S.rv.page='home';S.rv.selected=null;S.rv.pop=null;renderTabs();renderPreview();renderCtx();
-    var pv=$('#pvScroll');if(pv)pv.scrollTop=0;
-    if(mobile()){S.rv.chatOpen=false;$('#rv').classList.remove('is-chat-open');}
-    if($('#siteHost')){$('#siteHost').setAttribute('tabindex','-1');$('#siteHost').focus({preventScroll:true});}
-  });
+
   function updateTask(t){
     document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);
       var dialog=el.closest('.publication-dialog');
@@ -1331,26 +1348,46 @@
         var launch=dialog.querySelector('[data-launch]');
         if(launch) launch.remove();
       }
-    });persistChat();
+    });
   }
   function launchDemo(){
+    if (F() && F().step === 'generating') return;
     if(setupPending()){extensionDialog('Finish website setup','<p>Complete the guided profile and website choices before publishing.</p><button class="btn btn--primary" data-ext-close>Continue setup</button>');return;}
     if(S.publication && S.publication.running){showPublication(S.publication);return;}
     if(S.busy)return;
-    var t={id:'publish-'+Date.now(),title:'Publishing your website',n:0,items:['Validate website and pages','Verify DNS','Provision hosting','Issue SSL certificate','Deploy website','Verify published website'],demo:true,running:false};
+    var t={id:'publish-'+Date.now(),n:0,items:['Validate website and pages','Verify DNS','Provision hosting','Issue SSL certificate','Deploy website','Verify published website'],demo:true,running:false};
     if(publicationState()==='Published (demo)'){t.n=t.items.length;showPublication(t);return;}
     showPublication(t);
   }
   function showPublication(t){
     var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>', 'publication-dialog');
+    d.node.addEventListener('click',function(e){
+      if (!e.target.closest('[data-task-view="published"]')) return;
+      var snapshot = S.publishedSnapshot ? JSON.parse(S.publishedSnapshot) : store.site;
+      d.close();
+      extensionDialog('Published website · Simulation','<div class="cms-preview-site" tabindex="0" aria-label="Published preview"><div inert>' +
+        NS.renderSite(snapshot,'home',{}) + '</div></div><button class="btn" data-ext-close>Back to editor</button>', 'cms-preview-dialog');
+    });
     var launch=d.node.querySelector('[data-launch]');
     if (t.n === t.items.length) { launch.remove(); return; }
     launch.onclick=function(){
-      this.disabled=true;t.running=true;S.publication=t;renderBar();
-      addMsg({r:'a',t:'Let’s get your website ready to go live.',task:t});
+      this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);
+      // Publication progress lives only in the dialog. Reopening it reuses t.
       function next(){
-        if(t.n===t.items.length){t.running=false;try{store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');}catch(e){} S.publishedSnapshot=JSON.stringify(store.site);say('Your demo website is published. All publication stages are complete.',{note:'Simulation only. No public domain was deployed.'});renderBar();updateTask(t);return;}
-        setTimeout(function(){t.n++;updateTask(t);next();},NS.reducedMotion?100:650);
+        if (t.n === t.items.length) {
+          t.running = false;
+          store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');
+          S.publishedSnapshot = JSON.stringify(store.site);
+          renderBar();
+          updateTask(t);
+          announce('Demo publication complete. No public domain was deployed.');
+          return;
+        }
+        setTimeout(function(){
+          t.n++;
+          if (t.n < t.items.length) updateTask(t);
+          next();
+        }, NS.reducedMotion ? 100 : 650);
       }next();
     };
   }
@@ -1558,34 +1595,124 @@
     });
   }
 
-  function summarySteps() {
-    var f = F(), a = f.agent, b = NS.BROKERAGE;
-    return [
-      'Brokerage: ' + b.name + ' (branding and templates are inherited)',
-      'Agent: ' + a.name + ' · ' + a.email + ' · ' + a.phone + (a.fromDirectory ? ' (from the directory)' : ' (entered by you)'),
-      'Photo: ' + (a.photoUrl ? (a.photoSource === 'upload' ? 'new upload' : 'directory headshot') : 'none for now'),
-      'Listings: ' + f.listing.label + ', ' + f.listing.homes.length + ' properties (' + f.listing.detail + ')',
-      'Domain: ' + (f.domain || f.domainChoice || 'Decide later'),
-      'Pages: Home, About, Contact, Search, Exclusive Listings, Sold Properties'
-    ];
-  }
   function askDomain() {
     setupAsk('domain', 'Your profile and properties are ready. Let’s give your website an address. You can use a platform address, connect your own domain, or decide later. Hosting is not connected in this demo; DNS won’t block your setup.', [['Use a free address','Use a free address'],['Connect my domain','Connect my domain'],['Do it later','Do it later']]);
   }
-  function summaryCard(){
-    var f=F(),a=f.agent;
-    return {type:'summary',name:a.name,email:a.email,phone:a.phone,mls:a.mlsId,photo:a.photoUrl,broker:NS.BROKERAGE.name,source:a.fromDirectory?'Directory profile':'Your details',listings:f.listing.label,count:f.listing.homes.length,detail:f.listing.detail,domain:f.domain||f.domainChoice||'Decide later'};
+  function isReviewStep(f) {
+    return !!f && (f.step === 'summary' || f.step === 'generate-error');
   }
+
   function askSummary() {
-    setupAsk('summary', { t: 'Your website is ready to be assembled. Let’s review your choices before building:', card: summaryCard() }, [['Build my website', 'Build my website'], ['Change my details', 'Change my details'], ['Change the photo', 'Change the photo'], ['Change listings', 'Change listings'], ['Change address', 'Change address']]);
+    var f = F();
+    f.step = 'summary'; f.options = []; f.lastAsk = null; f.buildError = '';
+    f.reviewBackup = null;
+    f.placeholder = 'Tell me what to change…';
+    renderCtx(); persistChat();
   }
+
+  function readyMarkup() {
+    return '<div class="draft-title"><span class="draft-check">' + I('check') + '</span>Your website is ready</div>' +
+      '<p>Your draft is ready to review.</p>' +
+      '<button type="button" class="btn btn--primary draft-action" data-draft-preview>' + I('eye') + 'Preview website</button>';
+  }
+
+  function reviewMarkup(f) {
+    var a = f.agent, listing = f.listing, count = listing.homes.length;
+    var address = f.domain || (f.domainChoice === 'Decide later' ? 'Decide later' : 'Free platform address');
+    var pages = store.site.pages;
+    var photo = a.photoUrl ? '<img src="' + esc(a.photoUrl) + '" alt="">' : I('image');
+    function edit(key, label) {
+      return '<button type="button" class="draft-edit" data-edit-review="' + key +
+        '" aria-label="Edit ' + label + '" title="Edit ' + label + '">' + I('pencil') + '</button>';
+    }
+    function row(label, value, action) {
+      return '<div class="draft-row"><div><small>' + label + '</small><strong>' + esc(value) + '</strong></div>' + (action || '') + '</div>';
+    }
+    return '<h3 class="draft-title">Review your website</h3>' +
+      (f.buildError ? '<p role="alert" class="draft-error">' + esc(f.buildError) + '</p>' : '') +
+      '<div class="draft-row draft-profile"><button class="draft-photo" type="button" data-edit-review="photo" aria-label="Change profile photo" title="Change profile photo">' +
+      photo + '<span>' + I('pencil') + '</span></button><div><strong>' + esc(a.name) + '</strong><span>' + esc(a.email) +
+      '</span><span>' + esc(a.phone) + '</span></div>' + edit('agent','profile') + '</div>' +
+      row('Brokerage', NS.BROKERAGE.name, '<span class="draft-lock" title="Managed by your brokerage" role="img" aria-label="Managed by your brokerage"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>') +
+      row('Listings', count + (count === 1 ? ' property' : ' properties') + ' · ' + listing.label, edit('listings','listings')) +
+      '<details class="draft-pages"><summary>' + pages.length + ' pages included</summary><p>' +
+      pages.map(function(p){return esc(p.title);}).join(' · ') + '</p></details>' +
+      row('Domain', address, edit('domain','address')) +
+      '<button type="button" class="btn btn--primary draft-action" data-create-draft>' +
+      (f.buildError ? 'Try again' : 'Create my website') + '</button><p class="draft-note">You can make changes before publishing.</p>';
+  }
+
+  function renderReviewCard(f) {
+    var log = $('#msgs'), card = $('#draftReview');
+    if (!card) {
+      card = document.createElement('section');
+      card.id = 'draftReview'; card.className = 'draft-card';
+      card.setAttribute('aria-label','Website draft');
+      log.appendChild(card);
+    }
+    if (f.step === 'generating') return card;
+    if ($('form',card)) return card;
+    card.innerHTML = reviewMarkup(f);
+    log.scrollTop = Math.min(log.scrollHeight, card.offsetTop - 8);
+    return card;
+  }
+
+  function editReviewProfile(card, f) {
+    var fields = [['name','Full name','text'],['email','Email','email'],['phone','Phone','tel']];
+    card.innerHTML = '<form novalidate><h3 class="draft-title">Edit profile</h3>' +
+      fields.map(function(field){
+        return '<label>' + field[1] + '<input required maxlength="' + (field[0]==='name'?60:254) +
+          '" type="' + field[2] + '" name="' + field[0] + '" value="' + esc(f.agent[field[0]]) + '"></label>';
+      }).join('') + '<p role="alert" class="draft-error"></p><div class="draft-actions"><button type="button" class="btn" data-cancel-profile>Cancel</button>' +
+      '<button type="submit" class="btn btn--primary">Save changes</button></div></form>';
+    var form = $('form',card);
+    $('#rvInput').readOnly = true;
+    $('#rvInput').placeholder = 'Save or cancel your changes…';
+    $('#rvSend').disabled = true;
+    function close() {
+      form.remove(); renderCtx(); syncSend();
+      $('[data-edit-review="agent"]',card).focus({preventScroll:true});
+    }
+    $('[data-cancel-profile]',form).onclick = close;
+    form.onsubmit = function(e) {
+      e.preventDefault();
+      var values = {};
+      for (var i=0;i<fields.length;i++) {
+        var key=fields[i][0], input=form.elements.namedItem(key);
+        values[key]=input.value.trim();
+        if (!NS.validField(key,values[key])) {
+          $('.draft-error',form).textContent='Check your ' + fieldLabel(key) + '.';
+          input.focus(); return;
+        }
+      }
+      Object.assign(f.agent,values);
+      form.remove(); refreshDraftPreview(); askSummary(); syncSend();
+      $('[data-edit-review="agent"]',card).focus({preventScroll:true});
+    };
+    $('input',form).focus();
+  }
+
+  app.addEventListener('click',function(e) {
+    var b=e.target.closest('[data-create-draft],[data-edit-review],[data-draft-preview]');
+    if (!b || S.busy || !F()) return;
+    if (b.hasAttribute('data-draft-preview')) {
+      if (F().generated) openPreview();
+      return;
+    }
+    if (!isReviewStep(F())) return;
+    if (b.hasAttribute('data-create-draft')) return generate();
+    var key=b.dataset.editReview;
+    if (key==='agent') return editReviewProfile($('#draftReview'),F());
+    var step=SETUP_STEPS.find(function(x){return x[0]===key;});
+    if (step) sendChat(step[3]);
+  });
 
   function refreshDraftPreview(){
     var f=F();if(!f||!f.agent||!f.agent.name||f.generated)return;
     var a=f.agent,b=NS.BROKERAGE,parts=a.name.trim().split(/\s+/);
     var ctx={brokerage:b,profile:{name:a.name,firstName:parts[0],lastName:parts.slice(1).join(' '),email:a.email||'',phone:a.phone||'',city:a.city||b.markets[0],office:b.office,photoUrl:a.photoUrl||null}};
     if(f.listing&&f.listing.homes)ctx.listingSource={type:f.listing.type,label:f.listing.label,detail:f.listing.detail,homes:f.listing.homes.slice()};
-    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});store.load(NS.compose(ans,ctx));renderPreview();}catch(e){console.warn('Draft preview update',e);}
+    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});store.load(NS.compose(ans,ctx));}catch(e){console.warn('Draft preview update',e);}
   }
   function siteContext() {
     var f = F(), a = f.agent, b = NS.BROKERAGE, parts = a.name.trim().split(/\s+/);
@@ -1596,33 +1723,95 @@
     };
   }
   function generate() {
-    var f = F(), b = NS.BROKERAGE, ctx = siteContext(), site = null, answers = S.answers;
+    var f = F(), card = $('#draftReview');
+    if (!isReviewStep(f) || S.busy || !card || $('form',card)) return;
+    if ($('#rvInput').value.trim()) {
+      $('#rvInput').focus();
+      toast('Send or clear your message before creating the draft.');
+      return;
+    }
+    var b = NS.BROKERAGE, ctx = siteContext(), answers = Object.assign({}, S.answers), site;
     var ops = [
-      ['Applying ' + b.name + ' branding', function () { answers.style = b.preset; answers.fullName = ctx.profile.name; answers.mainMarket = f.listing.market || ctx.profile.city; }],
-      ['Building your pages', function () { if (/(^|[?&])fail=[^&]*\bgenerate\b/.test(location.search)) throw new Error('The page builder returned an error.'); site = NS.compose(answers, ctx); }],
-      ['Adding your profile and photo', function () { if (!site.profile.name || !site.profile.email) throw new Error('The profile is incomplete.'); }],
-      ['Connecting ' + f.listing.label, function () { if (!site.listingSource || !site.listingSource.homes.length) throw new Error('No listings were attached.'); }],
-      ['Preparing the preview', function () { site.settings.siteName = ctx.profile.name; site.settings.customDomain = f.domain || ''; store.load(site); }]
+      ['Apply brokerage branding', function () {
+        answers.style = b.preset;
+        answers.fullName = ctx.profile.name;
+        answers.mainMarket = f.listing.market || ctx.profile.city;
+      }],
+      ['Check profile and photo', function () {
+        if (!NS.validField('name',ctx.profile.name) || !NS.validField('email',ctx.profile.email) ||
+            !NS.validField('phone',ctx.profile.phone)) throw new Error('Please check your contact details.');
+      }],
+      ['Check selected listings', function () {
+        if (!ctx.listingSource.homes.length) throw new Error('Select a source with active listings.');
+      }],
+      ['Create website pages', function () {
+        if (/(^|[?&])fail=[^&]*\bgenerate\b/.test(location.search)) throw new Error('The page builder is unavailable.');
+        site = NS.compose(answers, ctx);
+      }],
+      ['Prepare preview', function () {
+        site.settings.siteName = ctx.profile.name;
+        site.settings.customDomain = f.domain || '';
+      }]
     ];
-    var doneOps = [], i = 0;
-    f.step = 'generating'; f.options = []; var task={id:'build-'+Date.now(),title:'Building your website',n:0,items:ops.map(function(o){return o[0];})}; addMsg({r:'a',t:'I’m putting your website together.',task:task}); thinking(true);
+    // Only one owner for the build. Nothing is committed until all operations succeed.
+    f.step = 'generating'; f.options = []; S.busy = true;
+    S.rv.selected = null; S.rv.pop = null;
+    if (!$('#pagePicker').hidden) togglePicker(false);
+    $('#pageToggle').disabled = true;
+    $('#aiPanel').classList.add('draft-building');
+    $('#rvInput').placeholder = 'Please wait…';
+    $('#rvInput').readOnly = true;
+    $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
+    bar.querySelectorAll('button').forEach(function(button){button.disabled=true;});
+    renderJourney(); persistChat();
+    card.innerHTML = '<div class="task-head"><h3 class="draft-title">Creating your website…</h3>' +
+      '<span class="draft-count"></span></div><span class="sr-only" role="status"></span>' +
+      '<div class="task-track"><i style="width:0%"></i></div>' +
+      ops.map(function(op){return '<div class="task-row"><span class="task-check" aria-hidden="true"></span>' + op[0] + '</div>';}).join('');
+    var rows = card.querySelectorAll('.task-row'), index = 0;
+    $('#msgs').scrollTop = $('#msgs').scrollHeight;
     function step() {
-      if (i === ops.length) {
-        thinking(false);
-        f.generated = true; f.done.confirm = true; f.step = 'complete'; f.options = [];
-        S.rv.page = 'home'; S.rv.selected = null; S.rv.pop = null;
-        addMsg({ r: 'a', t: 'Your website draft is ready. Review it, then use Publish in the header to launch.' });
-        say('You can ask me to change text, sections or how listings are displayed. Colors, fonts and the logo come from ' + b.name + ' and stay locked. Nothing is published.');
-        renderBar(); renderTabs(); renderPreview(); renderCtx(); syncSend(); updateTask(task);
+      if (F() !== f || f.step !== 'generating') return;
+      if (index === ops.length) {
+        f.generated = true; f.done.confirm = true; f.step = 'complete'; f.buildError = '';
+        S.busy = false; S.answers = answers;
+        S.rv.page = 'home'; S.rv.prop = 0;
+        card.removeAttribute('id');
+        card.className = 'msg draft-card draft-ready';
+        card.innerHTML = readyMarkup();
+        S.msgs.push({r:'a', t:'', card:{type:'ready'}});
+        // store.load already notifies the workspace. Avoid a second preview render.
+        store.load(site);
+        // Reveal the committed preview in order without reloading any section.
+        if (!NS.reducedMotion && !mobile() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          var parts = document.querySelectorAll('#siteHost .s-hdr, #siteHost .s-sec');
+          Array.prototype.slice.call(parts,0,4).forEach(function (part,i) {
+            if (part.animate) part.animate([{opacity:0.55},{opacity:1}],{duration:240,delay:i*60,fill:'backwards'});
+          });
+        }
+        renderTabs(); syncSend(); persistChat();
+        $('#msgs').scrollTop = $('#msgs').scrollHeight;
+        announce('Your website draft is ready to review.');
         return;
       }
-      setStatus(ops[i][0] + '…');
-      try { ops[i][1](); } catch (err) {
-        task.failed=true;updateTask(task);thinking(false);
-        return setupAsk('generate-error', 'Something went wrong while “' + ops[i][0].toLowerCase() + '”: ' + err.message + ' Your answers are saved.', [['Try again', 'Build my website'], ['Review my answers', 'Review my answers']]);
-      }
-      doneOps.push(ops[i][0]); i++; task.n=i;updateTask(task);
-      setTimeout(step,NS.reducedMotion?0:350);
+      rows[index].classList.add('task-active');
+      $('[role="status"]',card).textContent = ops[index][0];
+      $('.draft-count',card).textContent = (index + 1) + ' / ' + ops.length;
+      // The demo paces local steps. Progress advances only after each operation succeeds.
+      setTimeout(function () {
+        if (F() !== f || f.step !== 'generating') return;
+        try { ops[index][1](); }
+        catch (error) {
+          S.busy = false; f.step = 'generate-error';
+          f.buildError = error.message + ' Your choices are saved.';
+          renderBar(); renderTabs(); renderCtx(); syncSend(); persistChat();
+          return;
+        }
+        rows[index].className = 'task-row task-done';
+        index++;
+        $('.task-track i',card).style.width = (index / ops.length * 100) + '%';
+        step();
+      }, NS.reducedMotion ? 0 : 320);
     }
     step();
   }
@@ -1633,6 +1822,15 @@
     $('#rv').classList.remove('workspace-welcome');
     if (mobile()) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); }
     $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
+    if (isReviewStep(f) && (/^(?:build|create) my website$/i.test(text) || (f.step === 'generate-error' && /^try again$/i.test(text)))) return generate();
+    if (isReviewStep(f) && /photo|listing|^change address$/i.test(text)) {
+      f.reviewBackup = {listing:f.listing, mlsId:f.agent.mlsId};
+    }
+    if (f.reviewBackup && /^back to review$/i.test(text)) {
+      f.listing = f.reviewBackup.listing; f.agent.mlsId = f.reviewBackup.mlsId;
+      f.done.photo = f.done.listings = f.done.domain = true;
+      return askSummary();
+    }
     addMsg({ r: 'u', t: text });
     var low = text.toLowerCase();
     if (/\b(domain|website address)\b.*\b(later|after|change)\b/.test(low) && f.step!=='domain') {say('Yes. You can choose a platform address now and connect your own domain before publication. Let’s continue where we left off.');renderCtx();return;}
@@ -1641,9 +1839,9 @@
       if(!NS.validField(key,val)){say('Please check that '+key+' and try again.');renderCtx();return;}
       f.agent[key]=val;say('I’ve updated your '+key+'. Let’s continue with '+(f.step==='photo'?'your photo':'your website setup')+'.');refreshDraftPreview();renderCtx();return;
     }
-    if (/^continue with my details$/.test(low)) return manual();
-    if (/^choose another source$/.test(low)) { f.listing = null; return askListings(); }
-    if (/^change market$/.test(low)) return askMarket();
+    if (!isReviewStep(f) && /^continue with my details$/.test(low)) return manual();
+    if (!isReviewStep(f) && /^choose another source$/.test(low)) { f.listing = null; return askListings(); }
+    if (!isReviewStep(f) && /^change market$/.test(low)) return askMarket();
     switch (f.step) {
       case 'name':
         if (!NS.validField('name', text)) return say('Please enter your first and last name.');
@@ -1692,7 +1890,6 @@
         f.done.domain = true; return askSummary();
       case 'summary':
       case 'generate-error':
-        if (/^build my website$/.test(low)) return generate();
         if (/review my answers/.test(low)) return askSummary();
         if (/^change address$/.test(low)) { f.done.domain = false; return askDomain(); }
         if (/change my details|details|profile/.test(low)) {
@@ -1701,7 +1898,7 @@
         }
         if (/photo/.test(low)) { f.done.photo = false; return askPhoto(); }
         if (/listing/.test(low)) { f.done.listings = false; return askListings(); }
-        return say('Choose “Build my website” or tell me what to change.');
+        return say('Select “Create my website” or use a pencil to make changes.');
       case 'edit-which':
         if (low === 'keep my details') { f.done.agent = true; return askSummary(); }
         var k = /mail/.test(low) ? 'email' : /phone/.test(low) ? 'phone' : /name/.test(low) ? 'name' : null;
@@ -1730,16 +1927,24 @@
     if (!panel) return;
     panel.hidden = !f || !!S.visualGuide;
     if (panel.hidden) return;
+    if (f.generated) {
+      panel.onclick = null;
+      if (!$('.journey-finished',panel)) panel.innerHTML = '<div class="journey-finished">' + I('check') +
+        '<span>Setup complete</span><small>' + completedSteps(f) + ' of ' + SETUP_STEPS.length + '</small></div>';
+      return;
+    }
+    if (f.step === 'generating') { panel.hidden = true; return; }
+    if (isReviewStep(f)) {
+      panel.onclick = null;
+      panel.dataset.open = 'false';
+      panel.innerHTML = '<div class="review-step"><span>Review &amp; create</span><small>Step ' +
+        SETUP_STEPS.length + ' of ' + SETUP_STEPS.length + '</small></div>';
+      return;
+    }
     var count = completedSteps(f);
     var current = SETUP_STEPS.find(function (step) { return !f.done[step[0]]; });
-    var review = !S.busy && (f.step === 'summary' || f.step === 'generate-error');
     var compact = mobile() || window.matchMedia('(max-height: 800px)').matches;
-    var title = f.generated ? 'Draft created' : f.step === 'generating' ? 'Creating draft…' :
-      f.step === 'edit-which' ? 'Edit profile' : current ? current[1] : 'Review';
-    if (f.generated && !panel.dataset.finished) {
-      panel.dataset.finished = 'true';
-      panel.dataset.open = 'false';
-    }
+    var title = f.step === 'edit-which' ? 'Edit profile' : current ? current[1] : 'Review';
     var open = panel.dataset.open ? panel.dataset.open === 'true' : !compact && f.step === 'name' && !f.query;
     var rows = SETUP_STEPS.map(function (step) {
       var key = step[0], done = f.done[key], active = current === step;
@@ -1747,12 +1952,12 @@
       if (done && key === 'domain' && f.domainChoice === 'Decide later') label = 'Address deferred';
       if (done && key === 'photo' && !f.agent.photoUrl) label = 'Photo skipped';
       if (done && key === 'confirm') label = 'Draft created';
-      var edit = review && done, clickable = edit || (active && !S.busy);
+      var clickable = active && !S.busy;
       var content = '<span class="journey-dot">' + (done ? I('check') : '') + '</span>' +
-        '<span>' + label + '</span>' + I(edit ? 'pencil' : step[2]);
+        '<span>' + label + '</span>' + I(step[2]);
       var attrs = ' class="journey-row' + (done ? ' journey-complete' : '') + '"' + (active ? ' aria-current="step"' : '');
       return '<li>' + (clickable ? '<button type="button"' + attrs + ' data-step="' + key +
-        '" aria-label="' + (edit ? 'Edit ' + step[1] : 'Continue ' + label) + '">' + content + '</button>' :
+        '" aria-label="' + ('Continue ' + label) + '">' + content + '</button>' :
         '<div' + attrs + '><span class="sr-only">' + (done ? 'Completed. ' : '') + '</span>' + content + '</div>') + '</li>';
     }).join('');
     // Keep the toggle and meter mounted between replies so their transitions
@@ -1815,8 +2020,7 @@
       }
       if (S.busy) return;
       panel.dataset.open = 'false';
-      if (review && f.done[key]) sendChat(SETUP_STEPS.find(function (s) { return s[0] === key; })[3]);
-      else renderJourney();
+      renderJourney();
       var target = $('#inlineChoices button') || $('#rvInput');
       if (target) target.focus();
     };
@@ -1824,10 +2028,24 @@
 
   function renderSetupCtx(c) {
     var f = F();
-    var opts = (S.busy || !f.options.length) ? '' : '<div class="sugs" aria-label="Suggested replies">' + f.options.map(function (o) { return '<button type="button" class="sug setup-choice'+(o[1]==='Build my website'?' setup-build':'')+'" data-prompt="' + esc(o[1]) + '"><span class="choice-radio" aria-hidden="true"></span><span>' + esc(o[0]) + '</span><span class="choice-arrow" aria-hidden="true">›</span></button>'; }).join('') + '</div>';
     c.innerHTML=''; c.onclick=null;
     var old=$('#inlineChoices'); if(old) old.remove();
-    
+    if ($('#draftReview form') && isReviewStep(f)) return;
+    $('#rvInput').readOnly = f.step === 'generating';
+    if (isReviewStep(f) || f.step === 'generating') {
+      $('#rvInput').placeholder = f.step === 'generating' ? 'Creating your draft…' : 'Tell me what to change…';
+      renderReviewCard(f);
+      return;
+    }
+    var previous=$('#draftReview'); if(previous) previous.remove();
+    var replies = f.options.slice();
+    if (f.reviewBackup) replies.push(['Back to review','Back to review']);
+    var opts = S.busy || !replies.length ? '' : '<div class="sugs" aria-label="Suggested replies">' +
+      replies.map(function(o) {
+        return '<button type="button" class="sug setup-choice" data-prompt="' + esc(o[1]) +
+          '"><span class="choice-radio" aria-hidden="true"></span><span>' + esc(o[0]) +
+          '</span><span class="choice-arrow" aria-hidden="true">›</span></button>';
+      }).join('') + '</div>';
     var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices);
       // Show the question first when its answer card is taller than the viewport.
       var question = choices.previousElementSibling;

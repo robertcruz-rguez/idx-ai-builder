@@ -419,3 +419,86 @@
   #app #aiPanel .setup-choice, #app #aiPanel .setup-choice *, #app #aiPanel .ai-thinking *,
   #app #aiPanel #rvSend {animation:none!important;transition:none!important}
 }
+
+/* One review surface, from confirmation through the saved draft. */
+#app #aiPanel .draft-card {
+  width:100%;max-width:100%;flex:none;align-self:stretch;padding:16px;
+  background:#fff;color:var(--idx-body);border:1px solid var(--idx-divider);
+  border-radius:16px;box-shadow:var(--idx-shadow-card);overflow-wrap:anywhere;
+  font:400 14px/20px var(--font-sans);white-space:normal;
+}
+#aiPanel .draft-title {
+  display:flex;align-items:center;gap:8px;margin:0 0 8px;
+  font:700 18px/26px var(--font-sans);color:var(--idx-title);
+}
+#aiPanel .draft-row {
+  display:flex;align-items:center;gap:10px;padding:8px 0;
+  border-bottom:1px solid var(--idx-divider);min-height:54px;
+}
+#aiPanel .draft-row>div {display:grid;min-width:0;flex:1;gap:2px}
+#aiPanel .draft-row small, #aiPanel .draft-profile div span, #aiPanel .draft-note,
+#aiPanel .draft-pages p {font:400 13px/18px var(--font-sans);color:var(--idx-muted)}
+#aiPanel .draft-row strong {font:600 14px/20px var(--font-sans);color:var(--idx-title)}
+#aiPanel .draft-row button {border:0;position:relative;background:none;padding:0}
+#aiPanel .draft-edit, #aiPanel .draft-lock, #aiPanel .draft-photo {
+  display:grid;place-items:center;flex:none;width:44px;height:44px;color:var(--idx-action);border-radius:8px;
+}
+#aiPanel .draft-edit:hover, #aiPanel .draft-photo:hover {background:var(--idx-selected)}
+#aiPanel .draft-lock {color:var(--idx-muted)}
+#aiPanel .draft-row svg, #aiPanel .draft-action svg, #aiPanel .draft-check svg,
+#aiPanel .journey-finished svg {height:18px;width:18px;flex:none}
+#aiPanel .draft-photo img {width:44px;height:44px;object-fit:cover;border-radius:50%}
+#aiPanel .draft-photo>span {position:absolute;bottom:-2px;right:-2px;display:grid;place-items:center;background:var(--idx-selected);border-radius:50%;width:20px;height:20px;border:1px solid white}
+#aiPanel .draft-photo>span svg {width:12px;height:12px}
+#aiPanel .draft-pages {border-bottom:1px solid var(--idx-divider)}
+#aiPanel .draft-pages summary {padding:12px 0;cursor:pointer;font-weight:600;color:var(--idx-title)}
+#aiPanel .draft-card p {margin:0 0 10px}
+#app #aiPanel .draft-card .draft-action {display:flex;justify-content:center;align-items:center;gap:8px;width:100%;margin:16px 0 0;min-height:46px;font:600 16px/24px var(--font-sans)}
+#aiPanel .draft-card .draft-note {text-align:center;margin:8px 0 0;font-size:12px}
+#aiPanel .draft-error {color:var(--idx-danger)}
+#aiPanel .draft-error:empty {display:none}
+#aiPanel .draft-card label {display:grid;gap:4px;margin:12px 0;color:var(--idx-title);font-weight:600}
+#aiPanel .draft-card input {min-width:0;width:100%;padding:8px 10px;border:1px solid var(--idx-outline);border-radius:8px;min-height:44px;font:400 16px/24px var(--font-sans)}
+#aiPanel .draft-actions {display:flex;gap:8px;justify-content:flex-end}
+#aiPanel .draft-actions .btn {min-height:44px}
+#aiPanel .draft-card .task-head {margin-top:12px;color:var(--idx-muted);font-size:13px}
+#aiPanel .draft-card .task-track {margin:10px 0}
+#aiPanel .draft-card .task-row {min-height:38px;color:var(--idx-muted)}
+#aiPanel .draft-card .task-active {color:var(--idx-action);font-weight:600}
+#aiPanel .draft-card .task-active .task-check {color:var(--idx-action);background:var(--idx-selected)}
+#aiPanel .draft-card .task-active .task-check:after {border-color:var(--idx-selected);border-top-color:var(--idx-action)}
+#aiPanel .draft-card .task-done {color:var(--idx-title)}
+#aiPanel .draft-check, #aiPanel .draft-card .task-done .task-check {background:var(--idx-success);color:white}
+#aiPanel .draft-check {display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%}
+#aiPanel .journey-finished {display:flex;align-items:center;gap:8px;font:600 14px/20px var(--font-sans);color:var(--idx-success);padding:6px 0}
+#aiPanel .journey-finished small {margin-left:auto;color:var(--idx-muted);font-size:12px}
+@media(max-width:380px),(max-height:720px) {
+  #app #aiPanel .draft-card {padding:12px}
+  #aiPanel .draft-row {padding:5px 0}
+}
+@media(prefers-reduced-motion:no-preference) {
+  #aiPanel .draft-ready .draft-check {animation:journey-check 240ms ease-out}
+}
+#aiPanel .draft-card .task-head {margin:0;align-items:center}
+#aiPanel .draft-card .task-head h3 {margin:0}
+#aiPanel .draft-count {white-space:nowrap}
+.scrim.cms-preview-dialog {top:0;left:0;right:0;bottom:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.cms-dialog.cms-preview-dialog .dlg {width:min(1200px,100%);max-height:100%;padding:0;gap:0;min-height:0}
+.cms-preview-dialog .cms-dialog-head {flex:none;padding:12px 16px}
+.cms-preview-dialog .cms-preview-site {overflow:auto;min-height:0;flex:1 1 auto}
+.cms-preview-dialog .dlg>button {flex:none}
+@media(max-height:760px) {
+  #app #aiPanel .draft-card {padding:12px}
+  #aiPanel .draft-row {padding:4px 0}
+  #app #aiPanel .draft-card .draft-action {margin-top:10px}
+}
+#aiPanel .review-step {display:flex;align-items:center;justify-content:space-between;color:var(--idx-muted);font:600 13px/20px var(--font-sans)}
+#aiPanel .review-step small {font:inherit}
+#app #rv #aiPanel.draft-building .as__composer {display:none}
+#app #rv #aiPanel.draft-building .task-head {margin-bottom:12px}
+@media(max-height:760px) {
+  #aiPanel .draft-card .draft-title {margin-bottom:4px}
+  #aiPanel .draft-card .draft-note {margin-top:4px}
+  #aiPanel .draft-card .draft-row {padding:4px 0;min-height:48px}
+  #aiPanel .draft-card .draft-pages summary {padding:10px 0}
+}

@@ -274,3 +274,54 @@
   .publication-dialog .task-progress {padding:12px}
   .publication-dialog .dlg__acts .btn {width:100%}
 }
+
+/* Conversation layout. The one-line text box and send target share a center. */
+#app #rv #rvComposer {
+  align-items:center;gap:8px;padding:6px 8px 6px 16px;
+  border:1px solid var(--idx-divider)!important;box-shadow:var(--idx-shadow-card)!important;
+}
+#app #rv #rvComposer:focus-within {
+  border-color:var(--idx-focus)!important;box-shadow:0 0 0 2px var(--idx-info)!important;
+}
+#app #rv #rvInput {
+  display:block;flex:1 1 0;min-width:0;margin:0;padding:0;min-height:24px;max-height:120px;
+  font:400 16px/24px var(--font-sans);color:var(--idx-body);overflow-y:auto;
+}
+#app #rv #rvInput::placeholder {color:var(--idx-muted);opacity:1}
+#app #rv #rvSend {transition:none;flex:0 0 44px;padding:0;display:grid;place-items:center;margin:0}
+#app #rv #rvSend:disabled {background:var(--idx-canvas)!important;color:var(--idx-muted)!important;opacity:1;box-shadow:none}
+#app #rv:not(.is-visual-guide) .as__composer {padding:8px 16px 16px}
+#app #rv:not(.is-visual-guide) .as__ctx:empty {display:none}
+#app #rv #msgs {scroll-padding:12px;padding:8px 16px 12px}
+#app #rv .chat-profile-body.profile-facts {display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:12px}
+#app #rv .profile-facts .chat-profile-field {margin:0;min-width:0;font:600 14px/20px var(--font-sans)}
+#app #rv .profile-facts .chat-profile-field:first-child {grid-column:1/-1}
+#app #rv .profile-facts .chat-profile-field:nth-child(2) {grid-column:1/-1}
+#app #rv .chat-profile-field span, #app #rv .chat-profile-detail summary small {color:var(--idx-muted);font:400 12px/18px var(--font-sans)}
+#app #rv .chat-profile-source {color:var(--idx-success);font:600 12px/18px var(--font-sans)}
+#aiPanel .journey-card.is-folded {display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:12px;padding:0 12px 8px}
+#aiPanel .is-folded .journey-toggle {grid-column:1/-1;padding:0}
+#aiPanel .is-folded .journey-caption {padding:0}
+#aiPanel .is-folded progress {min-width:0}
+#aiPanel .is-folded .journey-toggle svg {transform:none}
+@media(max-width:380px),(max-height:600px) {
+  #app #rv:not(.is-visual-guide) .as__composer {padding:6px 12px 10px}
+  #app #rv #msgs {padding-inline:12px}
+  #app #rv #journeyProgress {padding-inline:12px}
+  #aiPanel .journey-toggle strong {font-size:14px}
+}
+@media(max-height:640px) {
+  #app #rv .profile-facts .chat-profile-field {display:flex;flex-direction:row;justify-content:space-between;align-items:baseline;gap:8px;grid-column:1/-1}
+  #app #rv .profile-facts .chat-profile-field span {flex:none}
+  #app #rv .profile-facts .chat-profile-field strong {min-width:0;text-align:right;overflow-wrap:anywhere}
+  #app #rv .chat-profile-body.profile-facts {gap:6px;padding:8px}
+  #app #rv .msg--structured {padding:0}
+  #app #rv .msg--structured .chat-profile-card {margin-top:6px}
+}
+@media(max-height:640px) {
+  #app #rv:not(.is-visual-guide) .as__head {padding-block:2px}
+  #app #rv .journey-card.is-folded {padding-bottom:6px}
+  #app #rv .is-folded .journey-caption {display:none}
+  #app #rv .is-folded progress {grid-column:1/-1}
+  #app #rv .is-folded .journey-toggle {min-height:44px}
+}

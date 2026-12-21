@@ -386,15 +386,22 @@
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
       '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
-      '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Tell the assistant what to change</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--primary btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
+      '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Message the website assistant</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
       '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
       '<div class="seg dev-seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-dev="' + d + '" aria-pressed="' + (S.rv.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pv__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + S.rv.device + '"><div id="siteHost"></div><div id="ov"></div></div></div></section></main>';
     if(S.visualGuide){$('#rv').classList.add('is-visual-guide');$('#aiPanel').setAttribute('aria-label','Visual setup');$('#aiPanel .as__head h2').textContent='Website setup';$('#aiDot').innerHTML=MI('layers');$('#asToggle').hidden=true;}
     var inp = $('#rvInput');
-    inp.addEventListener('input', function () { autoGrow(inp); syncSend(); });
-    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(inp.value); } });
+    inp.addEventListener('pointerdown', foldJourney);
+    inp.addEventListener('input', function () {
+      var log = $('#msgs'), pinned = log.scrollHeight - log.scrollTop - log.clientHeight < 12;
+      foldJourney();
+      autoGrow(inp);
+      syncSend();
+      if (pinned) log.scrollTop = log.scrollHeight;
+    });
+    inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(inp.value); } });
     $('#rvSend').addEventListener('click', function () { sendChat(inp.value); });
     if (tablet() && !S.rv.touched && !setupPending()) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
     if (mobile() && S.rv.chatOpen) $('#rv').classList.add('is-chat-open');
@@ -660,7 +667,7 @@
     var row=function(label,value){return '<div class="chat-profile-field"><span>'+label+'</span><strong>'+e(value)+'</strong></div>';};
     var block=function(title,short,body){return '<details class="chat-profile-detail"><summary><span><strong>'+title+'</strong><small>'+e(short)+'</small></span></summary><div class="chat-profile-body">'+body+'</div></details>';};
     return '<div class="chat-profile-head">'+photo+'<div><strong>'+e(c.name)+'</strong><small>'+e(c.broker)+'</small><span class="chat-profile-source">'+e(c.source)+'</span></div></div>'+
-      (c.type==='profile'?'<div class="chat-profile-body">'+row('Email',c.email)+row('Phone',c.phone)+row('MLS agent ID',c.mls)+row('Headshot',c.photo?'On file':'Not provided')+'</div>':
+      (c.type==='profile'?'<div class="chat-profile-body profile-facts">'+row('Email',c.email)+row('Phone',c.phone)+row('MLS agent ID',c.mls)+row('Headshot',c.photo?'On file':'Not provided')+'</div>':
       block('Professional profile',c.name,row('Email',c.email)+row('Phone',c.phone)+row('MLS agent ID',c.mls)+row('Photo',c.photo?'Selected':'Not provided'))+
       block('Brokerage branding',c.broker,'Branding and templates inherited automatically.')+
       block('Property listings',c.count+' properties · '+c.listings,e(c.detail))+
@@ -759,6 +766,7 @@
     return findRole('listings', S.rv.page) || findRole('listings', 'home');
   }
   function sendChat(text) {
+    if (!S.busy && (text || '').trim()) foldJourney();
     if (/^website setup$/i.test((text||'').trim())) {go('setup');return;}
     if (/^publish demo website$/i.test((text||'').trim())) {launchDemo();return;}
     if (setupPending()) {
@@ -1385,7 +1393,7 @@
     $('#rv').classList.add('workspace-welcome');
     say('Hi, I’m the ' + b.name + ' website assistant. I’ll set up your agent website with the brokerage’s branding, templates and listings, and you’ll review it before anything goes live. If your details are already in the brokerage directory, this takes about five minutes.', { note: 'In this prototype the brokerage directory and MLS return demo data.' });
     setupAsk('name', 'Let’s start by finding your professional profile. What’s your full name?', [], 'Your first and last name…');
-    $('#rvInput').focus({ preventScroll: true });
+    if (!mobile()) $('#rvInput').focus({ preventScroll: true });
   }
 
   function advance() {
@@ -1670,6 +1678,14 @@
     }
   }
 
+  // Fold on interaction, never on the automatic focus at launch.
+  function foldJourney() {
+    var panel = $('#journeyProgress');
+    if (!panel || panel.hidden || panel.dataset.open === 'false') return;
+    panel.dataset.open = 'false';
+    renderJourney();
+  }
+
   // The saved setup is the single source of truth, including intentional skips.
   function renderJourney() {
     var panel = $('#journeyProgress'), f = F();
@@ -1686,7 +1702,7 @@
       panel.dataset.finished = 'true';
       panel.dataset.open = 'false';
     }
-    var open = panel.dataset.open ? panel.dataset.open === 'true' : !compact;
+    var open = panel.dataset.open ? panel.dataset.open === 'true' : !compact && f.step === 'name' && !f.query;
     var rows = SETUP_STEPS.map(function (step) {
       var key = step[0], done = f.done[key], active = current === step;
       var label = step[1];
@@ -1701,7 +1717,7 @@
         '" aria-label="' + (edit ? 'Edit ' + step[1] : 'Continue ' + label) + '">' + content + '</button>' :
         '<div' + attrs + '><span class="sr-only">' + (done ? 'Completed. ' : '') + '</span>' + content + '</div>') + '</li>';
     }).join('');
-    panel.innerHTML = '<div class="journey-card"><button type="button" class="journey-toggle" aria-controls="journeyList" aria-expanded="' + open +
+    panel.innerHTML = '<div class="journey-card' + (open ? '' : ' is-folded') + '"><button type="button" class="journey-toggle" aria-controls="journeyList" aria-expanded="' + open +
       '"><strong>Getting started</strong><span>' + count + ' of ' + SETUP_STEPS.length + '</span>' + I('down') + '</button>' +
       '<progress aria-label="Website setup" value="' + count + '" max="' + SETUP_STEPS.length + '"></progress>' +
       '<div class="journey-caption"' + (open ? ' hidden' : '') + '>' + title + '</div>' +
@@ -1719,7 +1735,7 @@
         return;
       }
       if (S.busy) return;
-      if (compact) panel.dataset.open = 'false';
+      panel.dataset.open = 'false';
       if (review && f.done[key]) sendChat(SETUP_STEPS.find(function (s) { return s[0] === key; })[3]);
       else renderJourney();
       var target = $('#inlineChoices button') || $('#rvInput');
@@ -1733,7 +1749,15 @@
     c.innerHTML=''; c.onclick=null;
     var old=$('#inlineChoices'); if(old) old.remove();
     
-    var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices); log.scrollTop=log.scrollHeight;}
+    var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices);
+      // Show the question first when its answer card is taller than the viewport.
+      var question = choices.previousElementSibling;
+      log.scrollTop = log.scrollHeight;
+      if (question && question.classList.contains('msg--a')) {
+        var offset = question.getBoundingClientRect().top - log.getBoundingClientRect().top;
+        if (offset < 0) log.scrollTop += offset - 8;
+      }
+    }
     var frame=$('#frame'); if(frame) frame.classList.toggle('ai-building', S.busy);
     var inp = $('#rvInput'); if (inp) inp.placeholder = f.placeholder || 'Type your answer…';
   }

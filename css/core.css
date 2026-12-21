@@ -502,3 +502,82 @@
   #aiPanel .draft-card .draft-row {padding:4px 0;min-height:48px}
   #aiPanel .draft-card .draft-pages summary {padding:10px 0}
 }
+
+/* The visual guide uses the same control sizes and review card as Ask AI. */
+#app #rv.is-visual-guide .visual-guide-body {padding:12px 16px 16px;gap:12px}
+#app #rv.is-visual-guide .visual-guide-body>* {flex-shrink:0}
+#app #rv.is-visual-guide .visual-guide-actions {padding:12px 16px;gap:8px;border-color:var(--idx-divider)}
+#app #rv.is-visual-guide .visual-guide-actions .btn {min-height:44px;min-width:0;border-radius:8px;padding:8px 12px;font:600 14px/20px var(--font-sans)}
+#app #rv.is-visual-guide .visual-guide-actions .btn:not(.btn--primary) {color:var(--idx-title);background:white;border:1px solid var(--idx-divider);box-shadow:none}
+#app #rv.is-visual-guide .visual-guide-actions .btn:not(.btn--primary):hover {color:var(--idx-action);background:var(--idx-selected)}
+#app #rv.is-visual-guide .visual-guide-options {gap:12px}
+#app #rv.is-visual-guide .visual-guide-options>.cms-theme {
+  position:relative;min-width:0;align-content:start;overflow-wrap:anywhere;
+  border:1px solid var(--idx-divider);border-radius:12px;color:var(--idx-title);
+  background:white;box-shadow:var(--idx-shadow-card);font:600 14px/20px var(--font-sans)
+}
+#app #rv.is-visual-guide .visual-guide-options>.cms-theme[aria-pressed=true] {
+  border-color:var(--idx-action);background:var(--idx-selected);box-shadow:inset 0 0 0 1px var(--idx-action)
+}
+#app #rv.is-visual-guide .visual-guide-options>.cms-theme:hover {border-color:var(--idx-action)}
+#aiPanel .visual-guide-options>.cms-theme[aria-pressed=true]:after {
+  content:'✓';position:absolute;top:8px;right:8px;display:grid;place-items:center;
+  width:22px;height:22px;border-radius:50%;background:var(--idx-action);color:white;
+  box-shadow:0 0 0 2px white;font:700 14px/1 var(--font-sans)
+}
+#app #aiPanel .guide-brand {padding:12px;gap:6px;grid-template-columns:minmax(0,1fr)}
+#app #aiPanel .guide-font {font-size:26px;line-height:32px}
+#app #aiPanel .guide-brand small {font:400 12px/18px var(--font-sans);color:var(--idx-muted)}
+#app #aiPanel .guide-brand .cms-swatches {margin-top:4px;height:16px;border-radius:4px}
+#app #aiPanel .guide-template strong {padding:10px 12px}
+#app #aiPanel .guide-contact .draft-row {padding:0;border-bottom:0}
+#app #aiPanel .draft-navigation .draft-pages {flex:1;min-width:0;border:0}
+#app #aiPanel .draft-navigation {padding:0;min-height:48px}
+#app #rv .visual-guide .draft-card .draft-note {color:var(--idx-muted);font:400 12px/18px var(--font-sans)}
+#app #rv .visual-guide .draft-card .draft-error {color:var(--idx-danger)}
+#app #rv .visual-guide .draft-card .draft-pages p {color:var(--idx-muted);font:400 13px/18px var(--font-sans)}
+#app #rv #visualReview [data-guide-publish] {margin-top:8px;border:1px solid var(--idx-outline);color:var(--idx-title);background:white;box-shadow:none}
+#app #rv #visualReview [data-guide-publish]:hover {color:var(--idx-action);border-color:var(--idx-action);background:var(--idx-selected)}
+#bar.has-guide .guide-timeline button.is-done {color:var(--idx-success)}
+#bar.has-guide .guide-timeline button.is-done+button:before {background:var(--idx-divider)}
+@media(max-width:760px) {
+  #app #rv.is-visual-guide:not(.is-editing) #aiPanel {order:0;flex:none;border-radius:0!important}
+  #app #rv.is-visual-guide:not(.is-editing) #ctx,
+  #app #rv.is-visual-guide:not(.is-editing) .visual-guide,
+  #app #rv.is-visual-guide:not(.is-editing) .visual-guide-body {flex:none;width:100%;overflow:visible}
+  #app #rv.is-visual-guide:not(.is-editing) .visual-guide-actions {position:static}
+  #app #rv.is-visual-guide:not(.is-editing) .pv {order:1}
+  #app #rv.is-visual-guide .visual-guide-body {padding:8px 12px 12px}
+  #app #rv.is-visual-guide .visual-guide-actions {padding:10px 12px}
+}
+@media(min-width:761px) {
+  html.has-visual-timeline #app #rv.is-visual-guide {height:calc(100vh - var(--bar-h));min-height:0}
+  @supports(height:100dvh) {
+    html.has-visual-timeline #app #rv.is-visual-guide {height:calc(100dvh - var(--bar-h))}
+  }
+}
+@media(max-width:760px) {
+  #bar.has-guide .bar__product, #bar.has-guide .publication-state {display:none}
+  #bar.has-guide .bar__actions {gap:2px}
+  #bar.has-guide .bar__actions .btn:not([data-bar=publish]) {padding:0;width:36px;min-width:36px}
+  #bar.has-guide .bar__actions [data-bar=preview] span {display:none}
+  #bar.has-guide .bar__actions [data-bar=publish] {padding:0 10px;font-size:13px}
+  #bar.has-guide .bar__brand {gap:6px}
+  #bar.has-guide .bar__brand img {max-width:68px;min-width:0}
+}
+@media(max-width:440px) {
+  #bar.has-guide {padding-inline:8px;column-gap:0}
+  #bar.has-guide .bar__brand img {display:none}
+  #bar.has-guide .bar__actions [data-bar=publish] {padding:0 6px}
+}
+@media(max-width:350px) {
+  #bar.has-guide .bar__actions [data-bar=preview] {display:none}
+}
+@media(min-width:761px) and (max-height:780px) {
+  #app #rv .visual-guide-body.is-review-step {padding-block:8px;gap:4px}
+  #app #rv .is-review-step .guide-kicker {display:none}
+  #app #rv .is-review-step #visualReview .draft-row {padding-block:3px;min-height:46px}
+  #app #rv .is-review-step #visualReview .draft-action {min-height:44px;margin-top:8px}
+  #app #rv .is-review-step #visualReview .draft-note {margin-top:4px}
+  #app #rv.is-visual-guide .visual-guide-actions {padding-block:8px}
+}

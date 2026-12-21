@@ -144,15 +144,15 @@
     S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,touched:true,refining:null,prop:0,gen:false};
     go('review');
   }
-  function changeGuideStep(i){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;}
+  function changeGuideStep(i, fromReview){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.fromReview=!!fromReview;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;}
   function visualGuide(){
     var g=S.visualGuide, c=$('#ctx');if(!g||!c)return;
-    var names=['Template','Brand','Pages','Profile','Review'], p=store.site.profile, site=store.site;
+    var names=['Template','Brand','Pages','Profile','Review'], site=store.site;
     var body='';
     if(g.step===0){
       body='<p class="muted">Choose a starting point for your website.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme guide-template" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-template-preview" inert><span>'+NS.renderSite(NS.compose(templateAnswers(k)),'home',{})+'</span></span><strong>'+esc(NS.PRESET_META[k].name)+'</strong></button>';}).join('')+'</div>';
     }else if(g.step===1){
-      body='<p class="muted">Choose a coordinated palette and typography.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
+      body='<p class="muted">Choose a style. Each template pairs colors and fonts with a layout.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
     }else if(g.step===2){
       body='<p class="muted">Choose which pages appear in your website navigation.</p>' +
         '<div class="guide-pages" role="group" aria-label="Navigation pages">' + site.navigation.map(function(n,i){
@@ -163,22 +163,42 @@
             (locked ? '<small>Required</small>' : '') + '</label>';
         }).join('') + '</div>';
     }else if(g.step===3){
-      body='<p class="muted">Confirm your professional profile.</p><div class="visual-profile"><div class="guide-profile-head"><span class="guide-avatar">'+(p.photoUrl?'<img src="'+esc(p.photoUrl)+'" alt="">':esc(p.name.split(/\s+/).map(function(n){return n[0];}).slice(0,2).join('')))+'</span><div><strong>'+esc(p.name)+'</strong><small>Real estate agent</small></div><button type="button" class="btn btn--ghost btn--icon" data-guide-profile aria-label="Edit profile">'+MI('edit')+'</button></div><div class="guide-profile-contact">'+I('mail')+'<span>'+esc(p.email)+'</span></div><div class="guide-profile-contact">'+I('phone')+'<span>'+esc(p.phone)+'</span></div></div><small class="muted">You can update your profile at any time.</small>';
-
+      body='<p class="muted">Confirm your professional profile.</p>' +
+        '<section class="draft-card guide-contact">' + reviewProfileRow(site.profile) + '</section>';
     }else{
-      body='<p class="muted">Review your website before publishing.</p><div class="visual-profile"><strong>'+esc(p.name)+'</strong><span>'+esc(NS.PRESET_META[site.meta.stylePreset].name)+' · '+site.navigation.filter(function(n){return n.visible!==false;}).length+' navigation links</span><small class="muted">Select any section in the preview to make changes.</small></div><button class="btn" data-guide-settings>Website settings</button>';
+      body='<section class="draft-card" id="visualReview">' + reviewMarkup(null) + '</section>';
     }
-    c.innerHTML='<div class="visual-guide"><div class="visual-guide-body"><small class="guide-kicker">STEP '+(g.step+1)+' OF 5 · '+names[g.step].toUpperCase()+'</small><h2>'+['Choose your template','Make it yours','Choose your pages','Is this you?','Review your website'][g.step]+'</h2>'+body+'</div><div class="visual-guide-actions">'+(g.step?'<button class="btn" data-guide-step="'+(g.step-1)+'">'+MI('chevron_left')+' Back</button>':'')+(g.step<4?'<button class="btn btn--primary publish-primary" data-guide-step="'+(g.step+1)+'">Continue '+MI('chevron_right')+'</button>':'<button class="btn btn--primary publish-primary" data-guide-publish>Publish website '+MI('chevron_right')+'</button>')+'</div></div>';
+    var heading = ['Choose your template','Make it yours','Choose your pages','Is this you?'][g.step];
+    var back = g.step && !g.fromReview ? '<button class="btn" data-guide-step="'+(g.step-1)+'">'+MI('chevron_left')+' Back</button>' : '';
+    var next = g.step === 4 ? '<button class="btn" data-guide-settings>Website settings</button>' :
+      '<button class="btn btn--primary" data-guide-step="'+(g.fromReview ? 4 : g.step+1)+'">' +
+      (g.fromReview ? 'Return to review' : 'Continue') + MI('chevron_right')+'</button>';
+    c.innerHTML='<div class="visual-guide"><div class="visual-guide-body'+(g.step===4?' is-review-step':'')+'">' +
+      '<small class="guide-kicker">STEP '+(g.step+1)+' OF 5 · '+names[g.step].toUpperCase()+'</small>' +
+      (heading ? '<h2>'+heading+'</h2>' : '') + body +
+      '</div><div class="visual-guide-actions">'+back+next+'</div></div>';
 
-    c.onclick=function(e){var b=e.target.closest('button');if(!b)return;
+    c.onclick=function(e){
+      var b=e.target.closest('button');if(!b)return;
       if(b.hasAttribute('data-guide-step')){changeGuideStep(Number(b.dataset.guideStep));return;}
-      if(b.dataset.guidePreset){apply({type:'setPreset',preset:b.dataset.guidePreset},'Change website style');return;}
-      if(b.hasAttribute('data-guide-settings'))return go('setup');
-      if(b.hasAttribute('data-guide-publish'))return launchDemo();
-      if(b.hasAttribute('data-guide-profile')){
-        var d=extensionDialog('Edit profile',['name','email','phone'].map(function(k){return '<label class="fld"><span>'+k+'</span><input data-profile-field="'+k+'" value="'+esc(p[k]||'')+'"></label>';}).join('')+'<button class="btn btn--primary publish-primary" data-profile-confirm>Done</button>');
-        d.node.querySelector('[data-profile-confirm]').onclick=function(){var values={};d.node.querySelectorAll('[data-profile-field]').forEach(function(n){values[n.dataset.profileField]=n.value.trim();});if(!values.name||!NS.validField('email',values.email)||!NS.validField('phone',values.phone)){toast('Check your name, email and phone.');return;}values.firstName=values.name.split(/\s+/)[0];values.lastName=values.name.split(/\s+/).slice(1).join(' ');if(apply({type:'setProfile',values:values},'Update profile'))d.close();};
+      if(b.dataset.guidePreset){
+        var scroll=$('.visual-guide-body').scrollTop;
+        apply({type:'setPreset',preset:b.dataset.guidePreset},'Change website style');
+        $('.visual-guide-body').scrollTop=scroll;
+        $('[data-guide-preset][aria-pressed="true"]',c).focus({preventScroll:true});
+        return;
       }
+      if(b.hasAttribute('data-guide-settings'))return go('setup');
+      if(b.hasAttribute('data-guide-preview'))return openPreview();
+      if(b.hasAttribute('data-guide-publish'))return launchDemo();
+      var key=b.dataset.editReview;
+      if(key==='agent')return editReviewProfile(b.closest('.draft-card'),null);
+      if(key==='photo')return pickPhoto(function(data){
+        if(S.visualGuide===g && S.screen==='review')apply({type:'setProfile',values:{photoUrl:data}},'Change profile photo');
+      });
+      if(key==='domain')return editVisualDomain(b.closest('.draft-card'));
+      var destination={template:0,brand:1,pages:2}[key];
+      if(destination!==undefined)changeGuideStep(destination,true);
     };
     c.onchange=function(e){
       if(!e.target.hasAttribute('data-guide-nav') || e.target.disabled)return;
@@ -1359,6 +1379,10 @@
     if(publicationState()==='Published (demo)'){t.n=t.items.length;showPublication(t);return;}
     showPublication(t);
   }
+  function syncVisualPublication() {
+    var button = $('#visualReview [data-guide-publish]');
+    if (button) button.textContent = publicationState() === 'Publishing' ? 'View progress' : 'View publication';
+  }
   function showPublication(t){
     var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>', 'publication-dialog');
     d.node.addEventListener('click',function(e){
@@ -1371,7 +1395,7 @@
     var launch=d.node.querySelector('[data-launch]');
     if (t.n === t.items.length) { launch.remove(); return; }
     launch.onclick=function(){
-      this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);
+      this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);syncVisualPublication();
       // Publication progress lives only in the dialog. Reopening it reuses t.
       function next(){
         if (t.n === t.items.length) {
@@ -1380,6 +1404,7 @@
           S.publishedSnapshot = JSON.stringify(store.site);
           renderBar();
           updateTask(t);
+          syncVisualPublication();
           announce('Demo publication complete. No public domain was deployed.');
           return;
         }
@@ -1526,28 +1551,34 @@
     else setupAsk('photo', 'There’s no headshot on file. You can upload one now, or skip it and add it later.', [['Upload a photo', 'Upload a photo'], ['Skip for now', 'Skip for now']]);
   }
   function photoDone() { var f = F(); f.done.photo = true; advance(); }
-  function pickPhoto() {
+  function pickPhoto(onPhoto) {
+    var report = onPhoto ? toast : say;
+    var flow = F();
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/jpeg,image/png,image/webp'; inp.hidden = true;
     document.body.appendChild(inp);
+    inp.addEventListener('cancel', function () { inp.remove(); });
     inp.addEventListener('change', function () {
       var file = inp.files && inp.files[0]; inp.remove();
       if (!file) return;
-      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return say('That file isn’t a JPG, PNG or WebP image. Please choose another one.');
-      if (file.size > 5 * 1024 * 1024) return say('That image is larger than 5 MB. Please choose a smaller one.');
+      if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return report('That file isn’t a JPG, PNG or WebP image. Please choose another one.');
+      if (file.size > 5 * 1024 * 1024) return report('That image is larger than 5 MB. Please choose a smaller one.');
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () {
         var side = 480, k = Math.min(1, side / Math.max(img.width, img.height)), cv = document.createElement('canvas');
         cv.width = Math.round(img.width * k); cv.height = Math.round(img.height * k);
         cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
         URL.revokeObjectURL(url);
-        var data = cv.toDataURL('image/jpeg', 0.85), a = F().agent;
+        var data = cv.toDataURL('image/jpeg', 0.85);
+        if (onPhoto) return onPhoto(data);
+        if (!flow || flow !== F() || flow.step !== 'photo') return;
+        var a = flow.agent;
         a.photoUrl = data; a.photoSource = 'upload';
         addMsg({ r: 'u', t: 'New photo: ' + file.name, img: data });
         say('Got it. I’ll use your new photo. It’s stored only in this browser in this prototype.');
         photoDone();
       };
-      img.onerror = function () { URL.revokeObjectURL(url); say('I couldn’t read that image. Please try another file.'); };
+      img.onerror = function () { URL.revokeObjectURL(url); report('I couldn’t read that image. Please try another file.'); };
       img.src = url;
     });
     inp.click();
@@ -1616,30 +1647,74 @@
       '<button type="button" class="btn btn--primary draft-action" data-draft-preview>' + I('eye') + 'Preview website</button>';
   }
 
-  function reviewMarkup(f) {
-    var a = f.agent, listing = f.listing, count = listing.homes.length;
-    var address = f.domain || (f.domainChoice === 'Decide later' ? 'Decide later' : 'Free platform address');
-    var pages = store.site.pages;
+  // Both paths use the same contact row, field actions and page disclosure.
+  function reviewEdit(key, label) {
+    return '<button type="button" class="draft-edit" data-edit-review="' + key +
+      '" aria-label="Edit ' + label + '" title="Edit ' + label + '">' + I('pencil') + '</button>';
+  }
+  function reviewRow(label, value, action) {
+    return '<div class="draft-row"><div><small>' + label + '</small><strong>' + esc(value) + '</strong></div>' + (action || '') + '</div>';
+  }
+  function reviewProfileRow(a) {
     var photo = a.photoUrl ? '<img src="' + esc(a.photoUrl) + '" alt="">' : I('image');
-    function edit(key, label) {
-      return '<button type="button" class="draft-edit" data-edit-review="' + key +
-        '" aria-label="Edit ' + label + '" title="Edit ' + label + '">' + I('pencil') + '</button>';
-    }
-    function row(label, value, action) {
-      return '<div class="draft-row"><div><small>' + label + '</small><strong>' + esc(value) + '</strong></div>' + (action || '') + '</div>';
-    }
-    return '<h3 class="draft-title">Review your website</h3>' +
-      (f.buildError ? '<p role="alert" class="draft-error">' + esc(f.buildError) + '</p>' : '') +
-      '<div class="draft-row draft-profile"><button class="draft-photo" type="button" data-edit-review="photo" aria-label="Change profile photo" title="Change profile photo">' +
+    return '<div class="draft-row draft-profile"><button class="draft-photo" type="button" data-edit-review="photo" aria-label="Change profile photo" title="Change profile photo">' +
       photo + '<span>' + I('pencil') + '</span></button><div><strong>' + esc(a.name) + '</strong><span>' + esc(a.email) +
-      '</span><span>' + esc(a.phone) + '</span></div>' + edit('agent','profile') + '</div>' +
-      row('Brokerage', NS.BROKERAGE.name, '<span class="draft-lock" title="Managed by your brokerage" role="img" aria-label="Managed by your brokerage"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>') +
-      row('Listings', count + (count === 1 ? ' property' : ' properties') + ' · ' + listing.label, edit('listings','listings')) +
-      '<details class="draft-pages"><summary>' + pages.length + ' pages included</summary><p>' +
-      pages.map(function(p){return esc(p.title);}).join(' · ') + '</p></details>' +
-      row('Domain', address, edit('domain','address')) +
+      '</span><span>' + esc(a.phone) + '</span></div>' + reviewEdit('agent','profile') + '</div>';
+  }
+  function reviewPages(labels, visual) {
+    var title = labels.length + (labels.length === 1 ? ' page' : ' pages') + (visual ? ' in navigation' : ' included');
+    var details = '<details class="draft-pages"><summary>' + title + '</summary><p>' +
+      labels.map(function(label){return esc(label);}).join(' · ') + '</p></details>';
+    return visual ? '<div class="draft-row draft-navigation">' + details + reviewEdit('pages','navigation pages') + '</div>' : details;
+  }
+  function reviewMarkup(f) {
+    var site = store.site;
+    var title = '<h3 class="draft-title">Review your website</h3>';
+    if (!f) {
+      var preset = site.meta.stylePreset, theme = NS.PRESET_DATA[preset];
+      var labels = site.navigation.filter(function(n){return n.visible !== false;}).map(function(n){return n.label;});
+      var fonts = theme.heading.font === theme.paragraph.font ? theme.heading.font : theme.heading.font + ' / ' + theme.paragraph.font;
+      var state = publicationState();
+      var action = state === 'Published (demo)' ? 'View publication' : state === 'Publishing' ? 'View progress' : 'Publish website';
+      return title + reviewProfileRow(site.profile) +
+        reviewRow('Template', NS.PRESET_META[preset].name, reviewEdit('template','template')) +
+        reviewRow('Brand style', fonts, reviewEdit('brand','brand style')) +
+        reviewPages(labels,true) +
+        reviewRow('Domain', site.settings.customDomain || 'Decide later', reviewEdit('domain','address')) +
+        '<button type="button" class="btn btn--primary draft-action" data-guide-preview>' + I('eye') + 'Preview website</button>' +
+        '<button type="button" class="btn draft-action" data-guide-publish>' + action + '</button>' +
+        '<p class="draft-note">Publication is simulated. No site goes live.</p>';
+    }
+    var listing = f.listing, count = listing.homes.length;
+    var address = f.domain || (f.domainChoice === 'Decide later' ? 'Decide later' : 'Free platform address');
+    return title + (f.buildError ? '<p role="alert" class="draft-error">' + esc(f.buildError) + '</p>' : '') +
+      reviewProfileRow(f.agent) +
+      reviewRow('Brokerage', NS.BROKERAGE.name, '<span class="draft-lock" title="Managed by your brokerage" role="img" aria-label="Managed by your brokerage"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>') +
+      reviewRow('Listings', count + (count === 1 ? ' property' : ' properties') + ' · ' + listing.label, reviewEdit('listings','listings')) +
+      reviewPages(site.pages.map(function(p){return p.title;}),false) +
+      reviewRow('Domain', address, reviewEdit('domain','address')) +
       '<button type="button" class="btn btn--primary draft-action" data-create-draft>' +
       (f.buildError ? 'Try again' : 'Create my website') + '</button><p class="draft-note">You can make changes before publishing.</p>';
+  }
+
+  function editVisualDomain(card) {
+    card.innerHTML = '<form novalidate><h3 class="draft-title">Website address</h3>' +
+      '<label>Custom domain<input type="text" name="domain" placeholder="example.com" maxlength="253" value="' +
+      esc(store.site.settings.customDomain || '') + '"></label><p class="draft-note">Leave this empty to decide later. DNS and hosting are not connected.</p>' +
+      '<p role="alert" class="draft-error"></p><div class="draft-actions"><button type="button" class="btn" data-cancel-domain>Cancel</button>' +
+      '<button type="submit" class="btn btn--primary">Save changes</button></div></form>';
+    var form = $('form',card), input = $('input',form);
+    $('[data-cancel-domain]',card).onclick = function(){visualGuide();};
+    form.onsubmit = function(e){
+      e.preventDefault();
+      var domain = normDomain(input.value);
+      if(input.value.trim() && !validDomain(domain)){
+        $('.draft-error',form).textContent='Enter a valid domain, like example.com.';
+        input.focus();return;
+      }
+      apply({type:'setSettings',values:{customDomain:domain}},'Change website address');
+    };
+    input.focus();
   }
 
   function renderReviewCard(f) {
@@ -1658,18 +1733,22 @@
   }
 
   function editReviewProfile(card, f) {
+    var agent = f ? f.agent : store.site.profile;
     var fields = [['name','Full name','text'],['email','Email','email'],['phone','Phone','tel']];
     card.innerHTML = '<form novalidate><h3 class="draft-title">Edit profile</h3>' +
       fields.map(function(field){
         return '<label>' + field[1] + '<input required maxlength="' + (field[0]==='name'?60:254) +
-          '" type="' + field[2] + '" name="' + field[0] + '" value="' + esc(f.agent[field[0]]) + '"></label>';
+          '" type="' + field[2] + '" name="' + field[0] + '" value="' + esc(agent[field[0]]) + '"></label>';
       }).join('') + '<p role="alert" class="draft-error"></p><div class="draft-actions"><button type="button" class="btn" data-cancel-profile>Cancel</button>' +
       '<button type="submit" class="btn btn--primary">Save changes</button></div></form>';
     var form = $('form',card);
-    $('#rvInput').readOnly = true;
-    $('#rvInput').placeholder = 'Save or cancel your changes…';
-    $('#rvSend').disabled = true;
+    if (f) {
+      $('#rvInput').readOnly = true;
+      $('#rvInput').placeholder = 'Save or cancel your changes…';
+      $('#rvSend').disabled = true;
+    }
     function close() {
+      if (!f) return visualGuide();
       form.remove(); renderCtx(); syncSend();
       $('[data-edit-review="agent"]',card).focus({preventScroll:true});
     }
@@ -1684,6 +1763,14 @@
           $('.draft-error',form).textContent='Check your ' + fieldLabel(key) + '.';
           input.focus(); return;
         }
+      }
+      if (!f) {
+        var names = values.name.split(/\s+/);
+        values.firstName = names.shift(); values.lastName = names.join(' ');
+        var ops = [{type:'setProfile',values:values}];
+        if (store.site.settings.siteName === agent.name) ops.push({type:'setSettings',values:{siteName:values.name}});
+        apply(ops,'Update profile');
+        return;
       }
       Object.assign(f.agent,values);
       form.remove(); refreshDraftPreview(); askSummary(); syncSend();

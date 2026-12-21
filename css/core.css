@@ -207,3 +207,70 @@
 .dlg .btn.btn--primary:hover {background:var(--idx-hover)}
 .dlg .btn.btn--primary:active {background:var(--idx-pressed)}
 .dlg .btn:focus-visible {outline:2px solid var(--idx-focus);outline-offset:2px}
+
+/* Navigation choices follow the assistant's selection pattern. */
+#app #rv .visual-guide-body {gap:12px}
+#app #rv .visual-guide-body .guide-kicker {font:600 12px/18px var(--font-sans);color:var(--idx-muted)}
+#app #rv .visual-guide-body h2, #app #rv .visual-guide-body>p {margin:0}
+#app #rv .visual-guide-body>p {color:var(--idx-muted);margin-bottom:4px}
+#aiPanel .guide-pages {display:grid;gap:8px;padding:0 4px 4px;margin-inline:-4px}
+#aiPanel .guide-pages .visual-guide-row {
+  position:relative;display:flex;align-items:center;gap:12px;min-height:48px;padding:10px 12px;
+  border:1px solid var(--idx-divider);border-radius:12px;
+  font:600 14px/20px var(--font-sans);color:var(--idx-title);background:white;
+}
+#aiPanel .guide-pages .is-selected {background:var(--idx-selected);border-color:#efc7d9;color:var(--idx-pressed)}
+#aiPanel .guide-pages .visual-guide-row:not(.is-required):hover {border-color:var(--idx-action)}
+#aiPanel .guide-pages .is-required {background:var(--idx-canvas);color:var(--idx-muted);cursor:default}
+#aiPanel .guide-pages small {margin-left:auto;font:400 12px/18px var(--font-sans)}
+#aiPanel .guide-pages input {position:absolute;opacity:0;width:20px;height:20px;margin:0;cursor:inherit}
+#aiPanel .guide-pages .visual-guide-row:focus-within {outline:2px solid var(--idx-focus);outline-offset:2px}
+@supports selector(:has(:focus-visible)) {
+  #aiPanel .guide-pages .visual-guide-row:focus-within:not(:has(:focus-visible)) {outline:none}
+}
+#aiPanel .page-check {display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;border:1px solid var(--idx-outline);background:white;color:white}
+#aiPanel .page-check svg {width:14px;height:14px;stroke-width:3;visibility:hidden}
+#aiPanel input:checked+.page-check {background:var(--idx-action);border-color:transparent}
+#aiPanel input:checked+.page-check svg {visibility:visible}
+#aiPanel input:disabled+.page-check {background:var(--idx-muted)}
+@media(forced-colors:active) {
+  #aiPanel .guide-pages input {position:static;opacity:1}
+  #aiPanel .guide-pages .page-check {display:none}
+}
+
+/* A single inset aligns the publication heading, explanation and checklist. */
+.scrim.publication-dialog {top:0;right:0;bottom:0;left:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.cms-dialog.publication-dialog .dlg {
+  width:min(480px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);
+  padding:24px;gap:0;overflow:auto;overscroll-behavior:contain;
+}
+.publication-dialog .dlg>* {flex-shrink:0}
+.publication-dialog .dlg .cms-dialog-head {padding:0;border:0;min-height:36px}
+.publication-dialog .cms-dialog-head h2 {margin:0;color:var(--idx-title);font:700 24px/32px var(--font-sans)}
+.publication-dialog .cms-dialog-head button {flex:none;width:40px;height:40px;margin:-4px -8px -4px 0}
+.publication-dialog .dlg>p.muted {margin:8px 0 20px;font:400 14px/20px var(--font-sans);color:var(--idx-muted)}
+.publication-dialog .task-progress {padding:16px;margin:0;border-color:var(--idx-divider);border-radius:12px;color:var(--idx-title)}
+.publication-dialog .task-head {align-items:center;font:400 14px/20px var(--font-sans)}
+.publication-dialog .task-head strong {font:700 16px/24px var(--font-sans)}
+.publication-dialog .task-head span {white-space:nowrap;color:var(--idx-muted)}
+.publication-dialog .task-track {height:6px;margin:12px 0;background:var(--idx-divider)}
+.publication-dialog .task-track i {background:var(--idx-action)}
+.publication-dialog .task-progress:has(.task-success) .task-track i {background:var(--idx-success)}
+.publication-dialog .task-row {min-height:36px;gap:12px;font:400 14px/20px var(--font-sans);color:var(--idx-muted)}
+.publication-dialog .task-check {flex-basis:20px;width:20px;height:20px}
+.publication-dialog .task-done {color:var(--idx-body)}
+.publication-dialog .task-done .task-check {background:var(--idx-success)}
+.publication-dialog .task-active .task-check {background:var(--idx-selected)}
+.publication-dialog .task-active .task-check:after {border-color:var(--idx-selected);border-top-color:var(--idx-action)}
+.publication-dialog .task-success {margin:12px 0;color:var(--idx-success);font:600 14px/20px var(--font-sans)}
+.publication-dialog .dlg__acts {margin:16px 0 0;flex-wrap:wrap;gap:8px}
+.publication-dialog .dlg .btn:not(.btn--icon) {border-radius:8px;min-height:44px;margin:0;font:600 14px/20px var(--font-sans)}
+.publication-dialog .dlg .publish-primary {background:var(--idx-action)!important}
+.publication-dialog .dlg .publish-primary:hover:not(:disabled) {background:var(--idx-hover)!important}
+.publication-dialog .dlg .publish-primary:active:not(:disabled) {background:var(--idx-pressed)!important}
+@media(max-width:480px) {
+  .cms-dialog.publication-dialog .dlg {padding:16px}
+  .publication-dialog .cms-dialog-head h2 {font-size:20px;line-height:28px}
+  .publication-dialog .task-progress {padding:12px}
+  .publication-dialog .dlg__acts .btn {width:100%}
+}

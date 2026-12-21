@@ -116,7 +116,14 @@
     }else if(g.step===1){
       body='<p class="muted">Choose a coordinated palette and typography.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
     }else if(g.step===2){
-      body='<p class="muted">Choose which pages appear in your website navigation.</p>'+site.navigation.map(function(n,i){return '<label class="visual-guide-row"><input type="checkbox" data-guide-nav="'+i+'" '+(n.visible!==false?'checked ':'')+(n.page==='home'?'disabled':'')+'><span>'+esc(n.label)+'</span></label>';}).join('');
+      body='<p class="muted">Choose which pages appear in your website navigation.</p>' +
+        '<div class="guide-pages" role="group" aria-label="Navigation pages">' + site.navigation.map(function(n,i){
+          var locked = n.page === 'home', checked = locked || n.visible !== false;
+          return '<label class="visual-guide-row' + (locked ? ' is-required' : checked ? ' is-selected' : '') + '">' +
+            '<input type="checkbox" data-guide-nav="'+i+'" '+(checked?'checked ':'')+(locked?'disabled':'')+'>' +
+            '<span class="page-check">'+I('check')+'</span><span>'+esc(n.label)+'</span>' +
+            (locked ? '<small>Required</small>' : '') + '</label>';
+        }).join('') + '</div>';
     }else if(g.step===3){
       body='<p class="muted">Confirm your professional profile.</p><div class="visual-profile"><div class="guide-profile-head"><span class="guide-avatar">'+(p.photoUrl?'<img src="'+esc(p.photoUrl)+'" alt="">':esc(p.name.split(/\s+/).map(function(n){return n[0];}).slice(0,2).join('')))+'</span><div><strong>'+esc(p.name)+'</strong><small>Real estate agent</small></div><button type="button" class="btn btn--ghost btn--icon" data-guide-profile aria-label="Edit profile">'+MI('edit')+'</button></div><div class="guide-profile-contact">'+I('mail')+'<span>'+esc(p.email)+'</span></div><div class="guide-profile-contact">'+I('phone')+'<span>'+esc(p.phone)+'</span></div></div><small class="muted">You can update your profile at any time.</small>';
 
@@ -135,7 +142,15 @@
         d.node.querySelector('[data-profile-confirm]').onclick=function(){var values={};d.node.querySelectorAll('[data-profile-field]').forEach(function(n){values[n.dataset.profileField]=n.value.trim();});if(!values.name||!NS.validField('email',values.email)||!NS.validField('phone',values.phone)){toast('Check your name, email and phone.');return;}values.firstName=values.name.split(/\s+/)[0];values.lastName=values.name.split(/\s+/).slice(1).join(' ');if(apply({type:'setProfile',values:values},'Update profile'))d.close();};
       }
     };
-    c.onchange=function(e){if(!e.target.hasAttribute('data-guide-nav'))return;var items=site.navigation.map(function(n,i){return Object.assign({},n,i===Number(e.target.dataset.guideNav)?{visible:e.target.checked}:{});});apply({type:'setNavigation',items:items},'Update navigation');};
+    c.onchange=function(e){
+      if(!e.target.hasAttribute('data-guide-nav') || e.target.disabled)return;
+      var index=Number(e.target.dataset.guideNav), scroll=$('.visual-guide-body').scrollTop;
+      var items=site.navigation.map(function(n,i){return i===index ? Object.assign({},n,{visible:e.target.checked}) : n;});
+      apply({type:'setNavigation',items:items},'Update navigation');
+      // The store redraws the panel after a change. Keep keyboard navigation in place.
+      $('.visual-guide-body').scrollTop=scroll;
+      $('[data-guide-nav="'+index+'"]').focus({preventScroll:true});
+    };
   }
   function templateWorkspace(){
     S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;
@@ -1264,7 +1279,13 @@
     if($('#siteHost')){$('#siteHost').setAttribute('tabindex','-1');$('#siteHost').focus({preventScroll:true});}
   });
   function updateTask(t){
-    document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);});persistChat();
+    document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);
+      var dialog=el.closest('.publication-dialog');
+      if(dialog && t.n===t.items.length && !t.failed){
+        var launch=dialog.querySelector('[data-launch]');
+        if(launch) launch.remove();
+      }
+    });persistChat();
   }
   function launchDemo(){
     if(setupPending()){extensionDialog('Finish website setup','<p>Complete the guided profile and website choices before publishing.</p><button class="btn btn--primary" data-ext-close>Continue setup</button>');return;}
@@ -1275,8 +1296,10 @@
     showPublication(t);
   }
   function showPublication(t){
-    var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>');
-    d.node.querySelector('[data-launch]').onclick=function(){
+    var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>', 'publication-dialog');
+    var launch=d.node.querySelector('[data-launch]');
+    if (t.n === t.items.length) { launch.remove(); return; }
+    launch.onclick=function(){
       this.disabled=true;t.running=true;S.publication=t;renderBar();
       addMsg({r:'a',t:'Let’s get your website ready to go live.',task:t});
       function next(){

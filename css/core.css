@@ -193,7 +193,22 @@
 #aiPanel .journey-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
 #aiPanel .journey-status {display:flex;align-items:center;gap:12px}
 #aiPanel .journey-track {display:block;flex:1;height:6px;background:var(--idx-divider);border-radius:8px;overflow:hidden}
-#aiPanel .journey-track i {display:block;height:100%;background:var(--idx-action);transform-origin:left;border-radius:8px}
+#aiPanel .journey-track i,.publication-dialog .task-track i {
+  display:block;height:100%;border-radius:inherit;transition:none;
+  background:linear-gradient(108deg,transparent 42%,rgba(255,255,255,.12) 47%,rgba(255,255,255,.63) 50%,transparent 56%) 0 0 / 250% 100% no-repeat,
+    linear-gradient(105deg,var(--idx-action),var(--idx-accent) 66%,var(--idx-action));
+}
+@media(prefers-reduced-motion:no-preference){
+  #aiPanel .journey-track i.is-moving,.publication-dialog .task-track i.is-moving {
+    transition:width 420ms cubic-bezier(.24,.72,.25,1);
+  }
+  #bar.has-guide .guide-timeline button.just-advanced:before {animation:guide-fill 420ms ease-out}
+  .publication-dialog .task-done .task-check {animation:journey-check 200ms ease-out}
+}
+@keyframes guide-fill {
+  from {transform:scaleX(0)}
+  to {transform:scaleX(1)}
+}
 #aiPanel .journey-drawer {display:grid;grid-template-rows:1fr}
 #aiPanel .journey-drawer>div {overflow:hidden;min-height:0}
 #aiPanel .is-folded .journey-drawer {grid-template-rows:0fr;visibility:hidden}
@@ -294,8 +309,6 @@
 .publication-dialog .task-head strong {font:700 16px/24px var(--font-sans)}
 .publication-dialog .task-head span {white-space:nowrap;color:var(--idx-muted)}
 .publication-dialog .task-track {height:6px;margin:12px 0;background:var(--idx-divider)}
-.publication-dialog .task-track i {background:var(--idx-action)}
-.publication-dialog .task-progress:has(.task-success) .task-track i {background:var(--idx-success)}
 .publication-dialog .task-row {min-height:36px;gap:12px;font:400 14px/20px var(--font-sans);color:var(--idx-muted)}
 .publication-dialog .task-check {flex-basis:20px;width:20px;height:20px}
 .publication-dialog .task-done {color:var(--idx-body)}
@@ -395,7 +408,6 @@
     transition:grid-template-rows 200ms var(--chat-ease),opacity 120ms ease,visibility 0s 200ms;
   }
   #aiPanel .journey-toggle svg {transition:transform 200ms var(--chat-ease)}
-  #aiPanel .journey-track i {transition:transform 300ms var(--chat-ease)}
   #aiPanel .is-folded .journey-caption {animation:assistant-enter 160ms var(--chat-ease) both}
   #aiPanel .journey-card:not(.is-folded) .journey-complete .journey-dot {animation:journey-check 220ms var(--chat-ease) both}
   #aiPanel .journey-row {transition:background-color 140ms ease,color 140ms ease}
@@ -537,7 +549,11 @@
 #app #rv #aiPanel .draft-card .draft-action:not(.btn--primary) {margin-top:8px;border:1px solid var(--idx-outline);color:var(--idx-title);background:white;box-shadow:none}
 #app #rv #aiPanel .draft-card .draft-action:not(.btn--primary):hover {color:var(--idx-action);border-color:var(--idx-action);background:var(--idx-selected)}
 #bar.has-guide .guide-timeline button.is-done {color:var(--idx-success)}
-#bar.has-guide .guide-timeline button.is-done+button:before {background:var(--idx-divider)}
+#bar.has-guide .guide-timeline button.is-done+button:before {
+  height:2px;border-radius:2px;
+  background:linear-gradient(100deg,var(--idx-action),var(--idx-accent),var(--idx-action));
+  transform-origin:left;
+}
 @media(max-width:760px) {
   #app #rv.is-visual-guide:not(.is-editing) #aiPanel {order:0;flex:none;border-radius:0!important}
   #app #rv.is-visual-guide:not(.is-editing) #ctx,

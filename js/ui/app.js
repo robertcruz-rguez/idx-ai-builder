@@ -165,7 +165,17 @@
     S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,touched:true,refining:null,prop:0,gen:false};
     go('review'); persistChat();
   }
-  function changeGuideStep(i, fromReview){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.fromReview=!!fromReview;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;if(i===4)revealReview($('#visualReview'));
+  function changeGuideStep(i, fromReview){
+    if(!S.visualGuide || i<0 || i>4)return;
+    var previous=S.visualGuide.step;
+    S.visualGuide.fromReview=!!fromReview;
+    S.visualGuide.step=i;
+    S.rv.pop=null;
+    placeOverlay(); visualGuide(); renderBar();
+    if(i>previous && motionEnabled())$('.guide-timeline .is-current',bar).classList.add('just-advanced');
+    var body=$('.visual-guide-body');
+    if(body)body.scrollTop=0;
+    if(i===4)revealReview($('#visualReview'));
     togglePicker(false);
     persistChat();
   }
@@ -548,7 +558,7 @@
     inp.addEventListener('focus', function () { if (mobile() && !S.rv.chatOpen) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); syncAIButton(); } });
     $('#asToggle').addEventListener('click', function () {
       S.rv.touched = true;
-      if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); if(!S.rv.chatOpen)introducePicker(); return; }
+      if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); return; }
       if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
     syncAIButton();
     $('#pageToggle').addEventListener('click', function () { togglePicker($('#pagePicker').hidden); });
@@ -588,7 +598,6 @@
       $(sel).addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
     });
     renderMsgs(); renderTabs(); renderPreview(); renderCtx(); syncSend();
-    introducePicker();
   }
   function setPage(p) {
     if (S.rv.page === p) return;
@@ -598,12 +607,6 @@
     $('#pvScroll').scrollTop = 0; if (mobile()) window.scrollTo(0, 0);
   }
   var pickerLevel = 'sections';
-  function introducePicker() {
-    var key=S.visualGuide ? 'visualPickerSeen' : 'chatPickerSeen';
-    if (S.rv[key] || !$('#pageToggle').offsetWidth) return;
-    S.rv[key] = true;
-    togglePicker(true,false,true);
-  }
   function renderPicker(passive) {
     var picker = $('#pagePicker'), page = store.site.pages.find(function(p){return p.kind===S.rv.page;});
     var title = page ? page.title : 'Property detail';
@@ -631,10 +634,10 @@
     });
     if (!passive) (picker.querySelector('[aria-current="page"], [aria-pressed="true"]')||picker.querySelector('button')).focus({preventScroll:true});
   }
-  function togglePicker(open, focus, passive) {
+  function togglePicker(open, focus) {
     var picker=$('#pagePicker'), trigger=$('#pageToggle'); if(!picker)return;
     picker.hidden=!open; trigger.setAttribute('aria-expanded',String(open));
-    if(open){pickerLevel='sections';renderPicker(passive);}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
+    if(open){pickerLevel='sections';renderPicker();}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
   }
   function renderTabs() {
     var pending = setupPending(), p = pageList().find(function(p){return p[0]===S.rv.page;});
@@ -1655,6 +1658,39 @@
     if(store.site.meta.status==='demo-published')return S.publishedSnapshot && S.publishedSnapshot!==JSON.stringify(store.site)?'Unpublished changes':'Published (demo)';
     return 'Draft';
   }
+  function motionEnabled(){
+    return !NS.reducedMotion && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  function fillProgress(fill,value,total){
+    var next=(value/total*100)+'%', previous=fill.style.width;
+    if(previous===next)return;
+    var moving=!!previous && motionEnabled();
+    fill.classList.toggle('is-moving',moving);
+    fill.style.width=next;
+    // Sweep once on forward progress, never on redraw or when resuming.
+    if(moving && parseFloat(next)>parseFloat(previous) && fill.animate){
+      fill.animate([{backgroundPosition:'100% 0%, 0% 0%'},{backgroundPosition:'0% 0%, 0% 0%'}],
+        {duration:560,easing:'ease-in-out'});
+    }
+  }
+  function updatePublicationPanel(t){
+    var panel=$('.publication-dialog .task-progress');
+    if(!panel)return;
+    var fill=$('.task-track i',panel);
+    if(!fill)return;
+    fillProgress(fill,t.n,t.items.length);
+    $('.task-head span',panel).textContent=t.n+' / '+t.items.length;
+    panel.querySelectorAll('.task-row').forEach(function(row,index){
+      row.classList.toggle('task-active',index===t.n);
+      row.classList.toggle('task-done',index<t.n);
+    });
+    if(!t.running){
+      var finish=function(){
+        if(panel.isConnected && S.publication===t)panel.innerHTML=taskMarkup(t);
+      };
+      if(motionEnabled())setTimeout(finish,480);else finish();
+    }
+  }
   function taskMarkup(t) {
     if (t.n===t.items.length) return '<div class="publication-success" role="status"><span>'+I('check')+'</span><h3>Your website is ready</h3>'+
       '<button class="btn publish-primary task-view" data-task-view="published">View my website</button></div>';
@@ -1701,8 +1737,7 @@
         persistChat();renderBar();
         announce('Demo publication complete.');
       } else setTimeout(advancePublication,NS.reducedMotion?100:650);
-      var panel=$('.publication-dialog .task-progress');
-      if(panel)panel.innerHTML=taskMarkup(t);
+      updatePublicationPanel(t);
     }
     setTimeout(advancePublication,NS.reducedMotion?100:650);
   }
@@ -2327,7 +2362,7 @@
     $('span', toggle).textContent = count + ' of ' + SETUP_STEPS.length;
     meter.max = SETUP_STEPS.length;
     meter.value = count;
-    $('.journey-track i', card).style.transform = 'scaleX(' + (count / meter.max) + ')';
+    fillProgress($('.journey-track i',card),count,meter.max);
     if (caption.textContent !== title) caption.textContent = title;
     if (changed) {
       var counter = $('span', toggle);

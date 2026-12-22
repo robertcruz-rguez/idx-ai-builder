@@ -1,5 +1,5 @@
 /* IDXBoost Core · semantic tokens scoped to the builder chrome. */
-#bar, #app > .start, #app > .setup, #app > .template-gallery, #aiPanel, #app .pv__bar, #app .pv-pending, .dlg {
+#bar, #app > .start, #app > .setup, #app > .template-gallery, #aiPanel, #chatReturn, #app .pv__bar, #app .pv-pending, .dlg {
   --idx-raw-white: #FFFFFF;
   --idx-raw-cloud: #F5F8FB;
   --idx-raw-mist: #E1E8ED;
@@ -80,7 +80,7 @@
 }
 
 /* Leave client themes inside the preview alone. */
-#bar, #app .start, #app .setup, #app .template-gallery, #aiPanel, #app .pv__bar, #app .pv-pending, .dlg {
+#bar, #app .start, #app .setup, #app .template-gallery, #aiPanel, #chatReturn, #app .pv__bar, #app .pv-pending, .dlg {
   --font-head: var(--font-sans);
   --idx-blue: var(--idx-action);
   --idx-blue-strong: var(--idx-hover);
@@ -90,7 +90,7 @@
   --radius: 8px;
   --radius-sm: 8px;
 }
-#bar button:focus-visible, #app .start button:focus-visible, #aiPanel button:focus-visible,
+#chatReturn:focus-visible, #bar button:focus-visible, #app .start button:focus-visible, #aiPanel button:focus-visible,
 #app .pv__bar button:focus-visible, #app .setup :focus-visible {
   outline: 2px solid var(--idx-focus); outline-offset: 2px;
 }
@@ -594,21 +594,23 @@
 /* Shared draft tools */
 #app #rv [hidden] {display:none!important}
 #app #rv #chatReturn {
-  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:20px;z-index:20;
-  display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:28px;
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:calc(28px + env(safe-area-inset-right));z-index:20;
+  display:flex;align-items:center;gap:8px;padding:12px 20px;border:2px solid #fff;border-radius:28px;
   background:var(--idx-action);color:#fff;box-shadow:0 4px 18px #34233233;
   font:600 15px/22px var(--font-sans);cursor:pointer;
 }
-#chatReturn svg {width:20px;height:20px}
+#chatReturn svg {width:20px;height:20px;filter:brightness(0) invert(1)}
+#app #rv #chatReturn:active {background:var(--idx-pressed)}
+#app #rv [data-switch-mode] svg {width:18px;height:18px}
 #app #rv #chatReturn:hover {background:var(--idx-hover)}
 #app #rv.is-editing #chatReturn {display:none}
 #app #rv [data-switch-mode] {
   background:white;border:1px solid var(--idx-divider);border-radius:8px;padding:6px 10px;
   min-height:36px;color:var(--idx-title);font:600 13px/20px var(--font-sans);cursor:pointer;
 }
-#app #rv [data-switch-mode] {margin-left:auto}
+#app #rv [data-switch-mode] {margin-left:auto;display:inline-flex;align-items:center;gap:6px}
 #app #rv .as__head {gap:8px}
-#app #rv .as__head [data-switch-mode]:not([hidden]) + #asToggle {margin-left:0}
+#app #rv .as__head #asToggle {margin-left:auto}
 #app #rv [data-switch-mode]:hover {color:var(--idx-action);border-color:currentColor}
 #app #rv.is-visual-guide .visual-guide-options {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
 #app #rv .visual-guide-options .cms-theme {width:100%;max-width:none;box-sizing:border-box}

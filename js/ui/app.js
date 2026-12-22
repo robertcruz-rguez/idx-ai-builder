@@ -540,7 +540,7 @@
       if (pinned) log.scrollTop = log.scrollHeight;
     });
     $('#chatReturn').onclick=focusAI;
-    $('#asToggle').insertAdjacentHTML('beforebegin','<button type="button" class="btn" data-switch-mode>'+ (S.visualGuide ? 'Ask AI' : 'Visual builder')+'</button>');
+    if(S.visualGuide) $('#asToggle').insertAdjacentHTML('beforebegin','<button type="button" class="btn" data-switch-mode>'+I('sparkles')+'Ask AI</button>');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(inp.value); } });
     $('#rvSend').addEventListener('click', function () { sendChat(inp.value); });
     if (tablet() && !S.visualGuide && !S.rv.touched && !setupPending()) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
@@ -642,7 +642,6 @@
     $('#pageAction').textContent=pending?'Preview pages':'Edit pages';
     $('#pageToggle').title=pending?'Browse your website pages':'Choose a page and edit its sections';
 
-    $('[data-switch-mode]').hidden = pending;
     $('#pageToggle').disabled = !!(F() && F().step === 'generating');
   }
   document.addEventListener('pointerdown',function(e){var p=$('#pagePicker');if(p&&!p.hidden&&!e.target.closest('.page-nav,.guide-pages'))togglePicker(false);});
@@ -865,7 +864,7 @@
   function syncAIButton() { var b = $('#asToggle'); if (!b) return;
     $('#chatReturn').hidden=!!S.visualGuide || (mobile() ? !!S.rv.chatOpen : !S.rv.collapsed);
     if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
-  function focusAI() { S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
+  function focusAI() { togglePicker(false); S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;
     if ((t = e.target.closest('[data-close]'))) return closePop(true);
@@ -1567,7 +1566,7 @@
     return true;
   }
   app.addEventListener('click',function(e){
-    if(e.target.closest('[data-switch-mode]'))return switchWorkspace(!S.visualGuide);
+    if(e.target.closest('[data-switch-mode]'))return switchWorkspace(false);
     if(e.target.closest('[data-colors]')){
       var dialog=extensionDialog('Website colors',accentChoices(),'color-dialog');
       dialog.node.onclick=function(ev){

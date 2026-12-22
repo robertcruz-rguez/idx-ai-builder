@@ -45,8 +45,12 @@
   --idx-info: var(--idx-raw-ice);
   --idx-accent: var(--idx-raw-coral);
   --idx-button-bg: var(--idx-action);
-  --idx-button-hover: var(--idx-hover);
-  --idx-button-pressed: var(--idx-pressed);
+  --idx-button-hover: var(--idx-raw-navy);
+  --idx-button-pressed: var(--idx-raw-navy);
+  /* CMS native gradient reference; text-safe coral for normal-size labels. */
+  --idx-cms-gradient: linear-gradient(90deg, var(--idx-raw-coral), var(--idx-raw-berry));
+  --idx-button-gradient: linear-gradient(90deg, #D43949, var(--idx-raw-berry));
+  --idx-button-neutral: linear-gradient(180deg, #fff, #f1f1f1);
   --idx-button-text: var(--idx-contrast);
   --idx-field-border: var(--idx-outline);
   --idx-field-error: var(--idx-danger);
@@ -804,17 +808,6 @@ details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
   #app #rv #pagePicker {top:auto;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;max-height:54vh}
 }
 
-/* Only enabled primary actions. The publication success CTA uses publish-primary alone. */
-#bar .bar__actions .publish-primary:enabled,
-#app .btn.btn--primary:enabled,
-#app .publication-success .publish-primary:enabled,
-#app .start .pick--ai:enabled .pick-action,
-#aiPanel .inline-choices .setup-choice.setup-build:enabled,
-.dlg .btn.btn--primary:enabled,
-.publication-dialog .dlg .publish-primary:enabled {
-  background-image:linear-gradient(110deg,#d7475b,#a33265)!important
-}
-
 /* Chat launcher is independent of the Builder button variants. */
 #app #rv .as__head #asToggle {width:40px;height:40px;flex:0 0 40px;padding:0;border:none;border-radius:10px;color:var(--idx-title)}
 #app #rv .as__head #asToggle:hover {color:var(--idx-action);background:var(--idx-selected)}
@@ -855,4 +848,116 @@ details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
 @media(max-width:760px){
   #app #rv.is-editing #editDock .pop--dock {animation:none;transform:none}
   #app #rv.is-editing #editDock {padding-bottom:8px}
+}
+
+/* Core 0.2.2 — CMS controls. Client preview, icon controls and chat launcher
+   retain their own sizing and interaction patterns. */
+#app .start .pick .pick-action {
+  min-height:44px;border-radius:4px;font:600 13px/20px var(--font-sans)
+}
+#app .start .pick--visual .pick-action {
+  background:var(--idx-button-neutral);color:#333;border-color:#e8e8e8;font-weight:700
+}
+#app .start .pick--visual:hover .pick-action {
+  background:#f1f1f1;color:var(--idx-title);border-color:var(--idx-outline)
+}
+#bar .bar__actions .btn:not(.btn--icon),
+#app .start .btn:not(.btn--icon),
+#app .setup .btn:not(.btn--icon),
+#app .template-gallery .btn:not(.btn--icon),
+#app #rv.is-visual-guide .visual-guide-actions .btn,
+#app #rv #editDock .editor-actions .btn,
+#app #rv #aiPanel .draft-card .draft-action,
+#app #rv #aiPanel .draft-actions .btn,
+.dlg .btn:not(.btn--icon),
+.publication-dialog .dlg .btn:not(.btn--icon) {
+  border-radius:4px;min-height:40px;font:700 13px/20px var(--font-sans)
+}
+#bar .bar__actions .btn:not(.btn--icon):not(.btn--primary):not(.publish-primary):enabled,
+#app :is(.setup,.template-gallery) .btn:not(.btn--icon):not(.btn--primary):enabled,
+#app #rv.is-visual-guide .visual-guide-actions .btn:not(.btn--primary):enabled,
+#app #rv #editDock .editor-actions .btn:not(.btn--primary):enabled,
+#app #rv #aiPanel .draft-card .draft-action:not(.btn--primary):enabled,
+#app #rv #aiPanel .draft-actions .btn:not(.btn--primary):enabled,
+.dlg .btn:not(.btn--icon):not(.btn--primary):not(.publish-primary):enabled {
+  background:var(--idx-button-neutral);color:#333;border:1px solid #e8e8e8!important;box-shadow:none
+}
+#bar .bar__actions .btn:not(.btn--icon):not(.btn--primary):not(.publish-primary):enabled:hover,
+#app :is(.setup,.template-gallery) .btn:not(.btn--icon):not(.btn--primary):enabled:hover,
+#app #rv.is-visual-guide .visual-guide-actions .btn:not(.btn--primary):enabled:hover,
+#app #rv #editDock .editor-actions .btn:not(.btn--primary):enabled:hover,
+#app #rv #aiPanel .draft-card .draft-action:not(.btn--primary):enabled:hover,
+#app #rv #aiPanel .draft-actions .btn:not(.btn--primary):enabled:hover,
+.dlg .btn:not(.btn--icon):not(.btn--primary):not(.publish-primary):enabled:hover {
+  background:#f1f1f1;border-color:var(--idx-outline)!important;color:var(--idx-title)
+}
+/* Primary CTA: accessible gradient only in the resting state, navy on hover/press. */
+#bar .bar__actions .publish-primary,
+#app .btn.btn--primary:not(#rvSend):not(.btn--icon),
+#app #rv.is-visual-guide .visual-guide-actions .btn.btn--primary,
+#app #rv #editDock .editor-actions .btn.btn--primary,
+#app #rv #aiPanel .draft-card .draft-action.btn--primary,
+#app #rv #aiPanel .draft-actions .btn.btn--primary,
+#app #rv #aiPanel .inline-choices .setup-choice.setup-build,
+#app .publication-success .publish-primary,
+#aiPanel .inline-choices .setup-choice.setup-build,
+.dlg .btn.btn--primary,
+.publication-dialog .dlg .publish-primary {
+  min-height:43px;border-radius:4px;font:600 13px/20px var(--font-sans)
+}
+#bar .bar__actions .publish-primary:enabled,
+#app .btn.btn--primary:not(#rvSend):not(.btn--icon):enabled,
+#app .publication-success .publish-primary:enabled,
+#app .start .pick--ai:enabled .pick-action,
+#aiPanel .inline-choices .setup-choice.setup-build:enabled,
+.dlg .btn.btn--primary:enabled,
+.publication-dialog .dlg .publish-primary:enabled {
+  color:#fff!important;background:var(--idx-button-gradient)!important;box-shadow:none
+}
+#bar .bar__actions .publish-primary:enabled:is(:hover,:active),
+#app .btn.btn--primary:not(#rvSend):not(.btn--icon):enabled:is(:hover,:active),
+#app .publication-success .publish-primary:enabled:is(:hover,:active),
+#app .start .pick--ai:enabled:is(:hover,:active) .pick-action,
+#aiPanel .inline-choices .setup-choice.setup-build:enabled:is(:hover,:active),
+.dlg .btn.btn--primary:enabled:is(:hover,:active),
+.publication-dialog .dlg .publish-primary:enabled:is(:hover,:active) {
+  background:var(--idx-button-hover)!important;box-shadow:none;filter:none
+}
+#bar .bar__actions .publish-primary:disabled,
+#app .btn.btn--primary:not(#rvSend):disabled,
+#aiPanel .inline-choices .setup-choice.setup-build:disabled,
+.dlg .btn.btn--primary:disabled,
+.publication-dialog .dlg .publish-primary:disabled {
+  color:var(--idx-muted)!important;background:var(--idx-divider)!important;box-shadow:none;opacity:1
+}
+/* Native form geometry; retain Core's higher-contrast field and focus borders. */
+#app .setup__main :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+#app #aiPanel .draft-card input:not([type=checkbox]):not([type=radio]),
+#app #rv #editDock .editor-fields .fld :is(input:not([type=checkbox]):not([type=radio]),select,textarea),
+#app #aiPanel .custom-panel :is(input:not([type=color]),select),
+.dlg .fld :is(input:not([type=checkbox]):not([type=radio]),select,textarea) {
+  min-height:45px;border:1px solid var(--idx-outline);border-radius:6px;font:400 14px/20px var(--font-sans)
+}
+#app .setup__main :is(input,select,textarea):focus-visible,
+#app #aiPanel .draft-card input:focus-visible,
+#app #rv #editDock .editor-fields .fld :is(input,select,textarea):focus-visible,
+#app #aiPanel .custom-panel :is(input,select):focus-visible,
+.dlg .fld :is(input,select,textarea):focus-visible {
+  border-color:var(--idx-focus);outline:2px solid var(--idx-focus);outline-offset:2px;box-shadow:none
+}
+@media(max-width:760px){
+  #bar .bar__actions .publish-primary,
+  #app .btn.btn--primary:not(#rvSend):not(.btn--icon),
+  #app .publication-success .publish-primary,
+  #app #rv.is-visual-guide .visual-guide-actions .btn,
+  #app #rv.is-visual-guide .visual-guide-actions .btn.btn--primary,
+  #app #rv #editDock .editor-actions .btn,
+  #app #rv #editDock .editor-actions .btn.btn--primary,
+  #app #rv #aiPanel .draft-card .draft-action,
+  #app #rv #aiPanel .draft-card .draft-action.btn--primary,
+  #app #rv #aiPanel .draft-actions .btn,
+  #app #rv #aiPanel .draft-actions .btn.btn--primary,
+  #app #rv #aiPanel .inline-choices .setup-choice.setup-build,
+  .dlg .btn:not(.btn--icon),
+  .publication-dialog .dlg .btn:not(.btn--icon) {min-height:44px}
 }

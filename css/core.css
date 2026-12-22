@@ -610,8 +610,8 @@
 /* Shared draft tools */
 #app #rv [hidden] {display:none!important}
 #app #rv #chatReturn {
-  position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:calc(24px + env(safe-area-inset-left));z-index:20;
-  display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border:0;border-radius:28px;overflow:hidden;
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:calc(28px + env(safe-area-inset-right));z-index:20;
+  display:flex;align-items:center;gap:8px;padding:12px 20px;border:2px solid #fff;border-radius:28px;
   background:var(--idx-action);color:#fff;box-shadow:0 4px 18px #34233233;
   font:600 15px/22px var(--font-sans);cursor:pointer;
 }
@@ -804,45 +804,13 @@ details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
   #app #rv #pagePicker {top:auto;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;max-height:54vh}
 }
 
-/* Builder actions only. Website templates retain their own palette. */
-#app #rv .as__head #asToggle {
-  display:inline-grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
-  padding:0;border:none;border-radius:10px;background:transparent;color:var(--idx-title)
-}
-#app #rv .as__head #asToggle:hover, #app #rv .as__head #asToggle:focus {
-  color:var(--idx-action);background:linear-gradient(115deg,#fff8fa,#f9e6ef)
-}
-#bar .btn:not(.btn--ghost):not(.btn--primary),
-#app .btn:not(.btn--ghost):not(.btn--icon):not(.btn--primary),
-.dlg .btn:not(.btn--primary):not(.btn--icon):not(.btn--ghost),
-#app .start .pick--visual .pick-action {
-  background-image:linear-gradient(110deg,#fff,#fcf0f5)!important
-}
-#bar .btn--ghost:enabled:hover,#app .btn--ghost:enabled:hover,.dlg .btn--icon:hover,#app .linkbtn:hover {
-  background-image:linear-gradient(110deg,#fff8fa,#faeaf1)
-}
-#bar .bar__actions .btn.publish-primary,#app button.btn.btn--primary,
-.dlg button.btn.btn--primary,.publication-dialog .dlg button.publish-primary,
-#aiPanel .inline-choices .setup-choice.setup-build,#app .start .pick--ai .pick-action,
-#app #rv #aiPanel #rvComposer.has-text #rvSend,#app #rv #chatReturn {
-  background-image:linear-gradient(110deg,#d7475b,#a33265)!important;
-  color:white;transition:filter .18s,box-shadow .18s
-}
-#bar .bar__actions .btn.publish-primary:enabled:hover,#app button.btn.btn--primary:enabled:hover,
-.dlg .btn:enabled:hover,#app .pick:hover .pick-action,#app #rv #chatReturn:hover {
-  filter:brightness(.95)
-}
-#bar .bar__actions .btn.publish-primary:disabled,#app button.btn.btn--primary:disabled,
-.dlg button.btn.btn--primary:disabled,#app #rv #aiPanel #rvComposer #rvSend:disabled,
-#app #rv #aiPanel .editor-actions button.btn:disabled,#app #rv #aiPanel .draft-actions button.btn:disabled,
-#aiPanel .inline-choices .setup-choice.setup-build:disabled {
-  background-image:linear-gradient(110deg,#e8e6ea,#dcdde4)!important;color:#596371!important;opacity:1
-}
-@media (prefers-reduced-motion:no-preference) {
-  #chatReturn:not([hidden])::after {
-    content:"";position:absolute;inset:0;pointer-events:none;
-    background:linear-gradient(110deg,transparent 30%,#ffffff48,transparent 70%);
-    animation:idx-return-shine .55s .12s ease-out both
-  }
-  @keyframes idx-return-shine {from{transform:translateX(-105%)}to{transform:translateX(105%)}}
+/* Only enabled primary actions. The publication success CTA uses publish-primary alone. */
+#bar .bar__actions .publish-primary:enabled,
+#app .btn.btn--primary:enabled,
+#app .publication-success .publish-primary:enabled,
+#app .start .pick--ai:enabled .pick-action,
+#aiPanel .inline-choices .setup-choice.setup-build:enabled,
+.dlg .btn.btn--primary:enabled,
+.publication-dialog .dlg .publish-primary:enabled {
+  background-image:linear-gradient(110deg,#d7475b,#a33265)!important
 }

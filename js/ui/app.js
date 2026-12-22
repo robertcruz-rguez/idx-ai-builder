@@ -531,7 +531,7 @@
   }
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
-      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Minimize chat" title="Minimize chat"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>' +
+      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Message the website assistant</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
@@ -864,16 +864,9 @@
   function apply(ops, label, opts) {
     try { store.apply(ops, label); return true; } catch (err) { toast(err.message); announce(err.message); return false; }
   }
-  function syncAIButton() {
-    var b = $('#asToggle'); if (!b) return;
-    var expanded = mobile() ? !!S.rv.chatOpen : !S.rv.collapsed;
-    var launcher = $('#chatReturn');
-    launcher.hidden = !!S.visualGuide || expanded;
-    b.setAttribute('aria-expanded', String(expanded));
-    b.title = expanded ? 'Minimize chat' : 'Open chat';
-    b.setAttribute('aria-label', b.title);
-    if (!launcher.hidden && document.activeElement === b) launcher.focus({preventScroll:true});
-  }
+  function syncAIButton() { var b = $('#asToggle'); if (!b) return;
+    $('#chatReturn').hidden=!!S.visualGuide || (mobile() ? !!S.rv.chatOpen : !S.rv.collapsed);
+    if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
   function focusAI() { togglePicker(false); S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;

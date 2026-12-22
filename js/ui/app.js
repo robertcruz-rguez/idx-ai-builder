@@ -31,7 +31,7 @@
         '<button type="button" class="btn cms-preview" data-bar="preview" aria-label="Preview">' + I('eye') + '<span>Preview</span></button>' +
         '<span class="publication-state" data-state="'+publicationState()+'">'+esc(publicationState())+'</span><button type="button" class="btn btn--primary publish-primary" data-bar="publish"'+(setupPending()?' disabled title="Create your draft before publishing"':'')+'>'+(publicationState()==='Publishing'?'View progress':publicationState()==='Published (demo)'?'Publication':'Publish')+'</button>';
     } else if (S.screen === 'setup') {
-      acts = '<button type="button" class="btn" data-bar="back">' + MI('chevron_left') + 'Back to preview</button>';
+      acts = '<button type="button" class="btn" data-bar="back">Back to preview</button>';
     }
     document.documentElement.classList.toggle('has-visual-timeline',!!visual);
     bar.className = 'bar' + (visual?' has-guide':'') + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
@@ -114,7 +114,7 @@
       '<span class="pick-mode"><span aria-hidden="true">' + (ai ? I('sparkles') : MI('layers')) + '</span>' + label +
       (ai && !existing ? '<span class="pick-badge">About 5 min</span>' : '') + '</span>' +
       '<strong>' + title + '</strong><span class="muted">' + copy + '</span>' +
-      '<span class="pick-action">' + action + '<span aria-hidden="true">' + MI('chevron_right') + '</span></span></button>';
+      '<span class="pick-action">' + action + '</span></button>';
   }
 
   function renderStart() {
@@ -142,7 +142,7 @@
   }
   function renderTemplates(){
     var keys=Object.keys(NS.PRESET_META);
-    app.innerHTML='<main class="screen template-gallery"><div class="template-inner"><button class="linkbtn" id="templateBack" type="button">'+MI('chevron_left')+' Back</button><header><p class="visual-label">Visual builder</p><h1>Choose your website template</h1><p class="muted">Explore four real estate styles. Preview a template, then customize it in the editor. Sample profile and listings are included.</p></header><div class="template-grid">'+keys.map(function(k){
+    app.innerHTML='<main class="screen template-gallery"><div class="template-inner"><button class="linkbtn" id="templateBack" type="button">Back</button><header><p class="visual-label">Visual builder</p><h1>Choose your website template</h1><p class="muted">Explore four real estate styles. Preview a template, then customize it in the editor. Sample profile and listings are included.</p></header><div class="template-grid">'+keys.map(function(k){
       var p=NS.PRESET_DATA[k],m=NS.PRESET_META[k],site=NS.compose(templateAnswers(k));
       return '<article class="template-card"><div class="template-window"><div class="template-browser"><i></i><i></i><i></i><span>Website preview</span></div><div class="template-crop"><div class="template-mini">'+NS.renderSite(site,'home',{})+'</div></div></div><div class="template-info"><div><strong>'+esc(m.name)+'</strong><div class="template-swatches">'+Object.values(p.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</div></div><div class="template-actions"><button class="btn" type="button" data-template-preview="'+k+'">Preview</button><button class="btn btn--primary" type="button" data-template-use="'+k+'">Use template</button></div></div></article>';
     }).join('')+'</div></div></main>';
@@ -210,10 +210,10 @@
       body='<section class="draft-card" id="visualReview">' + reviewMarkup(null) + '</section>';
     }
     var heading = ['Choose your template','Make it yours','Choose your pages','Is this you?'][g.step];
-    var back = g.step && !g.fromReview ? '<button class="btn" data-guide-step="'+(g.step-1)+'">'+MI('chevron_left')+' Back</button>' : '';
+    var back = g.step && !g.fromReview ? '<button class="btn" data-guide-step="'+(g.step-1)+'">Back</button>' : '';
     var next = g.step === 4 ? '<button class="btn" data-guide-settings>Website settings</button>' :
       '<button class="btn btn--primary" data-guide-step="'+(g.fromReview ? 4 : g.step+1)+'">' +
-      (g.fromReview ? 'Return to review' : 'Continue') + MI('chevron_right')+'</button>';
+      (g.fromReview ? 'Return to review' : 'Continue') + '</button>';
     c.innerHTML='<div class="visual-guide"><div class="visual-guide-body'+(g.step===4?' is-review-step':'')+'">' +
       '<small class="guide-kicker">STEP '+(g.step+1)+' OF 5 · '+names[g.step].toUpperCase()+'</small>' +
       (heading ? '<h2>'+heading+'</h2>' : '') + body +
@@ -531,7 +531,7 @@
   }
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
-      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
+      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Minimize chat" title="Minimize chat"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Message the website assistant</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
@@ -864,9 +864,16 @@
   function apply(ops, label, opts) {
     try { store.apply(ops, label); return true; } catch (err) { toast(err.message); announce(err.message); return false; }
   }
-  function syncAIButton() { var b = $('#asToggle'); if (!b) return;
-    $('#chatReturn').hidden=!!S.visualGuide || (mobile() ? !!S.rv.chatOpen : !S.rv.collapsed);
-    if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
+  function syncAIButton() {
+    var b = $('#asToggle'); if (!b) return;
+    var expanded = mobile() ? !!S.rv.chatOpen : !S.rv.collapsed;
+    var launcher = $('#chatReturn');
+    launcher.hidden = !!S.visualGuide || expanded;
+    b.setAttribute('aria-expanded', String(expanded));
+    b.title = expanded ? 'Minimize chat' : 'Open chat';
+    b.setAttribute('aria-label', b.title);
+    if (!launcher.hidden && document.activeElement === b) launcher.focus({preventScroll:true});
+  }
   function focusAI() { togglePicker(false); S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;

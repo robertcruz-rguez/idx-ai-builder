@@ -184,15 +184,34 @@
       tile.style.setProperty('--tile-scale',String(tile.clientWidth/1000));
     });
   }
+  function customPanel(group,site){
+    var fields=NS.designFields(site.meta.stylePreset)[group];
+    return '<details class="custom-panel" data-group="'+group+'"><summary>Customize '+group+'</summary>'+
+      fields.map(function(f){
+        var raw=f[0]==='accent'?(NS.accents[site.settings.accent]||site.settings.accent):(site.settings[group]||{})[f[0]];
+        var value=NS.designValue(f,raw);
+        if(value===null)value=f[2];
+        var attr=' data-custom="'+f[0]+'"';
+        var control=Array.isArray(f[3])?'<select'+attr+'>'+f[3].map(function(x){
+          return '<option'+(value===x?' selected':'')+'>'+esc(x)+'</option>';
+        }).join('')+'</select>':f[3]==='color'?'<input type="color"'+attr+' value="'+esc(value)+'">':
+          '<input type="number"'+attr+' min="'+f[3]+'" max="'+f[4]+'" value="'+value+'"><small>px</small>';
+        return '<label><span>'+f[1]+'</span>'+control+'</label>';
+      }).join('')+'<button type="button" class="linkbtn" data-reset-design>Reset to default</button></details>';
+  }
   function visualGuide(){
     var g=S.visualGuide, c=$('#ctx');if(!g||!c)return;
+    var previous=$('.custom-panel',c);
+    var keepOpen=previous && previous.open && previous.dataset.group===['layout','styles'][g.step];
+    var oldScroll=keepOpen?$('.visual-guide-body',c).scrollTop:0;
     var names=['Template','Brand','Pages','Profile','Review'], site=store.site;
     var body='';
     if(g.step===0){
-      body='<p class="muted">Choose a starting point for your website.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme guide-template" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-template-preview" inert aria-hidden="true"><span></span></span><strong>'+esc(NS.PRESET_META[k].name)+'</strong></button>';}).join('')+'</div>';
+      body='<p class="muted">Choose a starting point for your website.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme guide-template" data-guide-preset="'+esc(k)+'" aria-pressed="'+((site.settings.layoutPreset||site.meta.stylePreset)===k)+'"><span class="guide-template-preview" inert aria-hidden="true"><span></span></span><strong>'+esc(NS.PRESET_META[k].name)+'</strong></button>';}).join('')+'</div>';
+      body+=customPanel('layout',site);
     }else if(g.step===1){
-      body='<p class="muted">Choose a style or adjust the accent color.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
-    body+=accentChoices();
+      body='<p class="muted">Choose a palette and font pairing.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
+      body+=customPanel('styles',site);
     }else if(g.step===2){
       body='<p class="muted">Choose which links appear in your website menu.</p>' +
         '<div class="guide-pages" role="group" aria-label="Navigation pages">' + site.navigation.map(function(n,i){
@@ -221,13 +240,27 @@
 
     if (g.step === 0) {
       c.querySelectorAll('.guide-template').forEach(function(tile){
-        var preview=Object.assign({},site,{meta:Object.assign({},site.meta,{stylePreset:tile.dataset.guidePreset})});
+        var preview=Object.assign({},site,{settings:Object.assign({},site.settings,{layoutPreset:tile.dataset.guidePreset}),meta:Object.assign({},site.meta,{stylePreset:tile.dataset.guidePreset})});
         $('.guide-template-preview>span',tile).innerHTML=NS.renderSite(preview,'home',{});
       });
       scaleTemplates();
     }
+    var panel=$('.custom-panel',c), group=panel && panel.dataset.group;
+    if(keepOpen){panel.open=true;$('.visual-guide-body',c).scrollTop=oldScroll;}
+    function field(el){return NS.designFields(site.meta.stylePreset)[group].find(function(f){return f[0]===el.dataset.custom;});}
+    function read(el){return NS.designValue(field(el),el.type==='number'?el.valueAsNumber:el.value);}
+    c.oninput=function(e){
+      var el=e.target;if(!el.dataset.custom)return;
+      var x=read(el), root=$('#siteHost .site');
+      if(x!==null && root)root.style.setProperty(field(el)[5],NS.designCSS(field(el),x));
+    };
     c.onclick=function(e){
       var b=e.target.closest('button');if(!b)return;
+      if(b.hasAttribute('data-reset-design')){
+        var reset={};reset[group]={};if(group==='styles')reset.accent='';
+        apply({type:'setSettings',values:reset},'Reset '+group);
+        $('[data-reset-design]',c).focus({preventScroll:true});return;
+      }
       if(b.hasAttribute('data-guide-step')){changeGuideStep(Number(b.dataset.guideStep));return;}
       if(b.dataset.sourceType) {
         var listing=sourceFor(b.dataset.sourceType,site.profile);
@@ -236,7 +269,11 @@
       }
       if(b.dataset.guidePreset){
         var scroll=$('.visual-guide-body').scrollTop;
-        apply({type:'setPreset',preset:b.dataset.guidePreset},'Change website style');
+        var key=b.dataset.guidePreset;
+        var ops=[{type:'setPreset',preset:key}];
+        if(g.step===0)ops.push({type:'setSettings',values:{layoutPreset:key}});
+        else if(!store.site.settings.layoutPreset)ops.push({type:'setSettings',values:{layoutPreset:site.meta.stylePreset}});
+        apply(ops,'Change website style');
         $('.visual-guide-body').scrollTop=scroll;
         $('[data-guide-preset][aria-pressed="true"]',c).focus({preventScroll:true});
         return;
@@ -253,6 +290,15 @@
       if(destination!==undefined)changeGuideStep(destination,true);
     };
     c.onchange=function(e){
+      var el=e.target;
+      if(el.dataset.custom){
+        var name=el.dataset.custom,x=read(el),values={};
+        if(x===null){visualGuide();renderPreview();return;}
+        if(name==='accent')values.accent=x;
+        else {values[group]=Object.assign({},store.site.settings[group]);values[group][name]=x;}
+        apply({type:'setSettings',values:values,liveDesign:true},'Customize '+field(el)[1]);
+        return;
+      }
       if(!e.target.hasAttribute('data-guide-nav') || e.target.disabled)return;
       var index=Number(e.target.dataset.guideNav), scroll=$('.visual-guide-body').scrollTop;
       var items=site.navigation.map(function(n,i){return i===index ? Object.assign({},n,{visible:e.target.checked}) : n;});
@@ -531,7 +577,7 @@
   }
   function renderReview() {
     app.innerHTML = '<main class="screen rv' + (S.rv.collapsed ? ' is-collapsed' : '') + '" id="rv">' +
-      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Collapse Ask AI">Hide</button></div>' +
+      '<aside class="as" id="aiPanel" aria-label="Ask AI"><div class="as__head"><span class="idx-ai-mark" id="aiDot" aria-hidden="true">' + I('sparkles') + '</span><h2>Ask AI</h2><button type="button" class="btn btn--ghost btn--icon" id="asToggle" aria-controls="journeyProgress msgs ctx rvComposer" aria-expanded="true" aria-label="Minimize chat" title="Minimize chat"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"/></svg></button></div>' +
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Message the website assistant</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
@@ -549,7 +595,7 @@
       syncSend();
       if (pinned) log.scrollTop = log.scrollHeight;
     });
-    $('#chatReturn').onclick=focusAI;
+    $('#chatReturn').onclick=function(){ animateChat(true); };
     if(S.visualGuide) $('#asToggle').insertAdjacentHTML('beforebegin','<button type="button" class="btn" data-switch-mode>'+I('sparkles')+'Ask AI</button>');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(inp.value); } });
     $('#rvSend').addEventListener('click', function () { sendChat(inp.value); });
@@ -558,8 +604,8 @@
     inp.addEventListener('focus', function () { if (mobile() && !S.rv.chatOpen) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); syncAIButton(); } });
     $('#asToggle').addEventListener('click', function () {
       S.rv.touched = true;
-      if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); return; }
-      if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
+      animateChat(false);
+    });
     syncAIButton();
     $('#pageToggle').addEventListener('click', function () { togglePicker($('#pagePicker').hidden); });
     $('#pagePicker').addEventListener('click', function (e) {
@@ -591,6 +637,7 @@
       setTimeout(placeOverlay, 380);
     });
     $('#siteHost').addEventListener('click', onSiteClick);
+    $('#pvScroll').addEventListener('scroll',pinSectionTools,{passive:true});
     ['#ov', '#editDock'].forEach(function (sel) {
       $(sel).addEventListener('click', onOverlayClick);
       $(sel).addEventListener('input', editorChanged);
@@ -668,6 +715,13 @@
     }
     placeOverlay();
   }
+  function pinSectionTools(){
+    var tb=$('#ov .tbar');if(!tb || !S.rv.pop)return;
+    var frame=$('#frame').getBoundingClientRect(), viewport=$('#pvScroll').getBoundingClientRect();
+    var lower=Math.max(viewport.top,0)+8;
+    var upper=Math.min(viewport.bottom,innerHeight,mobile()?$('#editDock').getBoundingClientRect().top:innerHeight)-tb.offsetHeight-8;
+    tb.style.top=Math.max(0,Math.min(upper-frame.top,Math.max(lower-frame.top,Number(tb.dataset.origin))))+'px';
+  }
   function placeOverlay() {
     var ov = $('#ov'); if (!ov) return;
     var sec = curSection();
@@ -683,6 +737,8 @@
     var tb = ov.querySelector('.tbar');
     var left = Math.max(8, fw - tb.offsetWidth - 10);
     tb.style.left = left + 'px';
+    tb.dataset.origin=top+10;
+    pinSectionTools();
     if (S.rv.pop) { var pb = tb.querySelector('[data-tool="' + S.rv.pop + '"]'); if (pb) pb.setAttribute('aria-expanded', 'true'); }
   }
   // Keep a section's edits out of the shared draft until Save.
@@ -864,9 +920,42 @@
   function apply(ops, label, opts) {
     try { store.apply(ops, label); return true; } catch (err) { toast(err.message); announce(err.message); return false; }
   }
-  function syncAIButton() { var b = $('#asToggle'); if (!b) return;
-    $('#chatReturn').hidden=!!S.visualGuide || (mobile() ? !!S.rv.chatOpen : !S.rv.collapsed);
-    if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
+  function syncAIButton() {
+    var b=$('#asToggle'); if(!b)return;
+    var open=mobile()?S.rv.chatOpen:!S.rv.collapsed;
+    $('#chatReturn').hidden=!!S.visualGuide || !!open;
+    b.setAttribute('aria-expanded',String(!!open));
+  }
+  var chatMotion=[];
+  function animateChat(open){
+    var panel=$('#aiPanel'), pill=$('#chatReturn'), preview=$('#rv .pv');
+    chatMotion.forEach(function(a){a.cancel();});chatMotion=[];
+    var before=(open?pill:panel).getBoundingClientRect(), old=preview.getBoundingClientRect();
+    if(open)focusAI();
+    else {
+      S.rv.chatOpen=false; S.rv.collapsed=!mobile();
+      $('#rv').classList.toggle('is-collapsed',S.rv.collapsed);
+      $('#rv').classList.remove('is-chat-open');
+      syncAIButton();placeOverlay();pill.focus({preventScroll:true});
+    }
+    if(!motionEnabled() || !panel.animate)return;
+    function play(el,frames,ms,delay){
+      chatMotion.push(el.animate(frames,{duration:ms,delay:delay||0,fill:'backwards',easing:'cubic-bezier(.22,.78,.25,1)'}));
+    }
+    var after=(open?panel:pill).getBoundingClientRect(), next=preview.getBoundingClientRect();
+    if(old.width && next.width && old.width!==next.width){
+      play(preview,[{transformOrigin:'left center',transform:'translateX('+(old.left-next.left)+'px) scaleX('+old.width/next.width+')'},{transformOrigin:'left center',transform:'none'}],350);
+    }
+    // An empty layer connects the two shapes without stretching text or duplicating fields.
+    var shape=document.createElement('div');
+    shape.className='chat-morph';shape.setAttribute('aria-hidden','true');document.body.appendChild(shape);
+    function box(r,small){return {top:r.top+'px',left:r.left+'px',width:r.width+'px',height:r.height+'px',borderRadius:small?'28px':'16px',backgroundColor:small?'#ad3564':'#fff'};}
+    play(shape,[box(before,open),box(after,!open)],315);
+    var morph=chatMotion[chatMotion.length-1];
+    morph.oncancel=morph.onfinish=function(){shape.remove();};
+    play(open?panel:pill,[{opacity:0,transform:'translateY(5px)'},{opacity:1,transform:'none'}],170,open?195:245);
+    if(!open)play($('svg',pill),[{transform:'scale(.7) rotate(-28deg)'},{transform:'scale(1.1) rotate(6deg)'},{transform:'none'}],340,280);
+  }
   function focusAI() { togglePicker(false); S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;
@@ -1038,7 +1127,7 @@
     }
     text = (text || '').trim(); if (!text || S.busy) return;
     $('#rv').classList.remove('workspace-welcome');
-    if (mobile()) { S.rv.chatOpen=true; $('#rv').classList.add('is-chat-open'); $('#asToggle').setAttribute('aria-expanded','true'); }
+    if (mobile()) { S.rv.chatOpen=true; $('#rv').classList.add('is-chat-open'); syncAIButton(); }
     $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
     addMsg({ r: 'u', t: text });
     var low = text.toLowerCase();
@@ -1422,6 +1511,9 @@
   function doRedo() { var l = store.redo(); if (l) { toast('Redid: ' + l); announce('Redid ' + l); } }
   store.on(function (site, info) {
     if (S.screen === 'review') {
+      if(info.type==='apply' && info.ops && info.ops.length===1 && info.ops[0].liveDesign){
+        renderPreview();renderBar();persistChat();return;
+      }
       if (info.type==='apply' && info.ops && info.ops.length===1 && info.ops[0].type==='setSettings' && info.ops[0].values.excludedPages) {
         syncPublicationOptions(); renderBar(); return;
       }
@@ -2165,7 +2257,7 @@
     var a=f.agent,b=NS.BROKERAGE,parts=a.name.trim().split(/\s+/);
     var ctx={brokerage:b,profile:{name:a.name,firstName:parts[0],lastName:parts.slice(1).join(' '),email:a.email||'',phone:a.phone||'',city:a.city||b.markets[0],office:b.office,photoUrl:a.photoUrl||null}};
     if(f.listing&&f.listing.homes)ctx.listingSource={type:f.listing.type,label:f.listing.label,detail:f.listing.detail,homes:f.listing.homes.slice()};
-    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});var draft=NS.compose(ans,ctx);draft.settings.accent=store.site.settings.accent || '';draft.settings.excludedPages=store.site.settings.excludedPages || [];store.load(draft);}catch(e){console.warn('Draft preview update',e);}
+    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});var draft=NS.compose(ans,ctx);['layout','styles','layoutPreset'].forEach(function(k){draft.settings[k]=store.site.settings[k];});draft.settings.accent=store.site.settings.accent || '';draft.settings.excludedPages=store.site.settings.excludedPages || [];store.load(draft);}catch(e){console.warn('Draft preview update',e);}
   }
   function siteContext() {
     var f = F(), a = f.agent, b = NS.BROKERAGE, parts = a.name.trim().split(/\s+/);
@@ -2427,7 +2519,7 @@
       replies.map(function(o) {
         return '<button type="button" class="sug setup-choice" data-prompt="' + esc(o[1]) +
           '"><span class="choice-radio" aria-hidden="true"></span><span>' + esc(o[0]) +
-          '</span><span class="choice-arrow" aria-hidden="true">›</span></button>';
+          '</span></button>';
       }).join('') + '</div>';
     var log=$('#msgs'); if(opts && log){var choices=document.createElement('div'); choices.id='inlineChoices'; choices.className='inline-choices'; choices.innerHTML=opts; choices.onclick=function(e){var b=e.target.closest('[data-prompt]'); if(b) sendChat(b.dataset.prompt);}; log.appendChild(choices);
       // Show the question first when its answer card is taller than the viewport.

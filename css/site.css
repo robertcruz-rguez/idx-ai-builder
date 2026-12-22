@@ -4,7 +4,7 @@
 .site img{display:block;max-width:100%}
 .site a{color:var(--lnk);cursor:pointer}
 .s-sec{background:var(--bg);color:var(--fg);padding:var(--sec-pad) 0;position:relative;outline:none}
-.s-wrap{width:100%;max-width:1200px;margin:0 auto;padding:0 40px}
+.s-wrap{width:100%;max-width:var(--page-width,1200px);margin:0 auto;padding:0 40px}
 .s-center{text-align:center}
 .s-label{font-family:var(--f-label);font-weight:var(--w-label);letter-spacing:var(--ls-label);text-transform:uppercase;font-size:12.5px;color:var(--fg)}
 .s-h1{font-family:var(--f-head);font-weight:var(--w-head);line-height:var(--lh-head);font-size:var(--h1);color:var(--hd);margin:.35em 0 .35em}
@@ -12,7 +12,7 @@
 .s-h2{font-family:var(--f-head);font-weight:var(--w-head);line-height:var(--lh-head);font-size:var(--h2);color:var(--hd);margin:0 0 .55em}
 .s-h2--sm{font-size:calc(var(--h2)*.7)}
 .s-h3{font-family:var(--f-head);font-weight:var(--w-head);font-size:24px;color:var(--hd);margin:0 0 .3em}
-.s-lead{font-size:18.5px;margin:0 0 1.4em;max-width:640px;opacity:.92}
+.s-lead{font-size:var(--body-size,18.5px);margin:0 0 1.4em;max-width:640px;opacity:.92}
 .s-center .s-lead{margin-left:auto;margin-right:auto}
 .s-body{margin:0 0 1em;max-width:620px}
 .s-actions{display:flex;gap:12px;flex-wrap:wrap}
@@ -173,7 +173,7 @@
   .s-h1{font-size:calc(var(--h1)*.62)}
   .s-h1--page{font-size:calc(var(--h1)*.55)}
   .s-h2{font-size:calc(var(--h2)*.72)}
-  .s-lead{font-size:16.5px}
+  .s-lead{font-size:var(--body-size,16.5px)}
   .s-top__in span:nth-child(2){display:none}
   .s-nav__links{display:none}
   .s-burger{display:flex}
@@ -262,3 +262,9 @@
 .s-portrait--photo{overflow:hidden;background:var(--c-light)}
 .s-portrait--photo img{width:100%;height:100%;object-fit:cover;display:block}
 .s-avatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}
+.site .s-body {font-size:var(--body-size,inherit)}
+.site .s-hero.s-al-left .s-hero__txt {text-align:var(--align,left)}
+.site .s-hero.s-al-center .s-hero__txt {text-align:var(--align,center)}
+.site[style*="--align:center"] .s-hero__txt .s-lead {margin-inline:auto}
+.site[style*="--align:right"] .s-hero__txt .s-lead {margin-inline-start:auto}
+.site[style*="--align:"] .s-hero__txt .s-actions {justify-content:var(--align)}

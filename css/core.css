@@ -628,7 +628,7 @@
 #app #rv .as__head {gap:8px}
 #app #rv .as__head #asToggle {margin-left:auto}
 #app #rv [data-switch-mode]:hover {color:var(--idx-action);border-color:currentColor}
-#app #rv.is-visual-guide .visual-guide-options {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+#app #rv.is-visual-guide .visual-guide-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
 #app #rv .visual-guide-options .cms-theme {width:100%;max-width:none;box-sizing:border-box}
 #app #rv .guide-brand {display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;align-items:center;padding:16px}
 #app #rv .guide-brand .guide-font {grid-row:span 2}
@@ -653,7 +653,7 @@
   width:20px;height:20px;flex:none;accent-color:var(--idx-action);cursor:pointer;
 }
 #editDock .navrow input:disabled {opacity:.6}
-#editDock .navrow:has(:checked) {border-color:#e9cbd7;background:var(--idx-selected)}
+#editDock .navrow:has(:checked) {border-color:var(--idx-divider);background:white}
 [data-publish-pages] {padding:12px 14px;border:1px solid var(--idx-divider);border-radius:12px;font:600 14px/20px var(--font-sans)}
 [data-publish-pages] summary {color:var(--idx-action);cursor:pointer}
 [data-publish-pages] label {display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer}
@@ -715,7 +715,7 @@
   appearance:none;display:grid;place-content:center;flex:none;border:1px solid var(--idx-outline);
   width:22px;height:22px;border-radius:50%;background:white;
 }
-#app #rv #editDock .navrow [data-nvis]:checked {background:var(--idx-action);border-color:var(--idx-action)}
+#app #rv #editDock .navrow [data-nvis]:checked {background:#475569;border-color:#475569}
 #editDock .navrow [data-nvis]:checked:before {content:"";width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 #app #rv .guide-template-preview [data-sid] {outline:none}
 
@@ -813,4 +813,46 @@ details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
 .dlg .btn.btn--primary:enabled,
 .publication-dialog .dlg .publish-primary:enabled {
   background-image:linear-gradient(110deg,#d7475b,#a33265)!important
+}
+
+/* Chat launcher is independent of the Builder button variants. */
+#app #rv .as__head #asToggle {width:40px;height:40px;flex:0 0 40px;padding:0;border:none;border-radius:10px;color:var(--idx-title)}
+#app #rv .as__head #asToggle:hover {color:var(--idx-action);background:var(--idx-selected)}
+#app #rv #chatReturn {
+  left:calc(24px + env(safe-area-inset-left));right:auto;bottom:calc(24px + env(safe-area-inset-bottom));
+  height:48px;padding:0 20px;border:0;overflow:hidden;background:linear-gradient(110deg,#d7475b,#a33265);
+  font-size:16px;box-shadow:0 5px 18px #691d4040
+}
+#app #rv #chatReturn:hover {filter:brightness(.94)}
+.chat-morph {position:fixed;pointer-events:none;z-index:19;box-shadow:0 6px 22px #27344a18}
+@media(prefers-reduced-motion:no-preference){
+  #chatReturn:not([hidden])::after {content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 25%,#ffffff45,transparent 75%);animation:chat-glint .48s .32s ease-out both}
+  @keyframes chat-glint {from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+}
+#app #rv.is-visual-guide .visual-guide-options {gap:10px}
+#app #rv .visual-guide-options .guide-brand {grid-template-columns:minmax(0,1fr);padding:12px;gap:4px}
+#app #rv .guide-brand .guide-font {grid-row:auto}
+#app #rv .guide-brand strong {font-size:13px;line-height:17px}
+#app #rv .guide-brand .cms-swatches {align-self:end}
+#app #rv .guide-template-preview {height:98px}
+#app #rv .guide-template strong {font-size:13px;line-height:18px;padding:9px}
+#aiPanel .custom-panel {background:white;border:1px solid var(--idx-divider);border-radius:12px;padding:0 14px}
+#aiPanel .custom-panel summary {cursor:pointer;font:600 15px/22px var(--font-sans);padding:14px 0}
+#aiPanel .custom-panel label {display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--idx-divider);font:500 14px/20px var(--font-sans)}
+#aiPanel .custom-panel label span {flex:1}
+#aiPanel .custom-panel input,#aiPanel .custom-panel select {width:78px;height:38px;border:1px solid #d7dde5;border-radius:8px;background:#fff;color:var(--idx-title);padding:4px 8px;font:inherit}
+#aiPanel .custom-panel input[type=color] {width:56px;cursor:pointer;padding:2px}
+#aiPanel .custom-panel select {width:55%;min-width:0}
+#aiPanel .custom-panel .linkbtn {color:var(--idx-action);padding:12px 0;font-weight:600}
+#app #rv #editDock .pop--dock {display:grid;grid-template-rows:minmax(0,1fr) auto}
+#app #rv #editDock .editor-actions {position:sticky;bottom:0;z-index:4;box-shadow:0 -4px 14px #23344b0b}
+#app #rv #editDock .navrow {background:white;border-color:var(--idx-divider)}
+#app #rv #editDock .navrow .mini {color:#475569;border-color:transparent;background:#f5f7fa}
+@media(max-width:760px){
+  #app #rv.is-editing #editDock {box-sizing:border-box;bottom:0;max-height:52dvh}
+}
+@media(max-width:760px){
+  #app #rv.is-editing #editDock .pop--dock {animation:none;transform:none}
+  #app #rv.is-editing #editDock {padding-bottom:8px}
 }

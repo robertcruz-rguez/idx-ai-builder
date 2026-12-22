@@ -15,7 +15,39 @@
   NS.imgSrc = imgSrc;
 
   NS.accents = {blue:'#245AAA', green:'#12664E', plum:'#84305D', navy:'#233A57', bronze:'#885B27'};
-  NS.presetVars = function (key, accent) {
+  // Shared by the controls and renderer. Only bounded values reach inline CSS.
+  NS.designFields = function(key) {
+    var t=NS.PRESET_DATA[key];
+    return {
+      layout:[
+        ['width','Page width',1200,840,1600,'--page-width'],
+        ['spacing','Section spacing',t.section==='spacious'?112:84,24,144,'--sec-pad'],
+        ['radius','Image corners',t.imageRadius,0,48,'--img-r'],
+        ['align','Hero alignment','Default',['Default','Left','Center','Right'],'','--align']
+      ],
+      styles:[
+        ['accent','Brand color',t.palette.accent,'color','','--c-accent'],
+        ['heading','Heading font',t.heading.font,Object.keys(NS.PRESET_DATA).map(function(k){return NS.PRESET_DATA[k].heading.font;}),'','--f-head'],
+        ['h1','Page titles',t.h1,28,100,'--h1'],
+        ['h2','Section titles',t.h2,20,72,'--h2'],
+        ['body','Body font',t.paragraph.font,Object.keys(NS.PRESET_DATA).map(function(k){return NS.PRESET_DATA[k].paragraph.font;}),'','--f-body'],
+        ['text','Paragraphs',16,14,24,'--body-size'],
+        ["buttons","Button corners",t.button.radius,0,64,'--btn-r']
+      ]
+    };
+  };
+  NS.designValue=function(f,x){
+    if(f[3]==='color')return /^#[0-9a-f]{6}$/i.test(x)?x:null;
+    if(Array.isArray(f[3]))return f[3].indexOf(x)>=0?x:null;
+    return Number.isInteger(x)&&x>=f[3]&&x<=f[4]?x:null;
+  };
+  NS.designCSS=function(f,x){
+    if(f[3]==='color')return x;
+    if(f[0]==='align')return x==='Default'?'':x.toLowerCase();
+    if(Array.isArray(f[3]))return "'"+x+"',system-ui,sans-serif";
+    return x+'px';
+  };
+  NS.presetVars = function (key, accent, settings) {
     var p = NS.PRESET_DATA[key], v = [];
     Object.keys(p.palette).forEach(function (k) { v.push('--c-' + k + ':' + p.palette[k]); });
     if (Object.prototype.hasOwnProperty.call(NS.accents, accent)) v.push('--c-accent:' + NS.accents[accent]);
@@ -24,6 +56,15 @@
     v.push("--f-label:'" + p.label.font + "',system-ui,sans-serif", '--w-label:' + p.label.weight, '--ls-label:' + p.label.ls + 'em');
     v.push('--h1:' + p.h1 + 'px', '--h2:' + p.h2 + 'px', '--btn-r:' + p.button.radius + 'px', '--img-r:' + p.imageRadius + 'px');
     v.push('--sec-pad:' + (p.section === 'spacious' ? 112 : 84) + 'px');
+    if(settings){
+      var fields=NS.designFields(key);
+      Object.keys(fields).forEach(function(group){
+        fields[group].forEach(function(f){
+          var x=NS.designValue(f,f[0]==='accent'?accent:(settings[group]||{})[f[0]]);
+          if(x!==null && NS.designCSS(f,x))v.push(f[5]+':'+NS.designCSS(f,x));
+        });
+      });
+    }
     return v.join(';');
   };
   var DARK_SWAP = { lightest: 'darkest', light: 'dark', dark: 'light', darkest: 'lightest', accent: 'accent' };
@@ -227,7 +268,7 @@
       var cls = s.role === 'campaign' ? 'hero' : s.role;
       return '<section class="s-sec s-sec--' + cls + (opts.selected === s.id ? ' is-selected' : '') + (opts.refining === s.id ? ' is-refining' : '') + '" style="' + schemeVars(preset, s.styles.scheme || 'lightest') + '" data-sid="' + s.id + '" data-role="' + s.role + '" tabindex="-1" aria-label="' + esc(NS.roleLabel(s.role)) + ' section">' + r(s, site, preset) + '</section>';
     }).join('');
-    return '<div class="site" data-layout="' + NS.PRESET_META[preset].layout + '" data-preset="' + preset + '" style="' + NS.presetVars(preset, site.settings.accent) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<div class="s-main">' + body + '</div>' + footer(site, preset) + '</div>';
+    return '<div class="site" data-layout="' + (NS.PRESET_META[site.settings.layoutPreset] || NS.PRESET_META[preset]).layout + '" data-preset="' + preset + '" style="' + NS.presetVars(preset, site.settings.accent, site.settings) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<div class="s-main">' + body + '</div>' + footer(site, preset) + '</div>';
   };
 
   NS.roleLabel = function (role) {

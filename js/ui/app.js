@@ -37,6 +37,12 @@
     bar.className = 'bar' + (visual?' has-guide':'') + (S.screen === 'review' ? ' cms-extension' : '') + (S.screen === 'review' || S.screen === 'setup' ? ' is-review' : '');
     bar.innerHTML = '<div class="bar__brand">'+(S.screen!=='start'?'<button type="button" class="btn btn--ghost btn--icon header-back" data-bar="home" aria-label="Back to website setup" title="Back to website setup">'+MI('chevron_left')+'</button>':'')+'<img src="assets/logo.svg" alt="IDXBoost">' + '<span class="bar__product">Website setup</span>' + '</div>' + steps + '<div class="bar__actions">' + acts + '</div>';
     if (S.screen === 'review') {
+      syncPublicationOptions();
+      var action=$('[data-bar=publish]',bar);
+      if(action && publicationState()!=='Publishing' && publicationState()!=='Published (demo)'){
+        action.hidden=setupPending() || !!(S.visualGuide && S.visualGuide.step===4);
+        action.textContent='Review';
+      }
       app.querySelectorAll('[data-open-publication]').forEach(function(button){
         button.textContent = publicationLabel();
       });
@@ -52,7 +58,7 @@
     else if (k === 'setup') go('setup'); else if (k === 'back') go('review');
     else if (k === 'create') openConfirm();
     else if (k === 'domain') { go('setup'); $('#sd').scrollIntoView(); }
-    else if (k === 'publish') launchDemo();
+    else if (k === 'publish') reviewPublication();
     else if (k === 'theme') openTheme();
     else if (k === 'preview') openPreview();
     else if (k === 'ai') { if (S.rv.collapsed) focusAI(); else { S.rv.collapsed = true; S.rv.chatOpen = false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } }
@@ -160,7 +166,7 @@
     go('review'); persistChat();
   }
   function changeGuideStep(i, fromReview){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.fromReview=!!fromReview;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;if(i===4)revealReview($('#visualReview'));
-    togglePicker(i===2 && innerWidth>=1024);
+    togglePicker(false);
     persistChat();
   }
   function scaleTemplates() {
@@ -178,7 +184,7 @@
       body='<p class="muted">Choose a style or adjust the accent color.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
     body+=accentChoices();
     }else if(g.step===2){
-      body='<p class="muted">Check links to show in the menu. Open Pages to edit sections.</p>' +
+      body='<p class="muted">Choose which links appear in your website menu.</p>' +
         '<div class="guide-pages" role="group" aria-label="Navigation pages">' + site.navigation.map(function(n,i){
           var locked = n.page === 'home', checked = locked || n.visible !== false;
           return '<label class="visual-guide-row' + (locked ? ' is-required' : checked ? ' is-selected' : '') + '">' +
@@ -273,6 +279,7 @@
     S.pending = null; S.ask = null; S.returning = true;
     Object.assign(S.rv,{selected:null,pop:null,collapsed:false,chatOpen:!visual,touched:true,refining:null,gen:false});
     if (!visual && !S.msgs.length) S.msgs.push({r:'a',t:'We’re working on the same draft. Try “Change the color to blue”.'});
+    if (!visual && !S.msgs.some(function(m){return m.card && m.card.type==='ready';})) S.msgs.push({r:'a',t:'',card:{type:'ready'}});
     go('review'); persistChat();
   }
   function resumeSetup() {
@@ -520,7 +527,6 @@
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
       '<button type="button" id="chatReturn" aria-controls="aiPanel" hidden>'+I('sparkles')+'Ask AI</button>' +
       '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
-      '<div class="site-tools"><button type="button" data-colors>Colors</button><button type="button" data-seo>SEO</button></div>' +
       '<div class="seg dev-seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-dev="' + d + '" aria-pressed="' + (S.rv.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pv__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + S.rv.device + '"><div id="siteHost"></div><div id="ov"></div></div></div></section></main>';
     if(S.visualGuide){$('#rv').classList.add('is-visual-guide');$('#aiPanel').setAttribute('aria-label','Visual setup');$('#aiPanel .as__head h2').textContent='Website setup';$('#aiDot').innerHTML=MI('layers');$('#asToggle').hidden=true;}
@@ -542,7 +548,7 @@
     inp.addEventListener('focus', function () { if (mobile() && !S.rv.chatOpen) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); syncAIButton(); } });
     $('#asToggle').addEventListener('click', function () {
       S.rv.touched = true;
-      if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); return; }
+      if (mobile()) { S.rv.chatOpen = !S.rv.chatOpen; $('#rv').classList.toggle('is-chat-open', S.rv.chatOpen); syncAIButton(); if(!S.rv.chatOpen)introducePicker(); return; }
       if (S.rv.collapsed) focusAI(); else { S.rv.collapsed=true; S.rv.chatOpen=false; $('#rv').classList.add('is-collapsed'); $('#rv').classList.remove('is-chat-open'); syncAIButton(); placeOverlay(); } });
     syncAIButton();
     $('#pageToggle').addEventListener('click', function () { togglePicker($('#pagePicker').hidden); });
@@ -581,7 +587,7 @@
       $(sel).addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
     });
     renderMsgs(); renderTabs(); renderPreview(); renderCtx(); syncSend();
-    if(S.visualGuide && S.visualGuide.step===2 && innerWidth>=1024)togglePicker(true);
+    introducePicker();
   }
   function setPage(p) {
     if (S.rv.page === p) return;
@@ -591,7 +597,13 @@
     $('#pvScroll').scrollTop = 0; if (mobile()) window.scrollTo(0, 0);
   }
   var pickerLevel = 'sections';
-  function renderPicker() {
+  function introducePicker() {
+    var key=S.visualGuide ? 'visualPickerSeen' : 'chatPickerSeen';
+    if (S.rv[key] || !$('#pageToggle').offsetWidth) return;
+    S.rv[key] = true;
+    togglePicker(true,false,true);
+  }
+  function renderPicker(passive) {
     var picker = $('#pagePicker'), page = store.site.pages.find(function(p){return p.kind===S.rv.page;});
     var title = page ? page.title : 'Property detail';
     var close = '<button type="button" class="nav-close" data-picker-close aria-label="Close navigator">'+MI('close')+'</button>';
@@ -599,7 +611,7 @@
     if (pickerLevel==='pages') {
       html += '<div class="native-nav-list native-pages">'+pageList().map(function(p){return '<div class="native-page-tile"><div class="native-page-preview" aria-hidden="true" inert><div class="native-page-canvas">'+NS.renderSite(store.site,p[0],{})+'</div></div><button type="button" class="native-page" data-page="'+esc(p[0])+'" aria-current="'+(p[0]===S.rv.page?'page':'false')+'"><span>'+esc(p[1])+'</span>'+MI(p[0]===S.rv.page?'check':'chevron_right')+'</button></div>';}).join('')+'</div>';
     } else {
-      html += '<div class="customize-info native-nav-title"><span class="customize-info-title"><small>Page Name</small><div class="customize-info-header"><strong>'+esc(title)+'</strong></div></span></div><div class="native-nav-list">';
+      html += '<div class="customize-info native-nav-title"><span class="customize-info-title"><small>'+(setupPending()?'Preview · Edit after setup':'Edit sections')+'</small><div class="customize-info-header"><strong>'+esc(title)+'</strong></div></span></div><div class="native-nav-list">';
       var sections = [{id:'__header',role:'navigation'}].concat(page?page.sections.filter(function(s){return !s.hidden;}):[]);
       html += sections.map(function(sec,i){
         var label=sec.id==='__header'?'Header':NS.roleLabel(sec.role), selected=sec.id===S.rv.selected;
@@ -616,18 +628,18 @@
       preview.querySelectorAll('[id],[data-sid]').forEach(function(n){n.removeAttribute('id');n.removeAttribute('data-sid');});
       preview.firstElementChild.style.transform='scale('+(preview.clientWidth/1100)+')';
     });
-    (picker.querySelector('[aria-current="page"], [aria-pressed="true"]')||picker.querySelector('button')).focus({preventScroll:true});
+    if (!passive) (picker.querySelector('[aria-current="page"], [aria-pressed="true"]')||picker.querySelector('button')).focus({preventScroll:true});
   }
-  function togglePicker(open, focus) {
+  function togglePicker(open, focus, passive) {
     var picker=$('#pagePicker'), trigger=$('#pageToggle'); if(!picker)return;
     picker.hidden=!open; trigger.setAttribute('aria-expanded',String(open));
-    if(open){pickerLevel='pages';renderPicker();}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
+    if(open){pickerLevel='sections';renderPicker(passive);}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
   }
   function renderTabs() {
     var pending = setupPending(), p = pageList().find(function(p){return p[0]===S.rv.page;});
-    $('#pageCurrent').textContent = 'Pages · ' + (p ? p[1] : 'Home');
+    $('#pageCurrent').textContent = p ? p[1] : 'Home';
     $('#pageToggle').title = 'Browse pages and edit sections';
-    $('.site-tools').hidden = pending;
+
     $('[data-switch-mode]').hidden = pending;
     $('#pageToggle').disabled = !!(F() && F().step === 'generating');
   }
@@ -922,7 +934,7 @@
     if (!S.busy && (text || '').trim()) foldJourney();
     if (F() && (F().step === 'generating' || $('#draftReview form'))) return;
     if (/^website setup$/i.test((text||'').trim())) {go('setup');return;}
-    if (/^publish demo website$/i.test((text||'').trim())) {launchDemo();return;}
+    if (/^publish demo website$/i.test((text||'').trim())) {reviewPublication();return;}
     if (setupPending()) {
       if (!S.busy && /^(?:(?:please )?(?:change|set|make|use|switch|cambia|cambiar|pon|usa)\b.*\b(?:accent|colou?rs?|colores|paleta)\b|(?:accent|colou?r)\s+)/i.test(text.trim())) {
         $('#rvInput').value=''; autoGrow($('#rvInput')); syncSend();
@@ -1323,6 +1335,9 @@
   function doRedo() { var l = store.redo(); if (l) { toast('Redid: ' + l); announce('Redid ' + l); } }
   store.on(function (site, info) {
     if (S.screen === 'review') {
+      if (info.type==='apply' && info.ops && info.ops.length===1 && info.ops[0].type==='setSettings' && info.ops[0].values.excludedPages) {
+        syncPublicationOptions(); renderBar(); return;
+      }
       if (info.type === 'apply' && info.ops && info.ops.every(function (op) { return op.type === 'setMeta'; })) {
         if (site.meta.status !== 'demo-published') renderBar();
         return;
@@ -1331,7 +1346,7 @@
       var exists = site.pages.some(function (p) { return p.kind === S.rv.page; }) || S.rv.page === 'property';
       if (!exists) S.rv.page = 'home';
       renderPreview(); renderCtx(); renderBar(); renderTabs();
-      if (!$('#pagePicker').hidden) renderPicker();
+      if (!$('#pagePicker').hidden) renderPicker(true);
     }
   });
   document.addEventListener('keydown', function (e) {
@@ -1384,7 +1399,7 @@
     var st = store.site.settings, p = store.site.profile;
     app.innerHTML = '<main class="screen setup"><nav class="setup__nav" aria-label="Setup sections"><button type="button" aria-current="true" data-go="g">General</button><button type="button" data-go="d">Domain &amp; publishing</button><button type="button" data-go="a">Agent info</button><button type="button" data-go="s">SEO</button><button type="button" data-go="i">Integrations</button></nav>' +
       '<div class="setup__main" id="setupMain"><h1 style="font-size:22px;margin-bottom:18px">Website setup</h1>' +
-      '<section id="sg"><h2>General</h2><label class="fld"><span>Site name</span><input type="text" data-set="siteName" maxlength="60" value="' + esc(st.siteName) + '"></label>' +
+      '<section id="sg"><h2>General</h2><button type="button" class="btn" data-colors>Website colors</button><label class="fld"><span>Site name</span><input type="text" data-set="siteName" maxlength="60" value="' + esc(st.siteName) + '"></label>' +
       '<label class="fld"><span>Site address</span><input type="text" data-set="subdomain" maxlength="40" value="' + esc(st.subdomain) + '"><small>The final domain is assigned when you publish. You can connect your own domain later.</small></label></section>' +
       domainSection(st) +
       '<section id="sa"><h2>Agent info</h2><dl class="ro"><dt>Name</dt><dd>' + esc(p.name) + '</dd><dt>Phone</dt><dd>' + esc(p.phone) + '</dd><dt>Email</dt><dd>' + esc(p.email) + '</dd><dt>Office</dt><dd>' + esc(p.office) + '</dd></dl><div class="note">' + (p.source === 'directory' ? 'From the brokerage directory' : 'Entered during setup') + ' (demo data in this prototype). Ask the assistant to update your phone or email.</div></section>' +
@@ -1477,31 +1492,32 @@
     }
     var choice=e.target.closest('[data-accent]');
     if(choice && setAccent(choice.dataset.accent))$('[data-accent][aria-pressed=true]').focus();
-    if(e.target.closest('[data-seo]')){
-      go('setup');
-      $('[data-go="s"]').click();
-      $('[data-set="seoTitle"]').focus();
-    }
   });
 
-  function publicationOptions(root) {
+  function publicationOptions(expanded) {
     var site=store.site, excluded=site.settings.excludedPages || [];
-    var list=document.createElement('details');
-    list.dataset.publishPages='';
-    list.innerHTML='<summary></summary><p>Unchecked pages stay in your draft.</p>'+site.pages.map(function(p){
+    var pages=site.pages.map(function(p){
       var home=p.kind==='home';
-      return '<label><input type="checkbox" value="'+esc(p.kind)+'" '+(home || excluded.indexOf(p.kind)<0?'checked ':'')+(home?'disabled':'')+'>'+esc(p.title)+(home?' · Required':'')+'</label>';
+      return '<label><input type="checkbox" value="'+esc(p.kind)+'" '+(home || excluded.indexOf(p.kind)<0?'checked ':'')+(home?'disabled':'')+'><span>'+esc(p.title)+'</span>'+(home?'<small>Required</small>':'')+'</label>';
     }).join('');
-    function count(){
-      $('summary',list).textContent='Pages to publish · '+list.querySelectorAll('input:checked').length+' of '+site.pages.length;
-    }
-    count();
-    list.onchange=function(){
-      var skip=Array.from(list.querySelectorAll('input:not(:checked)'),function(el){return el.value;});
-      apply({type:'setSettings',values:{excludedPages:skip}},'Choose publication pages');
-      count();
-    };
-    $('.task-progress',root).before(list);
+    return '<details data-publish-pages '+(expanded?'open':'')+'><summary>Pages to publish <span>'+
+      publishedSite(site).pages.length+' of '+site.pages.length+'</span></summary>'+pages+
+      '<p>Unchecked pages stay in your draft.</p></details>';
+  }
+  app.addEventListener('change',function(e){
+    var list=e.target.closest('[data-publish-pages]');
+    if (!list || e.target.disabled) return;
+    var skip=Array.from(list.querySelectorAll('input:not(:checked)'),function(el){return el.value;});
+    apply({type:'setSettings',values:{excludedPages:skip}},'Choose publication pages');
+  });
+  function syncPublicationOptions(){
+    app.querySelectorAll('[data-publish-pages]').forEach(function(list){
+      var site=store.site, skip=site.settings.excludedPages || [];
+      var inputs=list.querySelectorAll('input');
+      if(inputs.length!==site.pages.length){list.outerHTML=publicationOptions(list.open);return;}
+      inputs.forEach(function(input){input.checked=input.disabled || skip.indexOf(input.value)<0;});
+      $('summary span',list).textContent=publishedSite(site).pages.length+' of '+site.pages.length;
+    });
   }
   function publishedSite(snapshot){
     var excluded=snapshot.settings.excludedPages || [];
@@ -1546,7 +1562,8 @@
   }
 
   function openPreview(){
-    previewDialog('Preview',store.site,S.rv.page);
+    var site = (isReviewStep(F()) || !setupPending()) ? publishedSite(store.site) : store.site;
+    previewDialog('Preview',site,site.pages.some(function(p){return p.kind===S.rv.page;}) ? S.rv.page : 'home');
   }
 
   function publicationState(){
@@ -1555,35 +1572,55 @@
     return 'Draft';
   }
   function taskMarkup(t) {
-    var complete = t.n === t.items.length;
-    return '<div class="task-head"><strong>' + (complete ? 'Website published (demo)' : t.running ? 'Publishing your website' : 'Publication checklist') +
-      '</strong><span>' + t.n + ' / ' + t.items.length + '</span></div>' +
-      '<div class="task-track"><i style="width:' + Math.round(t.n/t.items.length*100) + '%"></i></div>' +
+    if (t.n===t.items.length) return '<div class="publication-success" role="status"><span>'+I('check')+'</span><h3>Your website is ready</h3>'+
+      '<button class="btn publish-primary task-view" data-task-view="published">View my website</button></div>';
+    return '<div class="task-head" role="status"><strong>Publishing your website</strong><span>'+t.n+' / '+t.items.length+'</span></div>'+
+      '<div class="task-track"><i style="width:'+Math.round(t.n/t.items.length*100)+'%"></i></div>'+
       t.items.map(function(label,index){
-        var state = index < t.n ? 'task-done' : t.running && index === t.n ? 'task-active' : '';
-        return '<div class="task-row ' + state + '"><span class="task-check" aria-hidden="true"></span>' + esc(label) + '</div>';
-      }).join('') + (complete ? '<p class="task-success">Simulation complete</p>' +
-        '<button type="button" class="btn publish-primary task-view" data-task-view="published">View published website</button>' : '');
+        var state=index<t.n?'task-done':index===t.n?'task-active':'';
+        return '<div class="task-row '+state+'"><span class="task-check" aria-hidden="true"></span>'+esc(label)+'</div>';
+      }).join('');
   }
-
-  function updateTask(t){
-    document.querySelectorAll('[data-task-id="'+t.id+'"]').forEach(function(el){el.innerHTML=taskMarkup(t);
-      var dialog=el.closest('.publication-dialog');
-      if(dialog && t.n===t.items.length && !t.failed){
-        var launch=dialog.querySelector('[data-launch]');
-        if(launch) launch.remove();
-      }
-    });
+  function reviewPublication(){
+    if (S.busy) return;
+    if (publicationState()==='Publishing' || publicationState()==='Published (demo)') return launchDemo();
+    if (S.visualGuide) return changeGuideStep(4);
+    if (setupPending() && !isReviewStep(F())) return;
+    if(S.rv.collapsed || (mobile() && !S.rv.chatOpen)) focusAI();
+    if (!setupPending() && !$('#msgs .draft-ready')) addMsg({r:'a',t:'',card:{type:'ready'}});
+    var list=$('#msgs [data-publish-pages]');
+    if(list){list.open=true;$('summary',list).focus();list.scrollIntoView({block:'nearest'});}
   }
   function launchDemo(){
-    if ($('.publication-dialog')) return;
-    if (F() && F().step === 'generating') return;
-    if(setupPending()){extensionDialog('Finish website setup','<p>Complete the guided profile and website choices before publishing.</p><button class="btn btn--primary" data-ext-close>Continue setup</button>');return;}
-    if(S.publication && S.publication.running){showPublication(S.publication);return;}
-    if(S.busy)return;
-    var t={id:'publish-'+Date.now(),n:0,items:['Validate website and pages','Verify DNS','Provision hosting','Issue SSL certificate','Deploy website','Verify published website'],demo:true,running:false};
-    if(publicationState()==='Published (demo)'){t.n=t.items.length;showPublication(t);return;}
+    if ($('.publication-dialog') || S.busy) return;
+    if (isReviewStep(F())) return prepareSite();
+    if (setupPending()) return;
+    if (!$('#pagePicker').hidden) togglePicker(false);
+    if (S.publication && S.publication.running) return showPublication(S.publication);
+    var items=['Preparing your website','Checking selected pages','Setting up hosting','Securing your website','Publishing your website'];
+    var complete=publicationState()==='Published (demo)';
+    var t={n:complete?items.length:0,items:items,running:!complete,snapshot:JSON.stringify(store.site)};
+    S.publication=t;
     showPublication(t);
+    if (complete) return;
+    renderBar();
+    function advancePublication(){
+      if (S.publication!==t || !t.running) return;
+      t.n++;
+      if (t.n===items.length) {
+        t.running=false;
+        var published=JSON.parse(t.snapshot);
+        published.meta.status='demo-published';
+        S.publishedSnapshot=JSON.stringify(published);
+        store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');
+        if (!S.visualGuide) addMsg({r:'a',t:'Your demo website is ready.'});
+        persistChat();renderBar();
+        announce('Demo publication complete.');
+      } else setTimeout(advancePublication,NS.reducedMotion?100:650);
+      var panel=$('.publication-dialog .task-progress');
+      if(panel)panel.innerHTML=taskMarkup(t);
+    }
+    setTimeout(advancePublication,NS.reducedMotion?100:650);
   }
   function publicationLabel() {
     var state = publicationState();
@@ -1592,41 +1629,13 @@
     return state === 'Unpublished changes' ? 'Publish changes' : 'Publish website';
   }
   function showPublication(t){
-    var d=extensionDialog('Website publication','<p class="muted">Simulation only. No external infrastructure will be changed.</p><div class="task-progress" data-task-id="'+t.id+'">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button><button class="btn btn--primary publish-primary" data-launch '+(t.running||t.n===t.items.length?'disabled':'')+'>Publish demo website</button></div>', 'publication-dialog');
+    var d=extensionDialog('Website publication','<p class="muted">Demo only. Your site stays private.</p><div class="task-progress">'+taskMarkup(t)+'</div><div class="dlg__acts"><button class="btn" data-ext-close>Back to editor</button></div>', 'publication-dialog');
     d.node.addEventListener('click',function(e){
-      if (!e.target.closest('[data-task-view="published"]')) return;
-      var snapshot = S.publishedSnapshot ? JSON.parse(S.publishedSnapshot) : store.site;
+      if (!e.target.closest('[data-task-view]')) return;
+      var snapshot=S.publishedSnapshot?JSON.parse(S.publishedSnapshot):store.site;
       d.close();
       previewDialog('Published website · Simulation',publishedSite(snapshot),'home');
     });
-    if (!t.running && t.n===0) publicationOptions(d.node);
-    var launch=d.node.querySelector('[data-launch]');
-    if (t.n === t.items.length) { launch.remove(); return; }
-    launch.onclick=function(){
-      t.snapshot = JSON.stringify(store.site);
-      var choices=$('[data-publish-pages]',d.node);
-      if(choices)choices.remove();
-      this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);
-      // Publication progress lives only in the dialog. Reopening it reuses t.
-      function next(){
-        if (t.n === t.items.length) {
-          t.running = false;
-          store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');
-          var published=JSON.parse(t.snapshot);
-          published.meta.status='demo-published';
-          S.publishedSnapshot = JSON.stringify(published); persistChat();
-          renderBar();
-          updateTask(t);
-          announce('Demo publication complete. No public domain was deployed.');
-          return;
-        }
-        setTimeout(function(){
-          t.n++;
-          if (t.n < t.items.length) updateTask(t);
-          next();
-        }, NS.reducedMotion ? 100 : 650);
-      }next();
-    };
   }
   function openConfirm() {
     var site = store.site, opener = document.activeElement;
@@ -1857,13 +1866,12 @@
 
   function websiteActions(visual) {
     var prefix = visual ? 'data-guide' : 'data-draft';
-    return '<button type="button" class="btn btn--primary draft-action" ' + prefix + '-preview>' + I('eye') + 'Preview website</button>' +
-      '<button type="button" class="btn draft-action" data-open-publication ' + prefix + '-publish>' + publicationLabel() + '</button>' +
-      '<p class="draft-note">Publication is simulated. No site goes live.</p>';
+    return '<button type="button" class="btn draft-action" '+prefix+'-preview>'+I('eye')+'Preview website</button>'+
+      '<button type="button" class="btn btn--primary draft-action" data-open-publication '+prefix+'-publish>'+publicationLabel()+'</button>'+
+      '<p class="draft-note">Demo only. Your site stays private.</p>';
   }
   function readyMarkup() {
-    return '<div class="draft-title"><span class="draft-check">' + I('check') + '</span>Your website is ready</div>' +
-      websiteActions(false);
+    return publicationOptions(false)+websiteActions(false);
   }
 
   // Both paths use the same contact row, field actions and page disclosure.
@@ -1899,7 +1907,7 @@
         reviewRow('Brand style', fonts, reviewEdit('brand','brand style')) +
         reviewPages(labels,true) +
         reviewRow('Domain', site.settings.customDomain || 'Decide later', reviewEdit('domain','address')) +
-        websiteActions(true);
+        publicationOptions(true) + websiteActions(true);
     }
     var listing = f.listing, count = listing.homes.length;
     var address = f.domain || (f.domainChoice === 'Decide later' ? 'Decide later' : 'Free platform address');
@@ -1907,10 +1915,8 @@
       reviewProfileRow(f.agent) +
       reviewRow('Brokerage', NS.BROKERAGE.name, '<span class="draft-lock" title="Managed by your brokerage" role="img" aria-label="Managed by your brokerage"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>') +
       reviewRow('Listings', count + (count === 1 ? ' property' : ' properties') + ' · ' + listing.label, reviewEdit('listings','listings')) +
-      reviewPages(site.pages.map(function(p){return p.title;}),false) +
       reviewRow('Domain', address, reviewEdit('domain','address')) +
-      '<button type="button" class="btn btn--primary draft-action" data-create-draft>' +
-      (f.buildError ? 'Try again' : 'Create my website') + '</button><p class="draft-note">You can make changes before publishing.</p>';
+      publicationOptions(true) + websiteActions(false);
   }
 
   function editVisualDomain(card) {
@@ -2023,14 +2029,10 @@
 
   app.addEventListener('click',function(e) {
     if (e.target.closest('[data-open-publication]')) return launchDemo();
-    var b=e.target.closest('[data-create-draft],[data-edit-review],[data-draft-preview]');
-    if (!b || S.busy || !F()) return;
-    if (b.hasAttribute('data-draft-preview')) {
-      if (F().generated) openPreview();
-      return;
-    }
+    var b=e.target.closest('[data-edit-review],[data-draft-preview]');
+    if (!b || S.busy) return;
+    if (b.hasAttribute('data-draft-preview')) return openPreview();
     if (!isReviewStep(F())) return;
-    if (b.hasAttribute('data-create-draft')) return generate();
     var key=b.dataset.editReview;
     if (key==='agent') return editReviewProfile($('#draftReview'),F());
     var step=SETUP_STEPS.find(function(x){return x[0]===key;});
@@ -2042,7 +2044,7 @@
     var a=f.agent,b=NS.BROKERAGE,parts=a.name.trim().split(/\s+/);
     var ctx={brokerage:b,profile:{name:a.name,firstName:parts[0],lastName:parts.slice(1).join(' '),email:a.email||'',phone:a.phone||'',city:a.city||b.markets[0],office:b.office,photoUrl:a.photoUrl||null}};
     if(f.listing&&f.listing.homes)ctx.listingSource={type:f.listing.type,label:f.listing.label,detail:f.listing.detail,homes:f.listing.homes.slice()};
-    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});var draft=NS.compose(ans,ctx);draft.settings.accent=store.site.settings.accent || '';store.load(draft);}catch(e){console.warn('Draft preview update',e);}
+    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});var draft=NS.compose(ans,ctx);draft.settings.accent=store.site.settings.accent || '';draft.settings.excludedPages=store.site.settings.excludedPages || [];store.load(draft);}catch(e){console.warn('Draft preview update',e);}
   }
   function siteContext() {
     var f = F(), a = f.agent, b = NS.BROKERAGE, parts = a.name.trim().split(/\s+/);
@@ -2052,101 +2054,29 @@
       listingSource: { type: f.listing.type, label: f.listing.label, detail: f.listing.detail, homes: f.listing.homes.slice() }
     };
   }
-  function generate() {
-    var f = F(), card = $('#draftReview');
-    if (!isReviewStep(f) || S.busy || !card || $('form',card)) return;
-    if ($('#rvInput').value.trim()) {
-      $('#rvInput').focus();
-      toast('Send or clear your message before creating the draft.');
-      return;
+  function prepareSite() {
+    var f=F(), card=$('#draftReview');
+    if (!card || $('form',card) || S.busy) return;
+    if ($('#rvInput').value.trim()) {$('#rvInput').focus();toast('Send or clear your message first.');return;}
+    var ctx=siteContext(), site, answers=Object.assign({},S.answers,{style:NS.BROKERAGE.preset,fullName:ctx.profile.name,mainMarket:f.listing.market || ctx.profile.city});
+    try {
+      if (!NS.validField('name',ctx.profile.name) || !NS.validField('email',ctx.profile.email) || !NS.validField('phone',ctx.profile.phone)) throw new Error('Please check your contact details.');
+      if (!ctx.listingSource.homes.length) throw new Error('Select a source with active listings.');
+      if (/(^|[?&])fail=[^&]*\bgenerate\b/.test(location.search)) throw new Error('The page builder is unavailable.');
+      site=NS.compose(answers,ctx);
+      Object.assign(site.settings,store.site.settings,{siteName:ctx.profile.name});
+      site.settings.customDomain=f.domain || '';
+    } catch(error) {
+      f.step='generate-error';f.buildError=error.message+' Your choices are saved.';
+      renderCtx();persistChat();return;
     }
-    var b = NS.BROKERAGE, ctx = siteContext(), answers = Object.assign({}, S.answers), site;
-    var ops = [
-      ['Apply brokerage branding', function () {
-        answers.style = b.preset;
-        answers.fullName = ctx.profile.name;
-        answers.mainMarket = f.listing.market || ctx.profile.city;
-      }],
-      ['Check profile and photo', function () {
-        if (!NS.validField('name',ctx.profile.name) || !NS.validField('email',ctx.profile.email) ||
-            !NS.validField('phone',ctx.profile.phone)) throw new Error('Please check your contact details.');
-      }],
-      ['Check selected listings', function () {
-        if (!ctx.listingSource.homes.length) throw new Error('Select a source with active listings.');
-      }],
-      ['Create website pages', function () {
-        if (/(^|[?&])fail=[^&]*\bgenerate\b/.test(location.search)) throw new Error('The page builder is unavailable.');
-        site = NS.compose(answers, ctx);
-      }],
-      ['Prepare preview', function () {
-        site.settings.accent = store.site.settings.accent || '';
-        site.settings.siteName = ctx.profile.name;
-        site.settings.customDomain = f.domain || '';
-      }]
-    ];
-    // Only one owner for the build. Nothing is committed until all operations succeed.
-    f.step = 'generating'; f.options = []; S.busy = true;
-    S.rv.selected = null; S.rv.pop = null;
-    if (!$('#pagePicker').hidden) togglePicker(false);
-    $('#pageToggle').disabled = true;
-    $('#aiPanel').classList.add('draft-building');
-    $('#rvInput').placeholder = 'Please wait…';
-    $('#rvInput').readOnly = true;
-    $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
-    bar.querySelectorAll('button').forEach(function(button){button.disabled=true;});
-    renderJourney(); persistChat();
-    card.innerHTML = '<div class="task-head"><h3 class="draft-title">Creating your website…</h3>' +
-      '<span class="draft-count"></span></div><span class="sr-only" role="status"></span>' +
-      '<div class="task-track"><i style="width:0%"></i></div>' +
-      ops.map(function(op){return '<div class="task-row"><span class="task-check" aria-hidden="true"></span>' + op[0] + '</div>';}).join('');
-    var rows = card.querySelectorAll('.task-row'), index = 0;
-    $('#msgs').scrollTop = $('#msgs').scrollHeight;
-    function step() {
-      if (F() !== f || f.step !== 'generating') return;
-      if (index === ops.length) {
-        f.generated = true; f.done.confirm = true; f.step = 'complete'; f.buildError = '';
-        S.busy = false; S.answers = answers;
-        S.rv.page = 'home'; S.rv.prop = 0;
-        card.removeAttribute('id');
-        card.className = 'msg draft-card draft-ready';
-        card.innerHTML = readyMarkup();
-        S.msgs.push({r:'a', t:'', card:{type:'ready'}});
-        // store.load already notifies the workspace. Avoid a second preview render.
-        store.load(site);
-        // Reveal the committed preview in order without reloading any section.
-        if (!NS.reducedMotion && !mobile() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          var parts = document.querySelectorAll('#siteHost .s-hdr, #siteHost .s-sec');
-          Array.prototype.slice.call(parts,0,4).forEach(function (part,i) {
-            if (part.animate) part.animate([{opacity:0.55},{opacity:1}],{duration:240,delay:i*60,fill:'backwards'});
-          });
-        }
-        renderTabs(); syncSend(); persistChat();
-        $('#msgs').scrollTop = $('#msgs').scrollHeight;
-        // Open once on successful creation, never when restoring the chat.
-        $('[data-draft-publish]', card).focus({preventScroll:true});
-        launchDemo();
-        return;
-      }
-      rows[index].classList.add('task-active');
-      $('[role="status"]',card).textContent = ops[index][0];
-      $('.draft-count',card).textContent = (index + 1) + ' / ' + ops.length;
-      // The demo paces local steps. Progress advances only after each operation succeeds.
-      setTimeout(function () {
-        if (F() !== f || f.step !== 'generating') return;
-        try { ops[index][1](); }
-        catch (error) {
-          S.busy = false; f.step = 'generate-error';
-          f.buildError = error.message + ' Your choices are saved.';
-          renderBar(); renderTabs(); renderCtx(); syncSend(); persistChat();
-          return;
-        }
-        rows[index].className = 'task-row task-done';
-        index++;
-        $('.task-track i',card).style.width = (index / ops.length * 100) + '%';
-        step();
-      }, NS.reducedMotion ? 0 : 320);
-    }
-    step();
+    f.generated=true;f.done.confirm=true;f.step='complete';f.buildError='';
+    S.answers=answers;S.rv.page='home';S.rv.prop=0;S.rv.selected=null;S.rv.pop=null;
+    togglePicker(false);
+    card.removeAttribute('id');card.className='msg draft-card draft-ready';card.innerHTML=readyMarkup();
+    S.msgs.push({r:'a',t:'',card:{type:'ready'}});
+    store.load(site);syncSend();persistChat();
+    launchDemo();
   }
 
   function setupInput(raw) {
@@ -2155,7 +2085,7 @@
     $('#rv').classList.remove('workspace-welcome');
     if (mobile()) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); }
     $('#rvInput').value = ''; autoGrow($('#rvInput')); syncSend();
-    if (isReviewStep(f) && (/^(?:build|create) my website$/i.test(text) || (f.step === 'generate-error' && /^try again$/i.test(text)))) return generate();
+    if (isReviewStep(f) && (/^(?:build|create) my website$/i.test(text) || (f.step === 'generate-error' && /^try again$/i.test(text)))) return reviewPublication();
     if (isReviewStep(f) && /photo|listing|^change address$/i.test(text)) {
       f.reviewBackup = {listing:f.listing, mlsId:f.agent.mlsId};
     }
@@ -2231,7 +2161,7 @@
         }
         if (/photo/.test(low)) { f.done.photo = false; return askPhoto(); }
         if (/listing/.test(low)) { f.done.listings = false; return askListings(); }
-        return say('Select “Create my website” or use a pencil to make changes.');
+        return say('Choose pages to publish, preview your site or use a pencil to edit.');
       case 'edit-which':
         if (low === 'keep my details') { f.done.agent = true; return askSummary(); }
         var k = /mail/.test(low) ? 'email' : /phone/.test(low) ? 'phone' : /name/.test(low) ? 'name' : null;

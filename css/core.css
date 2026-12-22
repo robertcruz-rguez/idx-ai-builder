@@ -115,8 +115,7 @@
 #app .start .pick svg {display:block;width:20px;height:20px}
 #app .start .pick .pick-badge {margin-left:auto;border-radius:999px;padding:3px 10px;color:var(--idx-hover);background:var(--idx-selected);font:600 12px/18px var(--font-sans)}
 #app .start .pick strong {margin-top:6px;color:var(--idx-title);font:700 20px/28px var(--font-sans);letter-spacing:-.02em}
-#app .start .pick .muted {font:400 15px/23px var(--font-sans);color:var(--idx-muted)}
-#app .start .pick small {margin-top:auto;padding:6px 0;color:var(--idx-muted);font:400 13px/20px var(--font-sans)}
+#app .start .pick .muted {font:400 15px/23px var(--font-sans);color:var(--idx-muted);margin-bottom:auto;padding-bottom:8px}
 #app .start .pick .pick-action {
   display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;width:100%;
   font:600 16px/24px var(--font-sans);border-radius:8px;border:1px solid var(--idx-outline);color:var(--idx-title);
@@ -142,7 +141,6 @@
   #app .start .pick {padding:16px;gap:6px}
   #app .start .pick strong {margin-top:2px}
   #app .start .pick .muted {font:400 14px/20px var(--font-sans)}
-  #app .start .pick small {padding:2px 0 6px}
   #app .start .pick .pick-badge {padding-inline:6px}
 }
 #app .start button.pick:hover, #app .template-card:hover {border-color:var(--idx-action)!important;box-shadow:var(--idx-shadow-menu)!important}
@@ -543,8 +541,8 @@
 @media(max-width:760px) {
   #app #rv.is-visual-guide:not(.is-editing) #aiPanel {order:0;flex:none;border-radius:0!important}
   #app #rv.is-visual-guide:not(.is-editing) #ctx,
-  #app #rv.is-visual-guide:not(.is-editing) .visual-guide,
-  #app #rv.is-visual-guide:not(.is-editing) .visual-guide-body {flex:none;width:100%;overflow:visible}
+  #app #rv.is-visual-guide:not(.is-editing) .visual-guide {flex:1;min-height:0;width:100%;overflow:hidden}
+  #app #rv.is-visual-guide:not(.is-editing) .visual-guide-body {flex:1;min-height:0;overflow:auto;width:100%}
   #app #rv.is-visual-guide:not(.is-editing) .visual-guide-actions {position:static}
   #app #rv.is-visual-guide:not(.is-editing) .pv {order:1}
   #app #rv.is-visual-guide .visual-guide-body {padding:8px 12px 12px}
@@ -581,3 +579,134 @@
   #app #rv .is-review-step #visualReview .draft-note {margin-top:4px}
   #app #rv.is-visual-guide .visual-guide-actions {padding-block:8px}
 }
+
+#aiPanel .draft-card > h3.draft-title {font:600 16px/24px var(--font-sans)}
+@media (prefers-reduced-motion: no-preference) {
+  #aiPanel .draft-card.review-arrival {animation:review-in 320ms cubic-bezier(.22,.65,.35,1) backwards}
+  #app .start.view-arrival .pick {animation:review-in 300ms 60ms ease-out backwards}
+  #app .start.view-arrival .pick--visual {animation-delay:110ms}
+}
+@keyframes review-in {
+  from {opacity:0;transform:translateY(5px)}
+  to {opacity:1;transform:translateY(0)}
+}
+
+/* Shared draft tools */
+#app #rv [hidden] {display:none!important}
+#app #rv #chatReturn {
+  position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));right:20px;z-index:20;
+  display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:28px;
+  background:var(--idx-action);color:#fff;box-shadow:0 4px 18px #34233233;
+  font:600 15px/22px var(--font-sans);cursor:pointer;
+}
+#chatReturn svg {width:20px;height:20px}
+#app #rv #chatReturn:hover {background:var(--idx-hover)}
+#app #rv.is-editing #chatReturn {display:none}
+#app #rv [data-switch-mode],#app #rv .site-tools button {
+  background:white;border:1px solid var(--idx-divider);border-radius:8px;padding:6px 10px;
+  min-height:36px;color:var(--idx-title);font:600 13px/20px var(--font-sans);cursor:pointer;
+}
+#app #rv [data-switch-mode] {margin-left:auto}
+#app #rv .as__head {gap:8px}
+#app #rv .as__head [data-switch-mode]:not([hidden]) + #asToggle {margin-left:0}
+#app #rv .pv__bar {display:flex;flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:8px;height:auto;flex:none}
+#app #rv .site-tools {display:flex;gap:6px}
+#app #rv .dev-seg {margin-left:auto}
+#app #rv .page-nav {max-width:100%;min-width:0}
+#app #rv #pageToggle {width:100%;min-width:0;color:var(--idx-action);border:1px solid var(--idx-divider)!important;box-shadow:none!important}
+#app #rv #pageCurrent {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:180px}
+#app #rv .site-tools button:hover,#app #rv [data-switch-mode]:hover {color:var(--idx-action);border-color:currentColor}
+#app #rv.is-visual-guide .visual-guide-options {display:grid;grid-template-columns:minmax(0,1fr);width:100%}
+#app #rv .visual-guide-options .cms-theme {width:100%;max-width:none;box-sizing:border-box}
+#app #rv .guide-brand {display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 12px;align-items:center;padding:16px}
+#app #rv .guide-brand .guide-font {grid-row:span 2}
+#app #rv .guide-brand .cms-swatches {grid-column:1/-1;display:flex;width:100%;overflow:hidden;border-radius:5px;margin-top:6px}
+#app #rv .guide-brand .cms-swatches i {flex:1;height:14px;border-radius:0}
+#app #rv .guide-template-preview {height:144px}
+#app #rv .guide-template-preview>span {transform:scale(var(--tile-scale,.34))}
+.accent-options {min-width:0;margin:0;padding:12px 0;border:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.accent-options legend {font:600 15px/22px var(--font-sans)}
+.source-options {display:grid;gap:8px}
+.accent-options button,.source-options button,#editDock .navrow {
+  display:flex;align-items:center;gap:8px;color:var(--idx-title);border:1px solid var(--idx-divider);
+  padding:10px;background:#fff;border-radius:10px;min-height:44px;font:600 14px/20px var(--font-sans);
+}
+.accent-options button,.source-options button {cursor:pointer;text-transform:capitalize}
+.accent-options i {width:20px;height:20px;border-radius:50%;flex:none}
+.accent-options button[aria-pressed=true],.source-options button[aria-pressed=true] {background:var(--idx-selected);border-color:var(--idx-action);color:var(--idx-action)}
+#editDock .navrow {gap:4px;padding:8px}
+#editDock .navrow input[type=text] {flex:1;width:0;border:0;font:600 14px/20px var(--font-sans);color:var(--idx-title)}
+#editDock .navrow .mini {width:32px;height:36px;flex:none}
+#editDock .navrow input[type=checkbox],[data-publish-pages] input {
+  width:20px;height:20px;flex:none;accent-color:var(--idx-action);cursor:pointer;
+}
+#editDock .navrow input:disabled {opacity:.6}
+#editDock .navrow:has(:checked) {border-color:#e9cbd7;background:var(--idx-selected)}
+[data-publish-pages] {padding:12px 14px;border:1px solid var(--idx-divider);border-radius:12px;font:600 14px/20px var(--font-sans)}
+[data-publish-pages] summary {color:var(--idx-action);cursor:pointer}
+[data-publish-pages] label {display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer}
+[data-publish-pages] p {font-weight:400;color:var(--idx-muted)}
+.cms-preview-site {container:site / inline-size}
+.site .s-burger {margin-left:auto;flex:none;width:44px;height:44px;justify-content:center;padding:10px;border:0;background:transparent;cursor:pointer}
+.site .s-nav__links a {overflow-wrap:anywhere}
+.site .s-nav {flex-wrap:wrap}
+.site .s-logo {min-width:0;overflow-wrap:anywhere}
+@container site (max-width:1040px) {
+  .site .s-nav {gap:8px;justify-content:space-between}
+  .site .s-logo {max-width:calc(100% - 56px)}
+  .site .s-nav__links {display:none}
+  .site .s-burger {display:flex}
+  .site .menu-open .s-nav__links {display:grid;order:3;width:100%;gap:0;padding-bottom:12px}
+  .site .s-nav__links a {display:flex;align-items:center;min-height:44px}
+  .s-top__in {flex-wrap:wrap;overflow-wrap:anywhere}
+}
+@media(max-width:760px){
+  #app #rv .pv__bar {gap:4px;padding:6px;margin:4px}
+  #app #rv .dev-seg {display:none}
+  #app #rv .page-nav {flex:1}
+  #app #rv #pageCurrent {max-width:calc(100vw - 222px)}
+  #app #rv .as__head {padding:6px 10px;gap:4px}
+  #app #rv .as__head h2 {font:600 16px/20px var(--font-sans)}
+  #app #rv [data-switch-mode] {padding-inline:6px}
+  #app #rv:not(.is-chat-open):not(.is-visual-guide):not(.is-editing) #aiPanel {display:none!important}
+  #app #rv #pagePicker {max-width:calc(100vw - 24px);max-height:54dvh}
+}
+@media(max-width:760px) {
+  #bar.cms-extension .publication-state,#bar.cms-extension .bar__product,#bar.cms-extension [data-bar=preview] span {display:none}
+  #bar.cms-extension .bar__actions {gap:2px}
+  #bar.cms-extension .bar__actions .btn:not(.publish-primary) {min-width:34px;width:34px;padding:0}
+  #bar.cms-extension .publish-primary {padding-inline:8px;font-size:13px}
+  #app #rv.is-visual-guide:not(.is-editing) #aiPanel {height:calc(100vh - var(--bar-h));max-height:700px}
+  #app #rv.is-visual-guide .pv {min-height:430px}
+}
+@media(max-width:440px){
+  #bar.cms-extension .bar__brand img {display:none}
+  #bar.cms-extension {padding-inline:6px;column-gap:0}
+  #bar.cms-extension .bar__brand {gap:0}
+}
+@media(max-width:350px){
+  #bar.cms-extension .bar__actions [data-bar=preview] {display:none}
+}
+@media(max-width:1040px){
+  .cms-preview-site .s-nav__links {display:none}
+  .cms-preview-site .s-burger {display:flex}
+  .cms-preview-site .menu-open .s-nav__links {display:grid;order:3;width:100%;gap:0}
+  .cms-preview-site .s-nav__links a {padding-block:12px}
+}
+#frame:not([data-device=desktop]) .s-nav__links {display:none}
+#frame:not([data-device=desktop]) .s-burger {display:flex}
+#frame:not([data-device=desktop]) .menu-open .s-nav__links {display:grid;order:3;width:100%;gap:0}
+#frame:not([data-device=desktop]) .s-nav__links a {padding-block:12px}
+#app #rv .visual-guide-options .guide-template {display:block}
+#app #rv .guide-template strong {display:block}
+#app #rv .guide-template-preview {contain:strict}
+#app #rv .guide-template-preview>span {width:1000px;pointer-events:none}
+#app #rv .guide-template-preview .s-burger {display:none}
+#app #rv .guide-template-preview .s-nav__links {display:flex}
+#app #rv #editDock .navrow [data-nvis] {
+  appearance:none;display:grid;place-content:center;flex:none;border:1px solid var(--idx-outline);
+  width:22px;height:22px;border-radius:50%;background:white;
+}
+#app #rv #editDock .navrow [data-nvis]:checked {background:var(--idx-action);border-color:var(--idx-action)}
+#editDock .navrow [data-nvis]:checked:before {content:"";width:5px;height:10px;border:solid white;border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+#app #rv .guide-template-preview [data-sid] {outline:none}

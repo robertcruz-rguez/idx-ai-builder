@@ -14,9 +14,11 @@
   }
   NS.imgSrc = imgSrc;
 
-  NS.presetVars = function (key) {
+  NS.accents = {blue:'#245AAA', green:'#12664E', plum:'#84305D', navy:'#233A57', bronze:'#885B27'};
+  NS.presetVars = function (key, accent) {
     var p = NS.PRESET_DATA[key], v = [];
     Object.keys(p.palette).forEach(function (k) { v.push('--c-' + k + ':' + p.palette[k]); });
+    if (Object.prototype.hasOwnProperty.call(NS.accents, accent)) v.push('--c-accent:' + NS.accents[accent]);
     v.push("--f-head:'" + p.heading.font + "',Georgia,serif", '--w-head:' + p.heading.weight, '--lh-head:' + p.heading.lineHeight);
     v.push("--f-body:'" + p.paragraph.font + "',system-ui,sans-serif", '--lh-body:' + p.paragraph.lineHeight);
     v.push("--f-label:'" + p.label.font + "',system-ui,sans-serif", '--w-label:' + p.label.weight, '--ls-label:' + p.label.ls + 'em');
@@ -204,8 +206,8 @@
       '<div class="s-top" style="' + schemeVars(preset, 'darkest') + '"><div class="s-wrap s-top__in"><span>' + esc(p.phone) + '</span><span>' + esc(p.email) + '</span><span class="s-top__login">Login</span></div></div>' +
       '<div class="s-wrap s-nav"><span class="s-logo">' + esc(p.name) + '<small>' + esc(brandLine(site)) + '</small></span><nav class="s-nav__links" aria-label="Site preview navigation">' +
       site.navigation.filter(function (n) { return n.visible; }).map(function (n) {
-        return '<a data-nav="' + n.page + '" class="' + (n.page === page ? 'on' : '') + '">' + esc(n.label) + '</a>';
-      }).join('') + '</nav><span class="s-burger" aria-hidden="true"><i></i><i></i><i></i></span></div></header>';
+        return '<a role="link" tabindex="0" data-nav="' + n.page + '" class="' + (n.page === page ? 'on' : '') + '">' + esc(n.label) + '</a>';
+      }).join('') + '</nav><button type="button" class="s-burger" aria-expanded="false" aria-label="Menu"><i></i><i></i><i></i></button></div></header>';
   }
   function footer(site, preset) {
     var p = site.profile;
@@ -225,7 +227,7 @@
       var cls = s.role === 'campaign' ? 'hero' : s.role;
       return '<section class="s-sec s-sec--' + cls + (opts.selected === s.id ? ' is-selected' : '') + (opts.refining === s.id ? ' is-refining' : '') + '" style="' + schemeVars(preset, s.styles.scheme || 'lightest') + '" data-sid="' + s.id + '" data-role="' + s.role + '" tabindex="-1" aria-label="' + esc(NS.roleLabel(s.role)) + ' section">' + r(s, site, preset) + '</section>';
     }).join('');
-    return '<div class="site" data-layout="' + NS.PRESET_META[preset].layout + '" data-preset="' + preset + '" style="' + NS.presetVars(preset) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<div class="s-main">' + body + '</div>' + footer(site, preset) + '</div>';
+    return '<div class="site" data-layout="' + NS.PRESET_META[preset].layout + '" data-preset="' + preset + '" style="' + NS.presetVars(preset, site.settings.accent) + ';' + schemeVars(preset, NS.PRESET_DATA[preset].page.colorScheme, true) + '">' + header(site, preset, page.kind) + '<div class="s-main">' + body + '</div>' + footer(site, preset) + '</div>';
   };
 
   NS.roleLabel = function (role) {

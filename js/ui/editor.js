@@ -89,9 +89,9 @@
     } else if (kind === 'nav') {
       h = head('Navigation');
       h += '<div class="navlist">' + site.navigation.map(function (n, i) {
-        return '<div class="navrow" data-i="' + i + '"><input type="checkbox" aria-label="Show ' + esc(n.label) + '" data-nvis' + (n.visible ? ' checked' : '') + '><input type="text" aria-label="Label for ' + esc(n.label) + '" data-nlabel maxlength="32" value="' + esc(n.label) + '">' +
+        return '<div class="navrow" data-i="' + i + '"><input type="checkbox" aria-label="Show ' + esc(n.label) + '" data-nvis' + (n.page === 'home' ? ' disabled' : '') + (n.visible ? ' checked' : '') + '><input type="text" aria-label="Label for ' + esc(n.label) + '" data-nlabel maxlength="32" value="' + esc(n.label) + '">' +
           '<button type="button" class="mini" data-nup aria-label="Move ' + esc(n.label) + ' up"' + (i === 0 ? ' disabled' : '') + '>' + I('up') + '</button><button type="button" class="mini" data-ndown aria-label="Move ' + esc(n.label) + ' down"' + (i === site.navigation.length - 1 ? ' disabled' : '') + '>' + I('down') + '</button></div>';
-      }).join('') + '</div><small class="muted">Links point to the site pages. Search, Exclusive Listings and Sold Properties are system pages.</small>';
+      }).join('') + '</div><small class="muted">Check a link to show it in the menu. Home stays visible. Choose pages to publish separately.</small>';
     } else if (kind === 'profile') {
       var pr = site.profile;
       h = head('Agent profile');

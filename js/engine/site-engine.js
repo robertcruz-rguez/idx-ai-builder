@@ -304,6 +304,10 @@
       if (op.values.mainMarket != null && (op.values.mainMarket.length < 2 || op.values.mainMarket.length > 60)) throw new Error('Market name needs 2 to 60 characters');
       Object.keys(op.values).forEach(function (k) { site.answers[k] = op.values[k]; });
     },
+    setListingSource: function (site, op) {
+      if (!op.source || !Array.isArray(op.source.homes) || !op.source.homes.length) throw new Error('Choose active listings.');
+      site.listingSource = clone(op.source);
+    },
     setProfile: function (site, op) { Object.keys(op.values).forEach(function (k) { site.profile[k] = op.values[k]; }); },
     setSettings: function (site, op) { Object.keys(op.values).forEach(function (k) { site.settings[k] = op.values[k]; }); },
     setMeta: function (site, op) { Object.keys(op.values).forEach(function (k) { site.meta[k] = op.values[k]; }); }
@@ -339,7 +343,7 @@
   };
   // The assistant keeps one resumable draft for this tab only.
   Store.prototype.save = function () {
-    if (!this.site || !this.session || !this.session.setup) return true;
+    if (!this.site || !this.session || (!this.session.setup && this.session.mode !== 'template')) return true;
     var draft = {site:this.site, session:this.session, past:this.past.slice(-5), future:this.future.slice(-5)};
     try {
       sessionStorage.setItem(KEY, JSON.stringify(draft));
@@ -356,8 +360,9 @@
     try {
       var d = JSON.parse(sessionStorage.getItem(KEY));
       if (d && d.site && d.site.profile && Array.isArray(d.site.pages) && d.session &&
-          Array.isArray(d.session.msgs) && d.session.setup && d.session.setup.done &&
-          Array.isArray(d.session.setup.options) && d.session.setup.v === 1) return d;
+          Array.isArray(d.session.msgs) && ((d.session.mode === 'template' && !d.session.setup) ||
+          (d.session.setup && d.session.setup.done &&
+          Array.isArray(d.session.setup.options) && d.session.setup.v === 1))) return d;
     } catch (err) { /* Storage is optional in private browsing. */ }
     return null;
   };

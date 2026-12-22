@@ -76,13 +76,14 @@
 
   function resumePanel() {
     var draft = savedSetup(), flow = draft && draft.session.setup;
-    var visual = S.draft && S.draft.site && S.draft.session && S.draft.session.mode === 'template';
+    var visual = S.draft && S.draft.session && S.draft.session.mode === 'template';
     if (!flow && !visual) return '';
     var count = flow ? completedSteps(flow) : 0;
-    if (flow && !flow.generated && !count) return '';
+    if (flow && !flow.generated && !count && !flow.agent && !flow.query) return '';
     var title = visual || flow.generated ? 'Your website draft' : 'Continue setup';
     var next = flow && SETUP_STEPS.find(function (step) { return !flow.done[step[0]]; });
-    var detail = visual ? 'Visual builder' : flow.generated ? esc(draft.site.profile.name) :
+    var detail = visual || flow.generated ? esc(S.draft.site.profile.name) + ' · ' +
+      (Number.isInteger(S.draft.session.guideStep) ? 'Visual builder' : 'Ask AI') + ' · Saved in this tab' :
       count + ' of ' + SETUP_STEPS.length + ' steps complete · Next: ' +
       (next ? next[1] : 'Review');
     return '<section class="start__resume" aria-label="Saved in this tab">' +
@@ -93,24 +94,29 @@
 
   function startChoice(ai) {
     var title = ai ? 'Launch your site' : 'Help me create my site';
-    var copy = ai ? 'We’ll use your profile, listings and brokerage branding to create a draft.' :
-      'Choose a template and customize your website at your own pace.';
+    var copy = ai ? 'We’ll start with your profile and listings.' :
+      'Pick a template and make it yours.';
     var label = ai ? 'AI-assisted' : 'Visual builder';
-    var action = ai ? 'Get started' : 'Explore templates';
+    var session = S.draft && S.draft.session;
+    var existing = session && (session.mode === 'template' || (session.setup && session.setup.generated));
+    var action = existing ? (ai ? 'Open in Ask AI' : 'Open in visual builder') : (ai ? 'Get started' : 'Explore templates');
+    if (existing) {
+      title = ai ? 'Edit with AI' : 'Edit visually';
+      copy = ai ? 'Tell me what you’d like to change.' : 'Choose a page and edit its sections.';
+    }
     return '<button type="button" class="pick ' + (ai ? 'pick--ai' : 'pick--visual') + '" data-start="' + (ai ? 'ai' : 'template') + '">' +
       '<span class="pick-mode"><span aria-hidden="true">' + (ai ? I('sparkles') : MI('layers')) + '</span>' + label +
-      (ai ? '<span class="pick-badge">Recommended</span>' : '') + '</span>' +
+      (ai && !existing ? '<span class="pick-badge">About 5 min</span>' : '') + '</span>' +
       '<strong>' + title + '</strong><span class="muted">' + copy + '</span>' +
-      '<small>' + (ai ? 'About 5 minutes' : 'Customize pages and styles') + '</small>' +
       '<span class="pick-action">' + action + '<span aria-hidden="true">' + MI('chevron_right') + '</span></span></button>';
   }
 
   function renderStart() {
     app.innerHTML = '<main class="screen start"><div class="start__in">' +
       '<header><p class="start__broker">' + esc(NS.BROKERAGE.name) + '</p>' +
-      '<h1>Let’s set up your website</h1><p>Choose how you’d like to get started.</p></header>' +
+      '<h1>Let’s set up your website</h1></header>' +
       resumePanel() + '<div class="start__cards">' + startChoice(true) + startChoice(false) + '</div>' +
-      '<p class="start__note">Your site stays a draft until you publish it.</p></div></main>';
+      '<p class="start__note">'+(S.draft && S.draft.session && (S.draft.session.mode === 'template' || (S.draft.session.setup && S.draft.session.setup.generated)) ? 'Both editors use the same draft.' : 'You’ll review your site before publishing.')+'</p></div></main>';
   }
 
   function confirmRestart(startNow) {
@@ -121,7 +127,7 @@
       dialog.close();
       NS.Store.clear();
       S.draft = null;
-      if (startNow) startAssistant(); else renderStart();
+      if (startNow === 'template') startVisual(); else if (startNow) startAssistant(); else renderStart();
     };
   }
 
@@ -145,21 +151,34 @@
   }
   function startVisual(){
     store.session=null;S.visualGuide={step:0};S.templateMode=true;S.setupFlow=null;S.pending=null;S.ask=null;S.busy=false;S.publication=null;S.publishedSnapshot=null;S.msgs=[];
-    S.answers=templateAnswers(Object.keys(NS.PRESET_META)[0]);store.load(NS.compose(S.answers));
+    S.lastGuideStep=0;
+    S.answers=templateAnswers(Object.keys(NS.PRESET_META)[0]);
+    var agent=NS.DIRECTORY.find(function(a){return a.name===NS.AGENT.name;}) || NS.AGENT;
+    var profile=Object.assign({}, NS.AGENT, {email:agent.email,photoUrl:agent.photoUrl,mlsId:agent.mlsId,source:'directory'});
+    store.load(NS.compose(S.answers,{profile:profile,brokerage:NS.BROKERAGE,listingSource:sourceFor('own',profile) || sourceFor('brokerage',profile)}));
     S.rv={page:'home',device:'desktop',selected:null,pop:null,collapsed:false,chatOpen:false,touched:true,refining:null,prop:0,gen:false};
-    go('review');
+    go('review'); persistChat();
   }
-  function changeGuideStep(i, fromReview){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.fromReview=!!fromReview;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;}
+  function changeGuideStep(i, fromReview){if(!S.visualGuide||i<0||i>4)return;S.visualGuide.fromReview=!!fromReview;S.visualGuide.step=i;S.rv.pop=null;placeOverlay();visualGuide();renderBar();var body=$('.visual-guide-body');if(body)body.scrollTop=0;if(i===4)revealReview($('#visualReview'));
+    togglePicker(i===2 && innerWidth>=1024);
+    persistChat();
+  }
+  function scaleTemplates() {
+    app.querySelectorAll('.guide-template-preview').forEach(function(tile){
+      tile.style.setProperty('--tile-scale',String(tile.clientWidth/1000));
+    });
+  }
   function visualGuide(){
     var g=S.visualGuide, c=$('#ctx');if(!g||!c)return;
     var names=['Template','Brand','Pages','Profile','Review'], site=store.site;
     var body='';
     if(g.step===0){
-      body='<p class="muted">Choose a starting point for your website.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme guide-template" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-template-preview" inert><span>'+NS.renderSite(NS.compose(templateAnswers(k)),'home',{})+'</span></span><strong>'+esc(NS.PRESET_META[k].name)+'</strong></button>';}).join('')+'</div>';
+      body='<p class="muted">Choose a starting point for your website.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){return '<button type="button" class="cms-theme guide-template" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-template-preview" inert aria-hidden="true"><span></span></span><strong>'+esc(NS.PRESET_META[k].name)+'</strong></button>';}).join('')+'</div>';
     }else if(g.step===1){
-      body='<p class="muted">Choose a style. Each template pairs colors and fonts with a layout.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
+      body='<p class="muted">Choose a style or adjust the accent color.</p><div class="visual-guide-options">'+Object.keys(NS.PRESET_META).map(function(k){var t=NS.PRESET_DATA[k];return '<button type="button" class="cms-theme guide-brand" data-guide-preset="'+esc(k)+'" aria-pressed="'+(site.meta.stylePreset===k)+'"><span class="guide-font" style="font-family:'+esc(t.heading.font)+'">Aa</span><strong>'+esc(t.heading.font)+'</strong><small>'+esc(t.paragraph.font)+'</small><span class="cms-swatches">'+Object.values(t.palette).map(function(color){return '<i style="background:'+color+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>';
+    body+=accentChoices();
     }else if(g.step===2){
-      body='<p class="muted">Choose which pages appear in your website navigation.</p>' +
+      body='<p class="muted">Check links to show in the menu. Open Pages to edit sections.</p>' +
         '<div class="guide-pages" role="group" aria-label="Navigation pages">' + site.navigation.map(function(n,i){
           var locked = n.page === 'home', checked = locked || n.visible !== false;
           return '<label class="visual-guide-row' + (locked ? ' is-required' : checked ? ' is-selected' : '') + '">' +
@@ -169,7 +188,8 @@
         }).join('') + '</div>';
     }else if(g.step===3){
       body='<p class="muted">Confirm your professional profile.</p>' +
-        '<section class="draft-card guide-contact">' + reviewProfileRow(site.profile) + '</section>';
+        '<section class="draft-card guide-contact">' + reviewProfileRow(site.profile) + '</section>' +
+        '<p class="muted">'+esc(NS.BROKERAGE.name)+' · Demo listings</p>'+sourceChoices(site);
     }else{
       body='<section class="draft-card" id="visualReview">' + reviewMarkup(null) + '</section>';
     }
@@ -183,9 +203,21 @@
       (heading ? '<h2>'+heading+'</h2>' : '') + body +
       '</div><div class="visual-guide-actions">'+back+next+'</div></div>';
 
+    if (g.step === 0) {
+      c.querySelectorAll('.guide-template').forEach(function(tile){
+        var preview=Object.assign({},site,{meta:Object.assign({},site.meta,{stylePreset:tile.dataset.guidePreset})});
+        $('.guide-template-preview>span',tile).innerHTML=NS.renderSite(preview,'home',{});
+      });
+      scaleTemplates();
+    }
     c.onclick=function(e){
       var b=e.target.closest('button');if(!b)return;
       if(b.hasAttribute('data-guide-step')){changeGuideStep(Number(b.dataset.guideStep));return;}
+      if(b.dataset.sourceType) {
+        var listing=sourceFor(b.dataset.sourceType,site.profile);
+        if(listing)apply({type:'setListingSource',source:listing},'Update listing source');
+        return;
+      }
       if(b.dataset.guidePreset){
         var scroll=$('.visual-guide-body').scrollTop;
         apply({type:'setPreset',preset:b.dataset.guidePreset},'Change website style');
@@ -201,7 +233,7 @@
         if(S.visualGuide===g && S.screen==='review')apply({type:'setProfile',values:{photoUrl:data}},'Change profile photo');
       });
       if(key==='domain')return editVisualDomain(b.closest('.draft-card'));
-      var destination={template:0,brand:1,pages:2}[key];
+      var destination={template:0,brand:1,pages:2,sources:3}[key];
       if(destination!==undefined)changeGuideStep(destination,true);
     };
     c.onchange=function(e){
@@ -223,9 +255,25 @@
     if(S.draft&&S.draft.site&&!window.confirm('Replace your saved draft with this template?'))return;
     S.answers=templateAnswers(k);store.load(NS.compose(S.answers));S.msgs=[{r:'a',t:'Your template is ready to customize. The profile and listings are sample data.'}];templateWorkspace();
   }
-  function resumeTemplate(){
-    var d=S.draft;if(!d||!d.site)return go('templates');
-    store.site=d.site;store.past=d.past||[];store.future=d.future||[];S.answers=store.site.answers;S.msgs=d.session.msgs||[];templateWorkspace();
+  function resumeWorkspace(visual) {
+    var d = S.draft, session = d.session;
+    store.site = d.site; store.past = d.past || []; store.future = d.future || [];
+    S.answers = d.site.answers; S.msgs = session.msgs || []; S.setupFlow = session.setup || null;
+    S.templateMode = session.mode === 'template';
+    S.publishedSnapshot = session.snapshot || null; S.publication = null;
+    S.rv = {page:'home',device:'desktop',prop:0};
+    S.lastGuideStep = session.guideStep == null ? session.lastGuideStep : session.guideStep;
+    switchWorkspace(visual == null ? Number.isInteger(session.guideStep) : visual);
+  }
+  function switchWorkspace(visual) {
+    if (S.busy || (S.publication && S.publication.running) || setupPending()) return;
+    if (S.screen==='review' && $('.draft-card form')) { toast('Save or cancel your changes first.'); return; }
+    if (S.visualGuide && S.screen === 'review') S.lastGuideStep = S.visualGuide.step;
+    S.visualGuide = visual ? {step:Number.isInteger(S.lastGuideStep) ? S.lastGuideStep : 4} : null;
+    S.pending = null; S.ask = null; S.returning = true;
+    Object.assign(S.rv,{selected:null,pop:null,collapsed:false,chatOpen:!visual,touched:true,refining:null,gen:false});
+    if (!visual && !S.msgs.length) S.msgs.push({r:'a',t:'We’re working on the same draft. Try “Change the color to blue”.'});
+    go('review'); persistChat();
   }
   function resumeSetup() {
     S.visualGuide=null; S.templateMode=false; S.publication=null; S.publishedSnapshot=null;
@@ -257,11 +305,18 @@
   app.addEventListener('click', function (e) {
     var b = e.target.closest('[data-start]'); if (!b) return;
     var k = b.getAttribute('data-start');
-    if (k === 'ai' && $('.start__resume')) return confirmRestart(true);
+    if ((k === 'ai' || k === 'template') && $('.start__resume')) {
+      var session = S.draft.session;
+      if (session.setup && !session.setup.generated) {
+        if (k === 'ai') return resumeSetup();
+        return confirmRestart('template');
+      }
+      return resumeWorkspace(k === 'template');
+    }
     if (k === 'ai') startAssistant();
     else if (k === 'template') startVisual();
-    else if (k === 'resume') resumeSetup();
-    else if (k === 'resume-template') resumeTemplate();
+    else if (k === 'resume') savedSetup().session.setup.generated ? resumeWorkspace() : resumeSetup();
+    else if (k === 'resume-template') resumeWorkspace();
     else if (k === 'discard') confirmRestart(false);
   });
 
@@ -463,7 +518,9 @@
       '<div id="journeyProgress" class="journey-progress" hidden></div><div class="as__msgs" id="msgs" role="log" aria-live="polite" tabindex="0" aria-label="Conversation"></div><div class="as__ctx" id="ctx"></div>' +
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Message the website assistant</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
+      '<button type="button" id="chatReturn" aria-controls="aiPanel" hidden>'+I('sparkles')+'Ask AI</button>' +
       '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
+      '<div class="site-tools"><button type="button" data-colors>Colors</button><button type="button" data-seo>SEO</button></div>' +
       '<div class="seg dev-seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-dev="' + d + '" aria-pressed="' + (S.rv.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pv__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + S.rv.device + '"><div id="siteHost"></div><div id="ov"></div></div></div></section></main>';
     if(S.visualGuide){$('#rv').classList.add('is-visual-guide');$('#aiPanel').setAttribute('aria-label','Visual setup');$('#aiPanel .as__head h2').textContent='Website setup';$('#aiDot').innerHTML=MI('layers');$('#asToggle').hidden=true;}
@@ -476,10 +533,12 @@
       syncSend();
       if (pinned) log.scrollTop = log.scrollHeight;
     });
+    $('#chatReturn').onclick=focusAI;
+    $('#asToggle').insertAdjacentHTML('beforebegin','<button type="button" class="btn" data-switch-mode>'+ (S.visualGuide ? 'Ask AI' : 'Visual builder')+'</button>');
     inp.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); sendChat(inp.value); } });
     $('#rvSend').addEventListener('click', function () { sendChat(inp.value); });
-    if (tablet() && !S.rv.touched && !setupPending()) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
-    if (mobile() && S.rv.chatOpen) $('#rv').classList.add('is-chat-open');
+    if (tablet() && !S.visualGuide && !S.rv.touched && !setupPending()) { S.rv.collapsed = true; $('#rv').classList.add('is-collapsed'); }
+    if (S.rv.chatOpen && !S.visualGuide) $('#rv').classList.add('is-chat-open');
     inp.addEventListener('focus', function () { if (mobile() && !S.rv.chatOpen) { S.rv.chatOpen = true; $('#rv').classList.add('is-chat-open'); syncAIButton(); } });
     $('#asToggle').addEventListener('click', function () {
       S.rv.touched = true;
@@ -490,13 +549,20 @@
     $('#pagePicker').addEventListener('click', function (e) {
       var t = e.target.closest('[data-page]'), section = e.target.closest('[data-nav-section]');
       var action=e.target.closest('[data-nav-action]');
+      if(action && setupPending())return;
       if(action){ var id=action.dataset.navId, a=action.dataset.navAction; if(a==='hide'){ var hs=NS.findSection(store.site,id), hl=hs?NS.roleLabel(hs.section.role):'Section'; if(S.rv.selected===id){S.rv.selected=null;S.rv.pop=null;} if(apply({type:'setHidden',section:id,hidden:true},'Hide '+hl)) toast(hl+' hidden.', true); } else apply({type:'moveSection',section:id,delta:a==='up'?-1:1},'Move section'); renderPicker(); return; }
       if (t) { setPage(t.dataset.page); pickerLevel = 'sections'; renderPicker(); }
       else if (e.target.closest('[data-picker-back]')) { pickerLevel = 'pages'; renderPicker(); }
       else if (section) {
         var sid = section.dataset.navSection, edit = section.dataset.navEdit;
-        togglePicker(false); select(sid, null, true);
-        if (edit) { var tool = $('#ov [data-tool="'+edit+'"]'); if (tool) tool.click(); }
+        togglePicker(false);
+        if (setupPending()) {
+          var el = document.getElementById('siteHost').querySelector('[data-sid="'+sid+'"]');
+          if(el)el.scrollIntoView({block:'start'});
+          return;
+        }
+        select(sid, null, true);
+        if (edit || S.visualGuide) { var tool = edit ? $('#ov [data-tool="'+edit+'"]') : $('#ov [data-tool]'); if (tool) tool.click(); }
         else $('#pageToggle').focus({preventScroll:true});
       } else if (e.target.closest('[data-picker-close]')) togglePicker(false, true);
     });
@@ -515,6 +581,7 @@
       $(sel).addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
     });
     renderMsgs(); renderTabs(); renderPreview(); renderCtx(); syncSend();
+    if(S.visualGuide && S.visualGuide.step===2 && innerWidth>=1024)togglePicker(true);
   }
   function setPage(p) {
     if (S.rv.page === p) return;
@@ -544,6 +611,7 @@
       }).join('')+'</div>';
     }
     picker.innerHTML=html;
+    if (setupPending()) picker.querySelectorAll('[data-nav-edit],[data-nav-action]').forEach(function(control){control.hidden=true;});
     picker.querySelectorAll('.native-page-preview').forEach(function(preview){
       preview.querySelectorAll('[id],[data-sid]').forEach(function(n){n.removeAttribute('id');n.removeAttribute('data-sid');});
       preview.firstElementChild.style.transform='scale('+(preview.clientWidth/1100)+')';
@@ -553,14 +621,17 @@
   function togglePicker(open, focus) {
     var picker=$('#pagePicker'), trigger=$('#pageToggle'); if(!picker)return;
     picker.hidden=!open; trigger.setAttribute('aria-expanded',String(open));
-    if(open){pickerLevel='sections';renderPicker();}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
+    if(open){pickerLevel='pages';renderPicker();}else{picker.innerHTML='';if(focus)trigger.focus({preventScroll:true});}
   }
   function renderTabs() {
-    var pending = !!(S.setupFlow && !S.setupFlow.generated), p = pageList().find(function(p){return p[0]===S.rv.page;});
-    $('#pageCurrent').textContent = p ? p[1] : 'Home';
-    $('#pageToggle').disabled = false;
+    var pending = setupPending(), p = pageList().find(function(p){return p[0]===S.rv.page;});
+    $('#pageCurrent').textContent = 'Pages · ' + (p ? p[1] : 'Home');
+    $('#pageToggle').title = 'Browse pages and edit sections';
+    $('.site-tools').hidden = pending;
+    $('[data-switch-mode]').hidden = pending;
+    $('#pageToggle').disabled = !!(F() && F().step === 'generating');
   }
-  document.addEventListener('pointerdown',function(e){var p=$('#pagePicker');if(p&&!p.hidden&&!e.target.closest('.page-nav'))togglePicker(false);});
+  document.addEventListener('pointerdown',function(e){var p=$('#pagePicker');if(p&&!p.hidden&&!e.target.closest('.page-nav,.guide-pages'))togglePicker(false);});
   function curSection() {
     if (!S.rv.selected) return null;
     if (S.rv.selected === '__header') return { id: '__header', role: 'navigation', content: {}, styles: {} };
@@ -584,9 +655,9 @@
   function placeOverlay() {
     var ov = $('#ov'); if (!ov) return;
     var sec = curSection();
-    if (!sec) { ov.innerHTML = ''; return; }
+    if (!sec) { ov.innerHTML = ''; renderDock(null); return; }
     var el = $('#siteHost [data-sid="' + sec.id + '"]');
-    if (!el) { ov.innerHTML = ''; return; }
+    if (!el) { ov.innerHTML = ''; renderDock(null); return; }
     var dock = $('#editDock'), focusSel = null;
     if (dock && dock.contains(document.activeElement)) focusSel = selectorOf(document.activeElement);
     var top = el.offsetTop, fw = $('#frame').clientWidth;
@@ -634,14 +705,16 @@
     if (el && !pop) { var r = el.getBoundingClientRect(), sc = $('#pvScroll').getBoundingClientRect(); if (scroll || r.top < sc.top || r.top > sc.bottom - 80) el.scrollIntoView({ block: 'start', behavior: NS.reducedMotion ? 'auto' : 'smooth' }); }
   }
   function onSiteClick(e) {
-    if (F() && F().step === 'generating') return;
+    if (setupPending()) return;
+    if (handleNavigation(e, store.site, setPage)) return;
     var card = e.target.closest('[data-prop]'), sec = e.target.closest('[data-sid]');
     if (card && sec && sec.getAttribute('data-sid') === S.rv.selected) { S.rv.prop = +card.getAttribute('data-prop'); setPage('property'); return; }
     if (!sec) return;
     var sid = sec.getAttribute('data-sid');
     if (sid === '__prop') return;
-    if (sid === S.rv.selected && !S.rv.pop) return;
-    select(sid);
+    if (sid === S.rv.selected && !S.rv.pop && !S.visualGuide) return;
+    var tools = S.visualGuide && NS.toolbarFor({role:sec.dataset.role}).match(/data-tool="([^"]+)"/);
+    select(sid,tools ? tools[1] : null);
     announce(NS.roleLabel(sec.getAttribute('data-role')) + ' selected. Tools are above the section.');
     var first = $('#ov .tbar button'); if (first && e.detail === 0) first.focus();
   }
@@ -652,7 +725,9 @@
   function apply(ops, label, opts) {
     try { store.apply(ops, label); return true; } catch (err) { toast(err.message); announce(err.message); return false; }
   }
-  function syncAIButton() { var b = $('#asToggle'); if (!b) return; if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
+  function syncAIButton() { var b = $('#asToggle'); if (!b) return;
+    $('#chatReturn').hidden=!!S.visualGuide || (mobile() ? !!S.rv.chatOpen : !S.rv.collapsed);
+    if (mobile()) { b.textContent = S.rv.chatOpen ? 'View site' : 'Open chat'; b.setAttribute('aria-expanded', String(!!S.rv.chatOpen)); b.setAttribute('aria-label', S.rv.chatOpen ? 'Minimize Ask AI' : 'Expand Ask AI'); b.title = b.getAttribute('aria-label'); return; } b.textContent = 'Hide'; b.setAttribute('aria-expanded', String(!S.rv.collapsed)); b.setAttribute('aria-label', S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'); b.title = S.rv.collapsed ? 'Expand Ask AI' : 'Collapse Ask AI'; }
   function focusAI() { S.rv.pop = null; S.rv.collapsed = false; S.rv.chatOpen = true; $('#rv').classList.remove('is-collapsed'); $('#rv').classList.add('is-chat-open'); syncAIButton(); placeOverlay(); renderCtx(); $('#rvInput').focus({preventScroll:true}); }
   function onOverlayClick(e) {
     var sec = curSection(); if (!sec) return; var t;
@@ -769,7 +844,8 @@
     });
     box.scrollTop = box.scrollHeight;
   }
-  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, card:m.card||null, task:m.task || null }; }), setup: S.setupFlow || null, mode: S.templateMode ? 'template' : 'launch' };
+  function persistChat() { store.session = { msgs: S.msgs.slice(-40).map(function (m) { return { r: m.r, t: m.t, steps: m.steps || null, note: m.note || null, img: m.img || null, card:m.card||null, task:m.task || null }; }), setup: S.setupFlow || null, mode: S.templateMode ? 'template' : 'launch',
+      guideStep:S.visualGuide ? S.visualGuide.step : null, lastGuideStep:S.lastGuideStep, snapshot:S.publishedSnapshot || null };
     if (!store.save() && !S.storageWarning) { S.storageWarning = true; announce('Draft could not be saved in this tab. Keep this page open.'); } }
   function addMsg(m) { m.fresh = true; S.msgs.push(m); renderMsgs(); persistChat(); }
   function suggestions(sec) {
@@ -782,12 +858,12 @@
     if (NS.TEXT_FIELDS[r]) return ['Make it shorter', 'More professional', 'Make this section dark'];
     return ['Make this section dark'];
   }
-  function renderCtx() {
+  function renderCtx(entry) {
     var c = $('#ctx'); if (!c) return;
     if(S.visualGuide)return visualGuide();
     $('#aiPanel').classList.toggle('draft-building', !!F() && F().step === 'generating');
     renderJourney();
-    if (setupPending()) return renderSetupCtx(c);
+    if (setupPending()) return renderSetupCtx(c, entry);
     $('#rvInput').readOnly = false;
     var inline = $('#inlineChoices'); if(inline) inline.remove();
     var sec = curSection();
@@ -848,6 +924,13 @@
     if (/^website setup$/i.test((text||'').trim())) {go('setup');return;}
     if (/^publish demo website$/i.test((text||'').trim())) {launchDemo();return;}
     if (setupPending()) {
+      if (!S.busy && /^(?:(?:please )?(?:change|set|make|use|switch|cambia|cambiar|pon|usa)\b.*\b(?:accent|colou?rs?|colores|paleta)\b|(?:accent|colou?r)\s+)/i.test(text.trim())) {
+        $('#rvInput').value=''; autoGrow($('#rvInput')); syncSend();
+        addMsg({r:'u',t:text.trim()});
+        colorRequest(text);
+        renderCtx();
+        return;
+      }
       setupInput(text);
       if (isReviewStep(F()) && !$('#draftReview')) renderCtx();
       // Validation messages replace inline replies. Keep the same choices available.
@@ -867,7 +950,7 @@
     thinking(true);
     setTimeout(function () {
       if (ask) return ask.resolve(text);
-      if (profileEdit(text)) return;
+      if (colorRequest(text) || profileEdit(text)) return;
       var g = NS.parseGoal(text);
       if (g) return handleGoal(g, text);
       handleIntent(NS.parseIntent(text, { selected: S.rv.selected }), text);
@@ -1247,7 +1330,8 @@
       if (S.rv.selected && S.rv.selected !== '__header' && !NS.findSection(site, S.rv.selected)) { S.rv.selected = null; S.rv.pop = null; }
       var exists = site.pages.some(function (p) { return p.kind === S.rv.page; }) || S.rv.page === 'property';
       if (!exists) S.rv.page = 'home';
-      renderPreview(); renderCtx(); renderBar();
+      renderPreview(); renderCtx(); renderBar(); renderTabs();
+      if (!$('#pagePicker').hidden) renderPicker();
     }
   });
   document.addEventListener('keydown', function (e) {
@@ -1256,7 +1340,7 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !typing) { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); }
     else if (e.key === 'Escape' && !$('.scrim')) { if ($('#pagePicker') && !$('#pagePicker').hidden) togglePicker(false,true); else if (S.rv.pop) closePop(true); else if (S.rv.selected) { S.rv.selected = null; renderPreview(); renderCtx(); } }
   });
-  window.addEventListener('resize', function () { if (S.screen === 'review') placeOverlay(); });
+  window.addEventListener('resize', function () { if (S.screen === 'review') {syncAIButton();placeOverlay();scaleTemplates();} });
 
   /* ── Website setup (vista independiente) ──────────────────────────── */
   var DNS_RECORDS = [['A', '@', '192.0.2.10'], ['CNAME', 'www', 'sites.idxboost-demo.example']];
@@ -1304,10 +1388,10 @@
       '<label class="fld"><span>Site address</span><input type="text" data-set="subdomain" maxlength="40" value="' + esc(st.subdomain) + '"><small>The final domain is assigned when you publish. You can connect your own domain later.</small></label></section>' +
       domainSection(st) +
       '<section id="sa"><h2>Agent info</h2><dl class="ro"><dt>Name</dt><dd>' + esc(p.name) + '</dd><dt>Phone</dt><dd>' + esc(p.phone) + '</dd><dt>Email</dt><dd>' + esc(p.email) + '</dd><dt>Office</dt><dd>' + esc(p.office) + '</dd></dl><div class="note">' + (p.source === 'directory' ? 'From the brokerage directory' : 'Entered during setup') + ' (demo data in this prototype). Ask the assistant to update your phone or email.</div></section>' +
-      '<section id="ss"><h2>SEO</h2><label class="fld"><span>Home page title</span><input type="text" data-set="seoTitle" maxlength="60" value="' + esc(st.seoTitle) + '"><small>Up to 60 characters.</small></label><label class="fld"><span>Description</span><textarea data-set="seoDescription" maxlength="160">' + esc(st.seoDescription) + '</textarea><small>Up to 160 characters.</small></label></section>' +
+      '<section id="ss"><h2>SEO</h2><label class="fld"><span>Home page title</span><input type="text" data-set="seoTitle" maxlength="60" value="' + esc(st.seoTitle) + '"><small>Up to 60 characters.</small></label><label class="fld"><span>Description</span><textarea data-set="seoDescription" maxlength="160">' + esc(st.seoDescription) + '</textarea><small>Up to 160 characters.</small></label><button type="button" class="btn btn--primary" data-seo-done>Done</button><small> Changes are saved to this draft.</small></section>' +
       '<section id="si"><h2>Integrations</h2><dl class="ro"><dt>Google Maps</dt><dd>Not connected in this prototype</dd><dt>reCAPTCHA</dt><dd>Not connected in this prototype</dd><dt>Listings</dt><dd>' + esc(store.site.listingSource ? store.site.listingSource.label + ' (demo MLS data)' : 'Not selected') + '</dd></dl><label class="fld"><span>Google Tag Manager ID</span><input type="text" data-set="gtmId" maxlength="20" placeholder="GTM-XXXXXXX" value="' + esc(st.gtmId) + '"></label></section></div></main>';
     var main = $('#setupMain');
-    main.addEventListener('click', function (e) { if (e.target.closest('[data-dns-check]')) checkDns(); });
+    main.addEventListener('click', function (e) { if(e.target.closest('[data-seo-done]')) return go('review'); if (e.target.closest('[data-dns-check]')) checkDns(); });
     main.addEventListener('change', function (e) {
       if (e.target.hasAttribute('data-domain')) {
         var d = normDomain(e.target.value), err = $('#domainErr');
@@ -1344,8 +1428,125 @@
     var d=extensionDialog('Change Theme','<p class="muted">Choose a visual style. Your content stays the same.</p><div class="cms-themes">'+Object.keys(NS.PRESET_META).map(function(k){return '<button class="cms-theme" type="button" data-ext-preset="'+k+'" aria-pressed="'+(store.site.meta.stylePreset===k)+'"><strong>'+esc(NS.PRESET_META[k].name)+'</strong><span class="cms-swatches">'+Object.values(NS.PRESET_DATA[k].palette).map(function(c){return '<i style="background:'+c+'"></i>';}).join('')+'</span></button>';}).join('')+'</div>');
     d.node.addEventListener('click',function(e){var b=e.target.closest('[data-ext-preset]');if(!b)return;var k=b.dataset.extPreset;if(k===store.site.meta.stylePreset||apply({type:'setPreset',preset:k},'Style '+NS.PRESET_META[k].name))d.close();});
   }
+  function sourceFor(type, profile) {
+    var own = type === 'own', id = own ? profile.mlsId : NS.BROKERAGE.officeMlsId;
+    var homes = id && NS.Listings.homesOf(id);
+    if (!homes || !homes.length) return null;
+    return {type:type,homes:homes,label:own?'Your listings':'Brokerage listings',detail:'MLS ID '+id};
+  }
+  function sourceChoices(site) {
+    return '<div class="source-options" role="group" aria-label="Featured listings">'+['own','brokerage'].map(function(type){
+      var src=sourceFor(type,site.profile);
+      return '<button type="button" data-source-type="'+type+'" aria-pressed="'+!!(site.listingSource && site.listingSource.type===type)+'" '+(src?'':'disabled')+'>'+
+        (src ? esc(src.label)+' · '+src.homes.length : 'No personal listings')+'</button>';
+    }).join('')+'</div>';
+  }
+
+  function accentChoices() {
+    var current=store.site.settings.accent || 'default';
+    return '<fieldset class="accent-options"><legend>Accent color</legend>'+['default'].concat(Object.keys(NS.accents)).map(function(name){
+      var color=NS.accents[name] || NS.PRESET_DATA[store.site.meta.stylePreset].palette.accent;
+      return '<button type="button" data-accent="'+name+'" aria-pressed="'+(name===current)+'"><i style="background:'+color+'"></i>'+name+'</button>';
+    }).join('')+'</fieldset>';
+  }
+  function setAccent(name) {
+    return apply({type:'setSettings',values:{accent:name==='default'?'':name}},'Accent color');
+  }
+  function colorRequest(text) {
+    var value=text.toLowerCase().trim().replace(/[.!?]+$/,'');
+    var match=value.match(/\b(default|blue|green|plum|navy|bronze|azul marino|azul|verde|ciruela|bronce|original)\b/);
+    var request=/\b(colou?rs?|accent|colores|paleta)\b/.test(value);
+    if (!request && !(match && (value===match[0] || /\b(change|set|make|use|try|switch|cambia|cambiar|pon|usa)\b/.test(value)))) return false;
+    if (!match || /\b(not|don't|no)\b/.test(value)) {
+      done('Choose an accent color: blue, green, plum, navy or bronze. Say “default” to restore the template color.');
+      return true;
+    }
+    var name=({'azul marino':'navy',azul:'blue',verde:'green',ciruela:'plum',bronce:'bronze',original:'default'})[match[0]] || match[0];
+    if(setAccent(name))done(name==='default'?'I restored the template color.':'I changed the accent color to '+name+'.',true);
+    else thinking(false);
+    return true;
+  }
+  app.addEventListener('click',function(e){
+    if(e.target.closest('[data-switch-mode]'))return switchWorkspace(!S.visualGuide);
+    if(e.target.closest('[data-colors]')){
+      var dialog=extensionDialog('Website colors',accentChoices(),'color-dialog');
+      dialog.node.onclick=function(ev){
+        var choice=ev.target.closest('[data-accent]');
+        if(choice && setAccent(choice.dataset.accent))dialog.close();
+      };
+    }
+    var choice=e.target.closest('[data-accent]');
+    if(choice && setAccent(choice.dataset.accent))$('[data-accent][aria-pressed=true]').focus();
+    if(e.target.closest('[data-seo]')){
+      go('setup');
+      $('[data-go="s"]').click();
+      $('[data-set="seoTitle"]').focus();
+    }
+  });
+
+  function publicationOptions(root) {
+    var site=store.site, excluded=site.settings.excludedPages || [];
+    var list=document.createElement('details');
+    list.dataset.publishPages='';
+    list.innerHTML='<summary></summary><p>Unchecked pages stay in your draft.</p>'+site.pages.map(function(p){
+      var home=p.kind==='home';
+      return '<label><input type="checkbox" value="'+esc(p.kind)+'" '+(home || excluded.indexOf(p.kind)<0?'checked ':'')+(home?'disabled':'')+'>'+esc(p.title)+(home?' · Required':'')+'</label>';
+    }).join('');
+    function count(){
+      $('summary',list).textContent='Pages to publish · '+list.querySelectorAll('input:checked').length+' of '+site.pages.length;
+    }
+    count();
+    list.onchange=function(){
+      var skip=Array.from(list.querySelectorAll('input:not(:checked)'),function(el){return el.value;});
+      apply({type:'setSettings',values:{excludedPages:skip}},'Choose publication pages');
+      count();
+    };
+    $('.task-progress',root).before(list);
+  }
+  function publishedSite(snapshot){
+    var excluded=snapshot.settings.excludedPages || [];
+    function include(key){return key==='home' || excluded.indexOf(key)<0;}
+    return Object.assign({},snapshot,{
+      pages:snapshot.pages.filter(function(p){return include(p.kind);}),
+      navigation:snapshot.navigation.filter(function(n){return include(n.page);})
+    });
+  }
+
+  function handleNavigation(e,site,visit) {
+    var menu=e.target.closest('.s-burger'),link=e.target.closest('a[data-nav]');
+    if(menu){
+      var open=menu.closest('.s-nav').classList.toggle('menu-open');
+      menu.setAttribute('aria-expanded',String(open));
+      return true;
+    }
+    if(!link)return false;
+    e.preventDefault();
+    var nav=link.closest('.s-nav');
+    nav.classList.remove('menu-open');
+    $('.s-burger',nav).setAttribute('aria-expanded','false');
+    if(site.pages.some(function(p){return p.kind===link.dataset.nav;}))visit(link.dataset.nav);
+    return true;
+  }
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Enter' && e.target.closest('a[data-nav]'))e.target.click();
+    if(e.key==='Escape'){
+      var menu=$('.cms-preview-site .menu-open .s-burger') || (!$('.scrim') && $('#siteHost .menu-open .s-burger'));
+      if(menu){e.stopImmediatePropagation();menu.click();menu.focus();}
+    }
+  },true);
+  function previewDialog(title,site,kind){
+    var dialog=extensionDialog(title,'<div class="cms-preview-site" tabindex="0" aria-label="Website preview"></div><button class="btn" data-ext-close>Back to editor</button>','cms-preview-dialog');
+    var host=$('.cms-preview-site',dialog.node);
+    function visit(page){
+      host.innerHTML=NS.renderSite(site,page,{prop:S.rv.prop});
+      host.scrollTop=0;
+    }
+    visit(kind);
+    host.onclick=function(e){handleNavigation(e,site,visit);};
+  }
+
   function openPreview(){
-    extensionDialog('Preview','<div class="cms-preview-site" tabindex="0" aria-label="Website preview"><div inert>'+NS.renderSite(store.site,S.rv.page,{prop:S.rv.prop})+'</div></div>','cms-preview-dialog');
+    previewDialog('Preview',store.site,S.rv.page);
   }
 
   function publicationState(){
@@ -1396,19 +1597,24 @@
       if (!e.target.closest('[data-task-view="published"]')) return;
       var snapshot = S.publishedSnapshot ? JSON.parse(S.publishedSnapshot) : store.site;
       d.close();
-      extensionDialog('Published website · Simulation','<div class="cms-preview-site" tabindex="0" aria-label="Published preview"><div inert>' +
-        NS.renderSite(snapshot,'home',{}) + '</div></div><button class="btn" data-ext-close>Back to editor</button>', 'cms-preview-dialog');
+      previewDialog('Published website · Simulation',publishedSite(snapshot),'home');
     });
+    if (!t.running && t.n===0) publicationOptions(d.node);
     var launch=d.node.querySelector('[data-launch]');
     if (t.n === t.items.length) { launch.remove(); return; }
     launch.onclick=function(){
+      t.snapshot = JSON.stringify(store.site);
+      var choices=$('[data-publish-pages]',d.node);
+      if(choices)choices.remove();
       this.disabled=true;t.running=true;S.publication=t;renderBar();updateTask(t);
       // Publication progress lives only in the dialog. Reopening it reuses t.
       function next(){
         if (t.n === t.items.length) {
           t.running = false;
           store.apply({type:'setMeta',values:{status:'demo-published'}},'Simulated publication');
-          S.publishedSnapshot = JSON.stringify(store.site);
+          var published=JSON.parse(t.snapshot);
+          published.meta.status='demo-published';
+          S.publishedSnapshot = JSON.stringify(published); persistChat();
           renderBar();
           updateTask(t);
           announce('Demo publication complete. No public domain was deployed.');
@@ -1491,14 +1697,16 @@
     S.visualGuide=null; S.templateMode=false;
     var b = NS.BROKERAGE;
     S.answers = { fullName: 'New agent', mainMarket: b.markets[0], focus: ['luxury', 'waterfront'], clients: ['buyers', 'sellers'], goal: 'buyer-leads', tone: 'professional', style: b.preset, why: '' };
-    S.pick = {}; S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
+    S.lastGuideStep = null; S.pick = {}; S.msgs = []; S.ask = null; S.pending = null; S.busy = false; S.returning = false;
     S.setupFlow = { v: 1, mode: 'launch', step: 'name', options: [], done: { agent: false, photo: false, listings: false, domain: false, confirm: false }, agent: null, query: '', candidates: [], missing: [], listing: null, generated: false };
     S.rv = { page: 'home', device: 'desktop', selected: null, pop: null, collapsed: false, chatOpen: mobile(), refining: null, prop: 0, gen: false };
     store.load(NS.compose(S.answers, { brokerage: b, profile: { name: '', firstName: '', lastName: '', email: '', phone: '', office: b.office } }));
     go('review');
     $('#rv').classList.add('workspace-welcome');
-    say('Hi, I’m the ' + b.name + ' website assistant. I’ll set up your agent website with the brokerage’s branding, templates and listings, and you’ll review it before anything goes live. If your details are already in the brokerage directory, this takes about five minutes.', { note: 'In this prototype the brokerage directory and MLS return demo data.' });
-    setupAsk('name', 'Let’s start by finding your professional profile. What’s your full name?', [], 'Your first and last name…');
+    setupAsk('name', {
+      t: 'Hi! Let’s find your profile at ' + b.name + '. What’s your full name?',
+      note: 'Demo profiles and listings · Try Jane Rivera'
+    }, [], 'First and last name…');
     if (!mobile()) $('#rvInput').focus({ preventScroll: true });
   }
 
@@ -1534,7 +1742,7 @@
     f.agent = { name: r.name, email: r.email || '', phone: r.phone || '', mlsId: r.mlsId || '', city: r.city || '', existingPhoto: r.photoUrl || null, photoUrl: null, photoSource: null, fromDirectory: true, recordId: r.id };
     f.missing = NS.REQUIRED_PROFILE.map(function (x) { return x[0]; }).filter(function (k) { return !NS.validField(k, f.agent[k]); });
     if (f.missing.length) say('Thanks, ' + r.name.split(' ')[0] + '. Your record is missing your ' + f.missing.map(fieldLabel).join(' and ') + ', so I’ll ask only for that.');
-    else say('Thanks, ' + r.name.split(' ')[0] + '. Your directory profile has everything the website needs.');
+    else say('Thanks, ' + r.name.split(' ')[0] + '. Your profile is ready.');
     advance();
   }
   function manual() {
@@ -1553,7 +1761,7 @@
 
   function askPhoto() {
     var a = F().agent;
-    if (a.existingPhoto) setupAsk('photo', { t: 'Let’s make the site yours. I found this headshot in your profile. Would you like to keep it or use a new photo?', img: a.existingPhoto }, [['Use this photo', 'Use this photo'], ['Upload a new photo', 'Upload a new photo']]);
+    if (a.existingPhoto) setupAsk('photo', { t: 'Would you like to use this photo?', img: a.existingPhoto }, [['Use this photo', 'Use this photo'], ['Upload a new photo', 'Upload a new photo']]);
     else setupAsk('photo', 'There’s no headshot on file. You can upload one now, or skip it and add it later.', [['Upload a photo', 'Upload a photo'], ['Skip for now', 'Skip for now']]);
   }
   function photoDone() { var f = F(); f.done.photo = true; advance(); }
@@ -1633,7 +1841,7 @@
   }
 
   function askDomain() {
-    setupAsk('domain', 'Your profile and properties are ready. Let’s give your website an address. You can use a platform address, connect your own domain, or decide later. Hosting is not connected in this demo; DNS won’t block your setup.', [['Use a free address','Use a free address'],['Connect my domain','Connect my domain'],['Do it later','Do it later']]);
+    setupAsk('domain', 'Which address would you like? You can always decide later.', [['Use a free address','Use a free address'],['Connect my domain','Connect my domain'],['Do it later','Do it later']]);
   }
   function isReviewStep(f) {
     return !!f && (f.step === 'summary' || f.step === 'generate-error');
@@ -1644,7 +1852,7 @@
     f.step = 'summary'; f.options = []; f.lastAsk = null; f.buildError = '';
     f.reviewBackup = null;
     f.placeholder = 'Tell me what to change…';
-    renderCtx(); persistChat();
+    renderCtx('review'); persistChat();
   }
 
   function websiteActions(visual) {
@@ -1686,6 +1894,7 @@
       var labels = site.navigation.filter(function(n){return n.visible !== false;}).map(function(n){return n.label;});
       var fonts = theme.heading.font === theme.paragraph.font ? theme.heading.font : theme.heading.font + ' / ' + theme.paragraph.font;
       return title + reviewProfileRow(site.profile) +
+        reviewRow('Listings',site.listingSource ? site.listingSource.label : 'Brokerage listings',reviewEdit('sources','listings')) +
         reviewRow('Template', NS.PRESET_META[preset].name, reviewEdit('template','template')) +
         reviewRow('Brand style', fonts, reviewEdit('brand','brand style')) +
         reviewPages(labels,true) +
@@ -1724,7 +1933,13 @@
     input.focus();
   }
 
-  function renderReviewCard(f) {
+  function revealReview(card) {
+    if (!card || NS.reducedMotion || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    card.classList.add('review-arrival');
+    return true;
+  }
+
+  function renderReviewCard(f, entry) {
     var log = $('#msgs'), card = $('#draftReview');
     if (!card) {
       card = document.createElement('section');
@@ -1735,7 +1950,12 @@
     if (f.step === 'generating') return card;
     if ($('form',card)) return card;
     card.innerHTML = reviewMarkup(f);
-    log.scrollTop = Math.min(log.scrollHeight, card.offsetTop - 8);
+    var top = log.scrollTop + card.getBoundingClientRect().top - log.getBoundingClientRect().top - 8;
+    if (entry === 'review' && revealReview(card)) {
+      log.scrollTo({top:top, behavior:'smooth'});
+    } else {
+      log.scrollTop = top;
+    }
     return card;
   }
 
@@ -1749,6 +1969,9 @@
       }).join('') + '<p role="alert" class="draft-error"></p><div class="draft-actions"><button type="button" class="btn" data-cancel-profile>Cancel</button>' +
       '<button type="submit" class="btn btn--primary">Save changes</button></div></form>';
     var form = $('form',card);
+    if (!f) {
+      $('.draft-error',form).insertAdjacentHTML('beforebegin','<label>MLS agent ID<input name="mlsId" maxlength="40" value="'+esc(agent.mlsId || '')+'"></label>');
+    }
     if (f) {
       $('#rvInput').readOnly = true;
       $('#rvInput').placeholder = 'Save or cancel your changes…';
@@ -1774,7 +1997,19 @@
       if (!f) {
         var names = values.name.split(/\s+/);
         values.firstName = names.shift(); values.lastName = names.join(' ');
+        values.mlsId=form.elements.mlsId.value.trim();
         var ops = [{type:'setProfile',values:values}];
+        if (values.mlsId !== (agent.mlsId || '') && store.site.listingSource && store.site.listingSource.type==='own') {
+          var source=sourceFor('own',values);
+          if (!source) {
+            $('.draft-error',form).textContent='No listings found. Check the MLS ID or choose brokerage listings first.';
+            return;
+          }
+          ops.push({type:'setListingSource',source:source});
+        }
+        if((store.site.settings.seoTitle || '').indexOf(agent.name+' | ')===0){
+          ops.push({type:'setSettings',values:{seoTitle:values.name+store.site.settings.seoTitle.slice(agent.name.length)}});
+        }
         if (store.site.settings.siteName === agent.name) ops.push({type:'setSettings',values:{siteName:values.name}});
         apply(ops,'Update profile');
         return;
@@ -1807,7 +2042,7 @@
     var a=f.agent,b=NS.BROKERAGE,parts=a.name.trim().split(/\s+/);
     var ctx={brokerage:b,profile:{name:a.name,firstName:parts[0],lastName:parts.slice(1).join(' '),email:a.email||'',phone:a.phone||'',city:a.city||b.markets[0],office:b.office,photoUrl:a.photoUrl||null}};
     if(f.listing&&f.listing.homes)ctx.listingSource={type:f.listing.type,label:f.listing.label,detail:f.listing.detail,homes:f.listing.homes.slice()};
-    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});store.load(NS.compose(ans,ctx));}catch(e){console.warn('Draft preview update',e);}
+    try{var ans=Object.assign({},S.answers,{fullName:a.name,mainMarket:ctx.profile.city});var draft=NS.compose(ans,ctx);draft.settings.accent=store.site.settings.accent || '';store.load(draft);}catch(e){console.warn('Draft preview update',e);}
   }
   function siteContext() {
     var f = F(), a = f.agent, b = NS.BROKERAGE, parts = a.name.trim().split(/\s+/);
@@ -1844,6 +2079,7 @@
         site = NS.compose(answers, ctx);
       }],
       ['Prepare preview', function () {
+        site.settings.accent = store.site.settings.accent || '';
         site.settings.siteName = ctx.profile.name;
         site.settings.customDomain = f.domain || '';
       }]
@@ -2040,9 +2276,8 @@
     }
     var count = completedSteps(f);
     var current = SETUP_STEPS.find(function (step) { return !f.done[step[0]]; });
-    var compact = mobile() || window.matchMedia('(max-height: 800px)').matches;
     var title = f.step === 'edit-which' ? 'Edit profile' : current ? current[1] : 'Review';
-    var open = panel.dataset.open ? panel.dataset.open === 'true' : !compact && f.step === 'name' && !f.query;
+    var open = panel.dataset.open === 'true';
     var rows = SETUP_STEPS.map(function (step) {
       var key = step[0], done = f.done[key], active = current === step;
       var label = step[1];
@@ -2123,7 +2358,7 @@
     };
   }
 
-  function renderSetupCtx(c) {
+  function renderSetupCtx(c, entry) {
     var f = F();
     c.innerHTML=''; c.onclick=null;
     var old=$('#inlineChoices'); if(old) old.remove();
@@ -2131,7 +2366,7 @@
     $('#rvInput').readOnly = f.step === 'generating';
     if (isReviewStep(f) || f.step === 'generating') {
       $('#rvInput').placeholder = f.step === 'generating' ? 'Creating your draft…' : 'Tell me what to change…';
-      renderReviewCard(f);
+      renderReviewCard(f, entry);
       return;
     }
     var previous=$('#draftReview'); if(previous) previous.remove();
@@ -2173,5 +2408,5 @@
   
   /* API de prueba (Playwright): estado legible sin tocar la UI. */
   window.__idx = { S: S, store: store, go: go, QS: QS };
-  if(location.hash==='#visual'){history.replaceState(null,'',location.pathname);startVisual();}else go('start');
+  if(location.hash==='#visual' && !S.draft){history.replaceState(null,'',location.pathname);startVisual();}else go('start');
 })(window.IDXAI = window.IDXAI || {});

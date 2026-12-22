@@ -721,3 +721,67 @@
 @media(prefers-reduced-motion:no-preference){
   .publication-dialog .dlg,.publication-success,#pagePicker:not([hidden]) {animation:review-in .24s ease-out backwards}
 }
+
+/* Shared disclosure control, including FAQs in website previews. */
+details > summary {list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer}
+details > summary::-webkit-details-marker {display:none}
+details > summary::marker {content:""}
+details > summary::after {
+  content:"";box-sizing:border-box;display:block;flex:none;width:9px;height:9px;
+  border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);
+  margin:0 4px 0 auto;
+}
+details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+#aiPanel [data-publish-pages] summary span {float:none;margin-left:auto;white-space:nowrap}
+#aiPanel [data-publish-pages] summary::after {margin-left:4px}
+#app #rv #pageToggle {
+  display:inline-flex;gap:10px;min-width:0;max-width:100%;padding:8px 12px;
+  border:1px solid var(--idx-divider)!important;box-shadow:none!important;
+}
+#app #rv #pageAction {color:var(--idx-action);white-space:nowrap;font:600 14px/20px var(--font-sans)}
+#app #rv #pageCurrent {border-left:1px solid var(--idx-divider);padding-left:10px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:190px;font:400 14px/20px var(--font-sans)}
+#app #rv #pageToggle[aria-expanded=true] {background:var(--idx-selected);border-color:#dfb1c6!important}
+#app #rv #pageToggle>span:last-child {display:grid;place-items:center}
+#app #rv #pageToggle>span:last-child svg {width:20px;height:20px}
+#app #rv #pageToggle[aria-expanded=true]>span:last-child {transform:rotate(180deg)}
+#app #rv .page-nav {min-width:0}
+@media(min-width:761px){#app #rv .page-picker {top:calc(100% + 6px)}}
+@media(max-width:760px){
+  #app #rv #pageToggle {gap:6px;padding-inline:8px}
+  #app #rv #pageCurrent {padding-left:6px}
+  #app #rv #pageAction,#app #rv #pageCurrent {font-size:13px}
+}
+@media(max-width:380px){
+  #app #rv .dev-seg {display:none}
+}
+#app #rv #editDock {padding:0;overflow:hidden}
+#app #rv #editDock .pop--dock {display:flex;flex-direction:column;padding:0;height:100%;max-height:100%;overflow:hidden}
+#app #rv #editDock .editor-fields {flex:1;min-height:0;overflow:auto;padding:0 12px 16px;overscroll-behavior:contain}
+#editDock .editor-fields h3 {position:sticky;top:0;z-index:2}
+#editDock textarea {min-height:112px;resize:vertical}
+#editDock textarea::-webkit-scrollbar-button {display:none}
+#editDock .editor-actions {
+  display:flex;align-items:center;justify-content:flex-end;gap:8px;background:#fff;
+  border-top:1px solid var(--idx-divider);padding:12px 16px calc(12px + env(safe-area-inset-bottom));flex:none;
+}
+#editDock .editor-actions .btn {min-height:44px;font:600 14px/20px var(--font-sans);border-radius:8px;padding:8px 14px}
+#editDock .editor-actions .btn:not(.btn--primary) {background:#fff;color:var(--idx-body);border:1px solid var(--idx-divider)}
+#app #rv #aiPanel :is(.editor-actions,.draft-actions) button:disabled {color:var(--idx-muted);background:var(--idx-divider)!important;box-shadow:none;opacity:1;cursor:not-allowed}
+#editDock [data-img][aria-pressed=true] {outline:3px solid var(--idx-action);outline-offset:-3px}
+@media(max-width:760px){
+  #app #rv.is-editing #editDock {height:52vh;max-height:52vh}
+}
+@media(prefers-reduced-motion:no-preference){
+  details > summary::after,#pageToggle>span:last-child {transition:transform .16s ease-out}
+  #editDock .editor-actions button {transition:background-color .15s ease,color .15s ease}
+}
+#app #rv #editDock .pop--dock {margin:0;gap:0;border:0;box-sizing:border-box}
+@media(min-width:761px){
+  #app #rv:not(.is-collapsed) #editDock {top:0;right:0;bottom:0;left:0;width:100%}
+}
+#app #rv #editDock .editor-fields {display:flex;flex-direction:column;gap:12px}
+#app #rv #editDock .editor-fields>* {flex-shrink:0}
+#app #rv #editDock .editor-fields h3 {margin-bottom:0}
+@media(max-width:760px){
+  #app #rv #pagePicker {top:auto;bottom:12px;bottom:max(12px,env(safe-area-inset-bottom));left:12px;max-height:54vh}
+}

@@ -526,7 +526,7 @@
       '<div class="as__composer"><div class="composer" id="rvComposer"><label class="sr-only" for="rvInput">Message the website assistant</label><textarea id="rvInput" rows="1" maxlength="500" placeholder="Tell me what to change"></textarea><button type="button" class="btn btn--icon" id="rvSend" aria-label="Send" data-ai-control>' + I('send') + '</button></div></div>' +
       '<div class="edit-dock" id="editDock" hidden></div></aside>' +
       '<button type="button" id="chatReturn" aria-controls="aiPanel" hidden>'+I('sparkles')+'Ask AI</button>' +
-      '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span class="page-toggle__icon" aria-hidden="true">' + MI("layers") + '</span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
+      '<section class="pv" aria-label="Site preview"><div class="pv__bar"><div class="page-nav"><button type="button" id="pageToggle" class="page-toggle" aria-expanded="false" aria-controls="pagePicker"><span id="pageAction"></span><strong id="pageCurrent"></strong><span aria-hidden="true">' + MI("expand_more") + '</span></button><div id="pagePicker" class="page-picker" role="dialog" aria-label="Your website pages" hidden></div></div>' +
       '<div class="seg dev-seg" role="group" aria-label="Preview device">' + ['desktop', 'tablet', 'mobile'].map(function (d) { return '<button type="button" data-dev="' + d + '" aria-pressed="' + (S.rv.device === d) + '" aria-label="' + d + ' preview">' + I(d) + '</button>'; }).join('') + '</div></div>' +
       '<div class="pv__scroll" id="pvScroll"><div class="frame" id="frame" data-device="' + S.rv.device + '"><div id="siteHost"></div><div id="ov"></div></div></div></section></main>';
     if(S.visualGuide){$('#rv').classList.add('is-visual-guide');$('#aiPanel').setAttribute('aria-label','Visual setup');$('#aiPanel .as__head h2').textContent='Website setup';$('#aiDot').innerHTML=MI('layers');$('#asToggle').hidden=true;}
@@ -583,7 +583,8 @@
     $('#siteHost').addEventListener('click', onSiteClick);
     ['#ov', '#editDock'].forEach(function (sel) {
       $(sel).addEventListener('click', onOverlayClick);
-      $(sel).addEventListener('change', onOverlayChange);
+      $(sel).addEventListener('input', editorChanged);
+      $(sel).addEventListener('change', editorChanged);
       $(sel).addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.stopPropagation(); closePop(true); } });
     });
     renderMsgs(); renderTabs(); renderPreview(); renderCtx(); syncSend();
@@ -607,7 +608,7 @@
     var picker = $('#pagePicker'), page = store.site.pages.find(function(p){return p.kind===S.rv.page;});
     var title = page ? page.title : 'Property detail';
     var close = '<button type="button" class="nav-close" data-picker-close aria-label="Close navigator">'+MI('close')+'</button>';
-    var html = '<div class="customize-header native-nav-head">'+(pickerLevel==='sections'?'<button type="button" data-picker-back class="button-outline nav-back">'+MI('chevron_left')+'<span>Back to all pages</span></button>':'<strong>All Pages</strong>')+close+'</div>';
+    var html = '<div class="customize-header native-nav-head">'+(pickerLevel==='sections'?'<button type="button" data-picker-back class="button-outline nav-back">'+MI('chevron_left')+'<span>All pages</span></button>':'<strong>All Pages</strong>')+close+'</div>';
     if (pickerLevel==='pages') {
       html += '<div class="native-nav-list native-pages">'+pageList().map(function(p){return '<div class="native-page-tile"><div class="native-page-preview" aria-hidden="true" inert><div class="native-page-canvas">'+NS.renderSite(store.site,p[0],{})+'</div></div><button type="button" class="native-page" data-page="'+esc(p[0])+'" aria-current="'+(p[0]===S.rv.page?'page':'false')+'"><span>'+esc(p[1])+'</span>'+MI(p[0]===S.rv.page?'check':'chevron_right')+'</button></div>';}).join('')+'</div>';
     } else {
@@ -638,7 +639,8 @@
   function renderTabs() {
     var pending = setupPending(), p = pageList().find(function(p){return p[0]===S.rv.page;});
     $('#pageCurrent').textContent = p ? p[1] : 'Home';
-    $('#pageToggle').title = 'Browse pages and edit sections';
+    $('#pageAction').textContent=pending?'Preview pages':'Edit pages';
+    $('#pageToggle').title=pending?'Browse your website pages':'Choose a page and edit its sections';
 
     $('[data-switch-mode]').hidden = pending;
     $('#pageToggle').disabled = !!(F() && F().step === 'generating');
@@ -681,14 +683,137 @@
     tb.style.left = left + 'px';
     if (S.rv.pop) { var pb = tb.querySelector('[data-tool="' + S.rv.pop + '"]'); if (pb) pb.setAttribute('aria-expanded', 'true'); }
   }
+  // Keep a section's edits out of the shared draft until Save.
+  var editor = null;
   function renderDock(sec, focusSel) {
     var dock = $('#editDock'); if (!dock) return;
-    if (!sec || !S.rv.pop) { if (!dock.hidden) { dock.hidden = true; dock.innerHTML = ''; $('#rv').classList.remove('is-editing'); var sc = $('#pvScroll'); if (sc) sc.style.paddingBottom = ''; } return; }
-    dock.innerHTML = '<div class="pop pop--dock" role="dialog" aria-label="' + esc(NS.roleLabel(sec.role)) + ' ' + esc(S.rv.pop) + ' panel">' + NS.popoverFor(S.rv.pop, sec, store.site) + '</div>';
+    if (!sec || !S.rv.pop) {
+      editor = null;
+      if (!dock.hidden) {
+        dock.hidden = true; dock.innerHTML = ''; $('#rv').classList.remove('is-editing');
+        var sc = $('#pvScroll'); if (sc) sc.style.paddingBottom = '';
+      }
+      return;
+    }
+    if (editor && editor.dock === dock && editor.id === sec.id && editor.kind === S.rv.pop && editor.base === store.site) return;
+    if(S.rv.collapsed){
+      S.rv.collapsed=false;
+      $('#rv').classList.remove('is-collapsed');
+      syncAIButton();
+    }
     var opening = dock.hidden;
+    var controls = S.rv.pop==='refine' ? '' :
+      '<footer class="editor-actions"><button class="btn" type="button" data-cancel-edit>Cancel</button>'+
+      '<button class="btn btn--primary" type="button" data-save-edit disabled>Save changes</button></footer>';
+    dock.innerHTML = '<div class="pop pop--dock" role="dialog" aria-label="' + esc(NS.roleLabel(sec.role)) + ' ' + esc(S.rv.pop) + ' panel"><div class="editor-fields">' + NS.popoverFor(S.rv.pop, sec, store.site) + '</div>'+controls+'</div>';
     dock.hidden = false; $('#rv').classList.add('is-editing');
-    if (focusSel) { var f = dock.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
+    editor = {dock:dock,id:sec.id,kind:S.rv.pop,base:store.site,label:'Edit '+NS.roleLabel(sec.role)};
+    editor.initial = readEditor(dock);
+    dock.scrollTop=0;
+    if (focusSel) { var f = $(focusSel); if (f) f.focus({ preventScroll: true }); }
     if (opening && innerWidth <= 760) keepAboveDock(sec.id);
+  }
+
+  function readEditor(dock) {
+    var state={fields:{},options:{},links:[]};
+    dock.querySelectorAll('[data-f],[data-num],[data-chk]').forEach(function(el){
+      var name=el.dataset.f || el.dataset.num || el.dataset.chk;
+      state.fields[name]=el.type==='checkbox'?el.checked:el.value;
+    });
+    dock.querySelectorAll('[aria-pressed=true]').forEach(function(el){
+      if(el.dataset.seg)state.options[el.dataset.seg]=el.dataset.v;
+      if(el.dataset.img)state.options.image=el.dataset.img;
+      if(el.dataset.scheme)state.options.scheme=el.dataset.scheme;
+    });
+    dock.querySelectorAll('.navrow').forEach(function(row){
+      state.links.push({index:Number(row.dataset.i),label:$('[data-nlabel]',row).value,visible:$('[data-nvis]',row).checked});
+    });
+    return state;
+  }
+  function editorChanged(){
+    var save=editor && editor.dock.isConnected && $('[data-save-edit]',editor.dock);
+    if(!save)return false;
+    var dirty=JSON.stringify(editor.initial)!==JSON.stringify(readEditor(editor.dock));
+    save.disabled=!dirty;
+    return dirty;
+  }
+  function saveEditor(){
+    if(!editorChanged())return;
+    var dock=editor.dock, state=readEditor(dock), ops=[], values={}, style={}, profile={};
+    var names={pname:'name',pphone:'phone',pemail:'email',poffice:'office'};
+    var fields=dock.querySelectorAll('input,textarea');
+    for(var i=0;i<fields.length;i++){
+      var input=fields[i];
+      if (input.disabled) continue;
+      input.setCustomValidity('');
+      if((input.hasAttribute('data-nlabel') || editor.kind==='profile' || input.type==='number') && !input.value.trim())
+        input.setCustomValidity('Enter a value before saving.');
+      if(input.dataset.f==='pemail' && !NS.validField('email',input.value.trim()))input.setCustomValidity('Check the email address.');
+      if(!input.reportValidity())return;
+    }
+    Object.keys(state.fields).forEach(function(k){
+      if(state.fields[k]===editor.initial.fields[k])return;
+      if(editor.kind==='profile')profile[names[k]]=state.fields[k].trim();
+      else values[k]=$('[data-num="'+k+'"]',dock)?Number(state.fields[k]):state.fields[k];
+    });
+    Object.keys(state.options).forEach(function(k){
+      var v=state.options[k]; if(editor.initial.options[k]===v)return;
+      if(k==='scheme'||k==='align')style[k]=v;
+      else if(k==='image'){var parts=v.split(':');values.image={kind:parts[0],index:Number(parts[1])};}
+      else values[k]=(k==='columns'||k==='termYears')?Number(v):v;
+    });
+    if(profile.name){
+      var parts=profile.name.split(/\s+/);profile.firstName=parts.shift();profile.lastName=parts.join(' ');
+    }
+    if(Object.keys(profile).length)ops.push({type:'setProfile',values:profile});
+    if(Object.keys(style).length)ops.push({type:'setStyle',section:editor.id,values:style});
+    if(Object.keys(values).length)ops.push({type:editor.kind==='listings'?'setListings':'setContent',section:editor.id,values:values});
+    if(state.links.length)ops.push({type:'setNavigation',items:state.links.map(function(link){
+      return Object.assign({},store.site.navigation[link.index],{label:link.label.trim(),visible:link.visible});
+    })});
+    if(!ops.length)return;
+    var kind=editor.kind;
+    S.rv.pop=null;
+    if(!apply(ops,editor.label)){S.rv.pop=kind;return;}
+    var tool=$('#ov [data-tool="'+kind+'"]');
+    if(tool)tool.focus({preventScroll:true});
+    toast('Changes saved to draft.',true);
+  }
+  function discardPrompt(){
+    var d=extensionDialog('Discard changes?', '<p>Your edits haven’t been saved to the draft.</p><div class="dlg__acts"><button type="button" class="btn" data-discard-edit>Discard changes</button><button type="button" class="btn btn--primary" data-ext-close>Keep editing</button></div>');
+    $('[data-discard-edit]',d.node).onclick=function(){d.close();closePop(true);};
+  }
+  document.addEventListener('click',function(e){
+    if(!editor || e.target.closest('.scrim') || !editorChanged())return;
+    if(e.target.closest('#editDock') && !e.target.closest('[data-close]'))return;
+    if(!e.target.closest('button,a,[data-sid],input,textarea,summary'))return;
+    e.preventDefault();e.stopPropagation();discardPrompt();
+  },true);
+  document.addEventListener('keydown',function(e){
+    if(!editor || $('.scrim') || !editorChanged())return;
+    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();discardPrompt();}
+    if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='z' && !e.target.closest('input,textarea')){e.preventDefault();e.stopPropagation();}
+  },true);
+  function selectEditorOption(button,selector){
+    editor.dock.querySelectorAll(selector).forEach(function(el){el.setAttribute('aria-pressed',String(el===button));});
+    editorChanged();
+  }
+  function moveEditorLink(row,up){
+    var adjacent=up?row.previousElementSibling:row.nextElementSibling;
+    if(!adjacent)return;
+    if(up)adjacent.before(row);else adjacent.after(row);
+    row.parentNode.querySelectorAll('.navrow').forEach(function(item){
+      $('[data-nup]',item).disabled=!item.previousElementSibling;
+      $('[data-ndown]',item).disabled=!item.nextElementSibling;
+    });
+    $('[data-nlabel]',row).focus({preventScroll:true});editorChanged();
+  }
+  function watchReviewForm(form){
+    var save=$('[type=submit]',form);
+    function sync(){
+      save.disabled=!Array.from(form.querySelectorAll('input')).some(function(el){return el.value!==el.defaultValue;});
+    }
+    form.addEventListener('input',sync);form.addEventListener('change',sync);sync();
   }
   function keepAboveDock(sid) {
     var sc = $('#pvScroll'), el = $('#siteHost [data-sid="' + sid + '"]'), dock = $('#editDock'); if (!sc || !el || !dock) return;
@@ -755,62 +880,22 @@
       else if (a === 'hide') { var lbl = NS.roleLabel(sec.role); S.rv.selected = null; S.rv.pop = null; if (apply({ type: 'setHidden', section: sec.id, hidden: true }, 'Hide ' + lbl)) addMsg({ r: 'a', t: 'I hid the ' + lbl + ' section.', undo: true }); }
       return;
     }
-    if ((t = e.target.closest('[data-seg]'))) {
-      var name = t.getAttribute('data-seg'), v = t.getAttribute('data-v');
-      if (name === 'source' || name === 'layout') apply({ type: 'setListings', section: sec.id, values: (function () { var o = {}; o[name] = v; return o; })() }, 'Listings ' + name);
-      else if (name === 'columns') apply({ type: 'setListings', section: sec.id, values: { columns: +v } }, 'Listings columns');
-      else if (name === 'align') apply({ type: 'setStyle', section: sec.id, values: { align: v } }, 'Alignment');
-      else if (name === 'termYears') apply({ type: 'setContent', section: sec.id, values: { termYears: +v } }, 'Mortgage term');
-      return;
-    }
-    if ((t = e.target.closest('[data-scheme]'))) { apply({ type: 'setStyle', section: sec.id, values: { scheme: t.getAttribute('data-scheme') } }, 'Color scheme'); return; }
-    if ((t = e.target.closest('[data-img]'))) {
-      var parts = t.getAttribute('data-img').split(':');
-      S.changed = { sid: sec.id, fields: [] };
-      apply({ type: 'setContent', section: sec.id, values: { image: { kind: parts[0], index: +parts[1] } } }, 'Change image'); return;
-    }
+    if(e.target.closest('[data-save-edit]'))return saveEditor();
+    if(e.target.closest('[data-cancel-edit]'))return closePop(true);
+    if((t=e.target.closest('[data-seg]')))return selectEditorOption(t,'[data-seg="'+t.dataset.seg+'"]');
+    if((t=e.target.closest('[data-scheme]')))return selectEditorOption(t,'[data-scheme]');
+    if((t=e.target.closest('[data-img]')))return selectEditorOption(t,'[data-img]');
     if ((t = e.target.closest('[data-gen]'))) { return simulateImages(sec, t); }
     if ((t = e.target.closest('[data-refine]'))) { var r = t.getAttribute('data-refine'); S.rv.pop = null; placeOverlay(); runRefine(sec.id, r === 'shorter' ? { instruction: 'shorter' } : { tone: r, instruction: r }, refineLabel(r, sec)); return; }
     if ((t = e.target.closest('[data-refine-go]'))) { var ins = $('#editDock [data-ins]').value.trim(); if (!ins) { $('#editDock [data-ins]').focus(); return; } S.rv.pop = null; sendChat(ins); return; }
     var row = e.target.closest('.navrow');
     if (row && (e.target.closest('[data-nup]') || e.target.closest('[data-ndown]'))) {
-      var i = +row.getAttribute('data-i'), d = e.target.closest('[data-nup]') ? -1 : 1, items = JSON.parse(JSON.stringify(store.site.navigation));
-      var it = items.splice(i, 1)[0]; items.splice(i + d, 0, it);
-      apply({ type: 'setNavigation', items: items }, 'Reorder navigation');
-      var nb2 = $('#editDock .navrow[data-i="' + (i + d) + '"] ' + (d < 0 ? '[data-nup]' : '[data-ndown]')); if (nb2 && !nb2.disabled) nb2.focus();
+      moveEditorLink(row,!!e.target.closest('[data-nup]'));
     }
   }
   function refineLabel(r, sec) {
     var l = NS.roleLabel(sec.role).toLowerCase();
     return ({ shorter: 'Make the ' + l + ' shorter', luxury: 'Make the ' + l + ' more luxurious', warm: 'Make the ' + l + ' warmer', bold: 'Make the ' + l + ' bolder', professional: 'Make the ' + l + ' more professional' })[r];
-  }
-  function onOverlayChange(e) {
-    var sec = curSection(); if (!sec) return; var t = e.target, o = {};
-    if (t.hasAttribute('data-f')) {
-      var f = t.getAttribute('data-f');
-      if (f.charAt(0) === 'p' && sec.role !== 'property-search' && ['pname', 'pphone', 'pemail', 'poffice'].indexOf(f) >= 0) {
-        var key = { pname: 'name', pphone: 'phone', pemail: 'email', poffice: 'office' }[f]; o[key] = t.value.trim();
-        if (key === 'name') { var nm = o.name.split(/\s+/); o.firstName = nm[0] || ''; o.lastName = nm.slice(1).join(' ') || nm[0] || ''; }
-        if (!o[key]) { toast('This field can\u2019t be empty.'); return; }
-        apply({ type: 'setProfile', values: o }, 'Edit agent profile'); return;
-      }
-      o[f] = t.value; S.changed = { sid: sec.id, fields: [f] };
-      apply({ type: 'setContent', section: sec.id, values: o }, 'Edit ' + NS.roleLabel(sec.role).toLowerCase()); return;
-    }
-    if (t.hasAttribute('data-num')) {
-      var n = t.getAttribute('data-num'), v = +t.value;
-      if (n === 'pageSize') { if (!apply({ type: 'setListings', section: sec.id, values: { pageSize: v } }, 'Listings count')) t.value = sec.content.pageSize; }
-      else { o[n] = v; apply({ type: 'setContent', section: sec.id, values: o }, 'Edit calculator'); }
-      return;
-    }
-    if (t.hasAttribute('data-chk')) { apply({ type: 'setListings', section: sec.id, values: { showCount: t.checked } }, 'Listings count label'); return; }
-    var row = t.closest('.navrow');
-    if (row) {
-      var items = JSON.parse(JSON.stringify(store.site.navigation)), i = +row.getAttribute('data-i');
-      if (t.hasAttribute('data-nvis')) { items[i].visible = t.checked; if (!items.some(function (x) { return x.visible; })) { t.checked = true; toast('Keep at least one link visible.'); return; } }
-      if (t.hasAttribute('data-nlabel')) { items[i].label = t.value.trim(); if (!items[i].label) { t.value = store.site.navigation[i].label; toast('Labels need at least one character.'); return; } }
-      apply({ type: 'setNavigation', items: items }, 'Edit navigation');
-    }
   }
   function simulateImages(sec, btn) {
     btn.disabled = true; S.rv.refining = sec.id; renderPreview(); $('#aiDot').classList.add('is-busy');
@@ -1926,6 +2011,7 @@
       '<p role="alert" class="draft-error"></p><div class="draft-actions"><button type="button" class="btn" data-cancel-domain>Cancel</button>' +
       '<button type="submit" class="btn btn--primary">Save changes</button></div></form>';
     var form = $('form',card), input = $('input',form);
+    watchReviewForm(form);
     $('[data-cancel-domain]',card).onclick = function(){visualGuide();};
     form.onsubmit = function(e){
       e.preventDefault();
@@ -1988,6 +2074,7 @@
       form.remove(); renderCtx(); syncSend();
       $('[data-edit-review="agent"]',card).focus({preventScroll:true});
     }
+    watchReviewForm(form);
     $('[data-cancel-profile]',form).onclick = close;
     form.onsubmit = function(e) {
       e.preventDefault();

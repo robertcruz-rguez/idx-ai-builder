@@ -58,7 +58,6 @@
     if (kind === 'content') {
       h = head('Edit ' + NS.roleLabel(sec.role).toLowerCase());
       (TEXT_FIELDS[sec.role] || []).forEach(function (f) { h += field(f[0], f[1], c[f[0]], f[2], f[2] > 120); });
-      h += '<small class="muted">Changes apply when you leave a field. Ctrl+Z undoes them.</small>';
     } else if (kind === 'image') {
       h = head('Hero image');
       var cur = c.image || { kind: 'sample', index: 0 };
